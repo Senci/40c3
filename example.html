@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>40C3 / Type specimen</title><link rel="stylesheet" href="skills/40c3-design/assets/theme.css">
+<style>body{margin:4vw}button{padding:.25em .6em}h1{font-size:clamp(36px,9vw,100px)!important}main{max-width:60ch}#chips{display:flex;height:3em}span{flex:1}</style>
+<body class="c40"><main><button type="button" onclick="document.body.dataset.theme=document.body.dataset.theme==='light'?'dark':'light'">Invert theme</button>
+<h1>40C3<br><mark>MODEL CITIZENS</mark></h1><h3>01 / Hack</h3><p>0123456789 · ÄÖÜ ß · <i>Italic</i> · <b>Bold</b> · <b><i>Bold Italic</i></b></p>
+<h3>02 / sRGB · 0–11</h3><div id="chips"></div><output>Choose a swatch to read its value.</output></main>
+<script>for(let i=0;i<12;i++){let b=document.createElement('button'),v=getComputedStyle(document.documentElement).getPropertyValue('--color-'+(i?'additional-'+String(i).padStart(2,'0'):'primary')).trim();b.style.cssText=`background:${v};flex:1;padding:0;border:none`;b.setAttribute('aria-label',v);b.onclick=()=>document.querySelector('output').textContent=i+' / '+v;document.querySelector('#chips').append(b)}</script></body></html>

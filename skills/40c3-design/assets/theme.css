@@ -1,0 +1,29 @@
+:root {
+  --color-dark: #031202;
+  --color-neutral: #DFEED5;
+  --color-primary: #75B54B;
+  --color-additional-01: #13AEA3;
+  --color-additional-02: #999FCD;
+  --color-additional-03: #B78FBF;
+  --color-additional-04: #EB5D9D;
+  --color-additional-05: #EB6F83;
+  --color-additional-06: #F28931;
+  --color-additional-07: #FAB93E;
+  --color-additional-08: #7EAE83;
+  --color-additional-09: #3B5831;
+  --color-additional-10: #B69D93;
+  --color-additional-11: #584744;
+}
+@font-face {font-family:"Hack";src:url("fonts/Hack-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap;}
+@font-face {font-family:"Hack";src:url("fonts/Hack-BoldItalic.woff2") format("woff2");font-weight:700;font-style:italic;font-display:swap;}
+@font-face {font-family:"Hack";src:url("fonts/Hack-Italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap;}
+@font-face {font-family:"Hack";src:url("fonts/Hack-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
+@font-face {font-family:"Jersey 10";src:url("fonts/jersey-10-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
+@font-face {font-family:"Jersey 10";src:url("fonts/jersey-10-latin-ext-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF;}
+.c40 {background:var(--color-dark);color:var(--color-neutral);font:1rem/1.45 Hack,monospace}
+.c40[data-theme=light] {background:var(--color-neutral);color:var(--color-dark)}
+.c40 :is(h1,h2) {font:400 2rem/1 "Jersey 10",monospace;letter-spacing:.025em;margin:.35em 0}
+.c40 h3 {font-weight:700;text-decoration:underline}
+.c40 mark,.c40 [aria-selected=true] {background:var(--color-primary);color:var(--color-dark)}
+.c40 button {border:1px solid currentColor;border-radius:0;font:inherit;color:inherit;background:transparent;cursor:pointer}
+.c40 :focus-visible {outline:2px solid currentColor;outline-offset:2px}

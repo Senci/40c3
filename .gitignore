@@ -1,1 +1,7 @@
 .local/
+node_modules/
+dist/
+site-dist/
+src/assets/
+test-results/
+playwright-report/

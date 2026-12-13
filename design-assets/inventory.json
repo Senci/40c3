@@ -1,0 +1,912 @@
+[
+  {
+    "path": "40C3_sRGB_Palette.gpl",
+    "bytes": 379,
+    "sha256": "f91508b119eed046b59322a291c8bf00d5789d8489f1ec3fabe91bb2199c8e4f"
+  },
+  {
+    "path": "40C3_sRGB_Palette.kpl",
+    "bytes": 1084,
+    "sha256": "700950814434ded9e0fa15f408f9674470d49c4ad257c4c4122f2b7e606c8924"
+  },
+  {
+    "path": "Assets/Boxes/Box_BTX.svg",
+    "bytes": 1924,
+    "sha256": "1b1dfb407e7de36a761a20f219fc9ac15ce9ec455825e87e909cc3dbaf3a1662"
+  },
+  {
+    "path": "Assets/Boxes/Box_Blinken.svg",
+    "bytes": 1376,
+    "sha256": "5e21c3291724514fcbca67741c34b4680d8f75d19a9793c5e9421e626ff723a6"
+  },
+  {
+    "path": "Assets/Boxes/Box_Cables.svg",
+    "bytes": 4028,
+    "sha256": "90230585fc30ac2c1789dcc0766710659a4778b1be2dc601807156cbb376f05f"
+  },
+  {
+    "path": "Assets/Boxes/Box_Eyes.svg",
+    "bytes": 917,
+    "sha256": "d0d384da029f8ca79bfe1db69cea1bd845b3b57dc87f0bb0c115b4243e992ecf"
+  },
+  {
+    "path": "Assets/Boxes/Box_Fairydust.svg",
+    "bytes": 2514,
+    "sha256": "4ace9b0d0d81e995cb8b138bf49d8d9e2f463a09846a25887d6ac12fddeac716"
+  },
+  {
+    "path": "Assets/Boxes/Box_Friends.svg",
+    "bytes": 1519,
+    "sha256": "67ca71c7b9eb7c2339cb3304fd6056cd58fb4c06f6e0b38d0b1d81e923263dcc"
+  },
+  {
+    "path": "Assets/Boxes/Box_Key.svg",
+    "bytes": 915,
+    "sha256": "80771b5399a098403909484ba74466bfccb926bb23e83783677c2a9028da2d18"
+  },
+  {
+    "path": "Assets/Boxes/Box_Keyboard.svg",
+    "bytes": 2481,
+    "sha256": "8d3215bcfd231dec7587e54ff86d7ce5d8ddf9fa1a2fdf6f4e73143f016b7b39"
+  },
+  {
+    "path": "Assets/Boxes/Box_Leg.svg",
+    "bytes": 1330,
+    "sha256": "aafe9f222b218dd6e60a1aba634c469a8a6f101468eefa436795954154b8e679"
+  },
+  {
+    "path": "Assets/Boxes/Box_Lime.svg",
+    "bytes": 654,
+    "sha256": "257e9ac04d4c139c2fa1a8584274ee74071b1da8abb6b3fa1e8146c65d035c09"
+  },
+  {
+    "path": "Assets/Boxes/Box_Lines.svg",
+    "bytes": 471,
+    "sha256": "9c2863eb20153dc13bcb502092547dbbed59f7108ee45119e7018a00b239bc44"
+  },
+  {
+    "path": "Assets/Boxes/Box_Long.svg",
+    "bytes": 432,
+    "sha256": "5825597d5b3365e8aa27f3d0ddc54cd044d5eff3a0c324f47f222fdfe7a562e7"
+  },
+  {
+    "path": "Assets/Boxes/Box_Luckycat.svg",
+    "bytes": 8648,
+    "sha256": "58db6488a2b18bf3c644e50abba64d521053806f7a369f783ed9408b5c4dc681"
+  },
+  {
+    "path": "Assets/Boxes/Box_Magic.svg",
+    "bytes": 733,
+    "sha256": "a134151a1cc9b19135fa088396c74fb58db71e33a7b7a9b98b87a0975f86368c"
+  },
+  {
+    "path": "Assets/Boxes/Box_Mate.svg",
+    "bytes": 1475,
+    "sha256": "4ae0cb46fe13b9533428b9514d6a65d63e3bffdca8650b292f25cf924f2243bb"
+  },
+  {
+    "path": "Assets/Boxes/Box_Record.svg",
+    "bytes": 1045,
+    "sha256": "71bc03b8417368781f53d54b3ef30d14b3002d2ccaa883aef055544aec0a2ff4"
+  },
+  {
+    "path": "Assets/Boxes/Box_Scribble.svg",
+    "bytes": 1424,
+    "sha256": "3afbd2c6d0fb22b5e54150ace98b965fc9ab29b6a25c30507efe66b154a50c4d"
+  },
+  {
+    "path": "Assets/Boxes/Box_Steampunk.svg",
+    "bytes": 4194,
+    "sha256": "4f5fa1b2d37a949dc823f3953b8014d681ddd5ee24cf785db939290f4dffee7c"
+  },
+  {
+    "path": "Assets/Boxes/Box_Telephone.svg",
+    "bytes": 1082,
+    "sha256": "a3707cbd93ac2f9a346fcf4eb99e530dd705774aaf227f3f72e2ad3e9e2bddbc"
+  },
+  {
+    "path": "Assets/Boxes/Box_Trojan.svg",
+    "bytes": 1903,
+    "sha256": "d6af79a6b4c61e39c302f9946a73f80e687ab4eec9dac4be054d67af9b3eebdd"
+  },
+  {
+    "path": "Assets/Boxes/Box_Video.svg",
+    "bytes": 538,
+    "sha256": "f280e9057fde006724a709b253a595122d601abeaaa6d5d7188f3b2c3edb3ad9"
+  },
+  {
+    "path": "Assets/Citizens/Adam.svg",
+    "bytes": 1511,
+    "sha256": "42d0bfde9593ed6f9d2e9f69ce327d1d23a8f735c8c9e1a16ae8ea91ffd281fb"
+  },
+  {
+    "path": "Assets/Citizens/Barbara.svg",
+    "bytes": 1412,
+    "sha256": "5ec443e0ce0bc8e934b587df291fedc1557ca63838cc0c85a47dc7354d82a7ba"
+  },
+  {
+    "path": "Assets/Citizens/Blahaj.svg",
+    "bytes": 4530,
+    "sha256": "d0fc42085ae4f28d64c9637bcfe3dde5691d40e6c338519a0e85f628ac1140f0"
+  },
+  {
+    "path": "Assets/Citizens/Luckycat.svg",
+    "bytes": 7388,
+    "sha256": "eb6b62636e023107821c6cf20d0cb2dfea575d2d7b32b4afc745ab13ca03691d"
+  },
+  {
+    "path": "Assets/Citizens/Mona.svg",
+    "bytes": 4254,
+    "sha256": "a9451cd81e6fd5c387d4dad0fd13324843b9a7a417442c3c4c277e2f18834e97"
+  },
+  {
+    "path": "Assets/Citizens/bep.svg",
+    "bytes": 2861,
+    "sha256": "307b207193612de9706e7086b312033f9456105184b358e77e476d9b67cafdd6"
+  },
+  {
+    "path": "Assets/Citizens/bigcat.svg",
+    "bytes": 3336,
+    "sha256": "4e6ebe7c1465a575b8fff35f7ae02e3c40641509c7fc2e780e8d13334d37ef9a"
+  },
+  {
+    "path": "Assets/Citizens/bip.svg",
+    "bytes": 2613,
+    "sha256": "3be414bed6c9f6ecd82085ebd6a01f6b0dccb57a089b3a6104f62bf862c386b6"
+  },
+  {
+    "path": "Assets/Icons_Deco/Arrow.svg",
+    "bytes": 459,
+    "sha256": "e30f9a65e3e7eefd9d5ccc7e04ec300ce4135013794f7498126498d66acba1f4"
+  },
+  {
+    "path": "Assets/Icons_Deco/Chaosknoten.svg",
+    "bytes": 2651,
+    "sha256": "685ad4ac3b3dae3553413bef72201b7addcee7e797ad6a813e970daa9d088ec2"
+  },
+  {
+    "path": "Assets/Icons_Deco/Chaospost.svg",
+    "bytes": 2929,
+    "sha256": "7f64a6790960b32285b1f2e97eab27804b6c1496ac92722b29658019f4348927"
+  },
+  {
+    "path": "Assets/Icons_Deco/Fairydust.svg",
+    "bytes": 2537,
+    "sha256": "246c8de6248ffe2c54deab651fb0e48718a68e9780ac7b4d06e88d862c937ca2"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_10.svg",
+    "bytes": 882,
+    "sha256": "f8df9d50e3b4031afcfa80a0bdc83ae8852d0cdc9abb8f3c3bd50bfc5e47901c"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Bitspider.svg",
+    "bytes": 1150,
+    "sha256": "1a9b12434881b32ed572c1dbde1405713c49e40b2a795052b868d4c605e57cb3"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Blinkenheart.svg",
+    "bytes": 5068,
+    "sha256": "e59fe2f44e05851bb73d6b0c8ed56ea57c2d50bfe81ec4146a7845a456ef7594"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Blob0.svg",
+    "bytes": 1058,
+    "sha256": "bd5979a908fa11eead982f793d8260432049b60003d02114ce121e3a5008ee20"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Blob1.svg",
+    "bytes": 2386,
+    "sha256": "c51e561dcafc2e6ca03956b15c277be62c5f0fcfefd28bf9900d090f79863a3b"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Blob2.svg",
+    "bytes": 1038,
+    "sha256": "f082e56d33b6567f13fe9645182a28a3659a6df1e977cd101984458ea124daa3"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Blob3.svg",
+    "bytes": 813,
+    "sha256": "e24bb9c33e06a8a39095b0f7dd94cb5c9c072c1b1d1925bdb0f1e611d60940a0"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Boot.svg",
+    "bytes": 473,
+    "sha256": "34ea2b6408c96140be0dc0ed2567deafd885a90e4e1c9a16b1688f9d3899e5a7"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Cat.svg",
+    "bytes": 2169,
+    "sha256": "663f5bfefc072d97983920ff5a607788f250dc754d34df74a9ae67d002ca8b43"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_HelloThere.svg",
+    "bytes": 1037,
+    "sha256": "95f6b46a6ac27a5043f6a188bf7f9c0928153a5e8d60e1cb2aaa07da6f09925b"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_KeyShort.svg",
+    "bytes": 672,
+    "sha256": "b8acf283428bd7940b87e76b7a9940eb9a36c6fc8d157b998c0559b61ff0f6aa"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Smiley.svg",
+    "bytes": 750,
+    "sha256": "cabb7206149ee4a0c51dcd89c6b9cd53f18004701a2524eb37882e46b261f0fe"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Swirl.svg",
+    "bytes": 1101,
+    "sha256": "caa6d86ef00d3fc0ec0a17a77df7af30a33991bdc51200c1d7d7f26da046da4c"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_TV.svg",
+    "bytes": 1719,
+    "sha256": "fce36567a1be6152428bf548dcf4b7c15d473de2cd5e650466221e10b2232f94"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_Trojan.svg",
+    "bytes": 1459,
+    "sha256": "0546aef76881f1ab2f8b52f185d00959c4ad7d4643bc47789898959b058d214a"
+  },
+  {
+    "path": "Assets/Icons_Deco/Icon_USB.svg",
+    "bytes": 793,
+    "sha256": "21d438ae350aff038abcfb77399fa61565fc254a627174c7400c9fb7b8efd419"
+  },
+  {
+    "path": "Assets/Icons_Deco/Lines0.svg",
+    "bytes": 596,
+    "sha256": "93d42a594b8a922c2863f71b72d46c61118cb71884d214bcfb7e5c11949b0207"
+  },
+  {
+    "path": "Assets/Icons_Deco/Lines1.svg",
+    "bytes": 747,
+    "sha256": "43946b1f538845917f29c838f1f5bf09294c942212e9ad2d0f8d904a2c9bb4d5"
+  },
+  {
+    "path": "Assets/Icons_Deco/Lines2.svg",
+    "bytes": 541,
+    "sha256": "b955a32a354f7ef8805d8a89918a2c7c444db4b9d431a734092db1a9db34dfde"
+  },
+  {
+    "path": "Assets/Icons_Deco/Lines3.svg",
+    "bytes": 486,
+    "sha256": "50ea84f5bd0348d300c6deaa61c7908b2125b994d973e8cb43ef2db1199daf5c"
+  },
+  {
+    "path": "Assets/Icons_Deco/Square0.svg",
+    "bytes": 405,
+    "sha256": "fdd23c13ec34fac303df4b588568187b9be127ff4ea36830d2774454c3fac6e5"
+  },
+  {
+    "path": "Assets/Icons_Deco/Square1.svg",
+    "bytes": 542,
+    "sha256": "c320b1cd277bec9b598642d6c749d0afec5cfb7d6453e4fcdbf4c3988215168b"
+  },
+  {
+    "path": "Assets/Icons_Deco/Square2.svg",
+    "bytes": 643,
+    "sha256": "8fff24153a46ee024f487ec42dd70c5bb59e4dace516f2917980c8a77f169416"
+  },
+  {
+    "path": "Assets/Icons_Deco/Square3.svg",
+    "bytes": 588,
+    "sha256": "a2943ed2bad7f6d9404195068eeac08861154fec665f49d22b386d533a33db72"
+  },
+  {
+    "path": "Assets/Icons_Deco/Star.svg",
+    "bytes": 467,
+    "sha256": "f68608f01766154358c49573e1c5dd793cbfed2bc423fd1d59956283714704a1"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_0.svg",
+    "bytes": 3976,
+    "sha256": "7d150ebba709efc6412aeb548be393f633a2d1062c950498211b52cb639b570c"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_1.svg",
+    "bytes": 3964,
+    "sha256": "ead20dcd1f187778fbc45a4bf55d1876e7787d43e68a4ec69d2333b2c749bc3c"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_10.svg",
+    "bytes": 3893,
+    "sha256": "be66e53361f56686df3c299a001c1ce3d5495e98b8822a32a98a170584ff8542"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_11.svg",
+    "bytes": 3893,
+    "sha256": "1b388406da628ef38f89219dfe3852f7e5addeda97e22399a8dea05caa871873"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_2.svg",
+    "bytes": 3964,
+    "sha256": "bc3ac386ef6126cb9e8e927fbef01ce055099d82b6f2863c4e13f84bd8543932"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_3.svg",
+    "bytes": 3976,
+    "sha256": "0069e2f8aefbf5b6bf9221cc64d9ac3aa992003d16421e9563b82c3f74c09beb"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_4.svg",
+    "bytes": 3970,
+    "sha256": "4f7cd020fd91ffbc1361cb3f9aa9b21241a1f863ac95c993b4ba9eb0bf1ae5d3"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_5.svg",
+    "bytes": 3964,
+    "sha256": "34681904fd258506d6f5280f79743d1f5d89363b0563dd686e9babe8474276c1"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_6.svg",
+    "bytes": 3964,
+    "sha256": "a058f87690240aa47c93d7b9ae47b0747e4edcd5219b8a5af88e64d0e35f91d3"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_7.svg",
+    "bytes": 3964,
+    "sha256": "d7c2887b6a29ad803e2bf9730772f37e7183d79eda1d19b3c82d619b1eeb31a5"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_8.svg",
+    "bytes": 3893,
+    "sha256": "b804a7438fff4c8b14df15635826ff2a3564e30b9c224213d634f98bfa4efde8"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_9.svg",
+    "bytes": 3893,
+    "sha256": "b4759e606b8d1ab98a172e1d30e61d066dc3ffa1a421c4831e6d5f58b8ea4187"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_A.svg",
+    "bytes": 3964,
+    "sha256": "ef1f4996239c0b0f9431b5e939999b65be6d605699b3f4105f30a0918560474f"
+  },
+  {
+    "path": "Assets/Logos/40C3_LogoText_B.svg",
+    "bytes": 3964,
+    "sha256": "d549ac97d2041c9077fc127661bf28491a4d4b37409a23f748a1c2968d723078"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_0.svg",
+    "bytes": 1532,
+    "sha256": "7ce51beb47ab31bdc37442325fdfd586f12a7f18e8214853db5899fef400a4bf"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_1.svg",
+    "bytes": 1532,
+    "sha256": "f8bba13230a26ca67b3ed70cb3d5345a95cca332e663943935f7d35c77543c61"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_10.svg",
+    "bytes": 1449,
+    "sha256": "73dfddbeb9dc8a60bce40b3697c1905445da69c5876e527a46e628a5c116be43"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_11.svg",
+    "bytes": 1449,
+    "sha256": "766dc305b982c873f2850535b033ec3087b1c3729e27d2a85c2698f5068f5af6"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_2.svg",
+    "bytes": 1532,
+    "sha256": "fc449bbf94775f56952f99968ff40bc50346acfe04d45fc1988fc9ac612bfd3e"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_3.svg",
+    "bytes": 1532,
+    "sha256": "c97d49ddcf7bc82249b3dbfe2f557304ce335333cbc7261eee0cb1a726f5a73f"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_4.svg",
+    "bytes": 1543,
+    "sha256": "3984a2251d7050f67093d7289a2ced7130a58f9375ce5852e27d8f1abd88ab01"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_5.svg",
+    "bytes": 1543,
+    "sha256": "1932f96abfe239d297450c0e7be840e5d6b571a4835323cc18b42ff12c3de190"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_6.svg",
+    "bytes": 1532,
+    "sha256": "dc4542d0932a691e60f5614597055d988b61694c8c7bab72cce86fa80bf2d46d"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_7.svg",
+    "bytes": 1532,
+    "sha256": "2bfbde56e1e0d8daebacf66b3a34bed41abc8c18b0c5694a5969c050dcf35ae7"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_8.svg",
+    "bytes": 1449,
+    "sha256": "08b2d615394be905f070c65dcf6e10172087fb16c6fd953b8fbbcd19420b23c9"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_9.svg",
+    "bytes": 1449,
+    "sha256": "85ff7b966b787193789c75c4831672c4483810c16df3ac8898b4844e825d494c"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_A.svg",
+    "bytes": 1543,
+    "sha256": "2b8ed7c4a8189c72ed0dc65c193e36b9fd611164371efbce83263e6ce272d1c5"
+  },
+  {
+    "path": "Assets/Logos/40C3_Logo_B.svg",
+    "bytes": 1543,
+    "sha256": "821782c860bd61bdc3e3cf4ea264ff942daa915650f4b3fc889d7211b5280d77"
+  },
+  {
+    "path": "Assets/Patterns/Pattern0.svg",
+    "bytes": 9832,
+    "sha256": "4b8cac649a931eef0488b2410102c8467b3d9538ba20c2dfba5b7e509e7fe59e"
+  },
+  {
+    "path": "Assets/Patterns/Pattern1.svg",
+    "bytes": 8801,
+    "sha256": "7ffebb72f387900dbdb5ffcc6d49e71df004de7d13d54070df4c2b1f7cc9e310"
+  },
+  {
+    "path": "Assets/Patterns/Pattern2.svg",
+    "bytes": 11239,
+    "sha256": "b2f1adcefd0437323b46fe0987ec1f2fae1ffc18607bb3f6cfb89a4136651811"
+  },
+  {
+    "path": "Assets/Patterns/Pattern3.svg",
+    "bytes": 9715,
+    "sha256": "70d3b3e705d202458883af3b59722861166ce1a44c1870d4b689f7ca207621eb"
+  },
+  {
+    "path": "Assets/Patterns/Pattern_Boxes.svg",
+    "bytes": 1123,
+    "sha256": "d4e4a8011f33e259680c86970dff3b573cdc76d5fe826ac8ec9fd00308bcea84"
+  },
+  {
+    "path": "Assets/Patterns/Pattern_Datenklo1.svg",
+    "bytes": 1924,
+    "sha256": "54803204ed8ea5ad658da9737dd39e9352f7e0d1c0211f1aea99f0701cfff26f"
+  },
+  {
+    "path": "Assets/Patterns/Pattern_Datenklo2.svg",
+    "bytes": 1617,
+    "sha256": "bc63cd45a3b5d90c9af55b1f07637db4da3a3ed2e520eb461c7f67314f313f59"
+  },
+  {
+    "path": "Assets/Patterns/Pattern_Dots.svg",
+    "bytes": 604,
+    "sha256": "3e93e91f4c7c6c2ec0b209fb58b9113dd438cd4dc1ae3feda43de51a506790bb"
+  },
+  {
+    "path": "Assets/Patterns/Pattern_Lime.svg",
+    "bytes": 1136,
+    "sha256": "dc037954e77fa981328c04234a55c7a27eed768f1a5f73dd4978b205556a7c87"
+  },
+  {
+    "path": "Assets/Patterns/Pattern_Mouse.svg",
+    "bytes": 1036,
+    "sha256": "805efdf897aac4d76063de8217dcbf287d6d86c158d6dea9f5ae60ee4ec447bb"
+  },
+  {
+    "path": "Assets/Patterns/Pattern_Oscilloscope.svg",
+    "bytes": 1685,
+    "sha256": "d46d400c6da9c65fe468693bc82c34c5219db583d99ff04e7257f57bde9ee4a6"
+  },
+  {
+    "path": "Citizen_Creator_Assets/40C3_CC_UI-100.jpg",
+    "bytes": 374077,
+    "sha256": "fec3e2731fa03cc90e0db21f65d686f9fc55c425cfa73c2f391602cd3e07f552"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Body/Body_Cape.svg",
+    "bytes": 1482,
+    "sha256": "4aff35ea5dc8c5e8a5cce1ceefeaf976be89c982420dde70e9a7a3c2f9d9deca"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Body/Body_Ghost.svg",
+    "bytes": 8694,
+    "sha256": "bddbef754e059d76658f166939ed0900b6e3bfa9ad85be76c6f472b79e2308bd"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Body/Body_Halfcircle.svg",
+    "bytes": 479,
+    "sha256": "5545bcc5f05aa6952918368ee6636df8234a37223c2474e3540115d44327715d"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Body/Body_Hoodie.svg",
+    "bytes": 836,
+    "sha256": "8fdda0c67d1488a8a766e4013c7ca65828a85bd5f96d131f8bfe3edd1007872b"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Body/Body_Jacket.svg",
+    "bytes": 1979,
+    "sha256": "d6b1be2d876bb0a9fa3416afff13b416f62ae51cb6fe85ee6df31a377af4d689"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Body/Body_Rectangle.svg",
+    "bytes": 479,
+    "sha256": "9551586c6e091d34943d05be004e4bbff150243fba7e8464043177157304f387"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Body/Body_Triangle.svg",
+    "bytes": 432,
+    "sha256": "11142c712bef62530e216374a52ad30ecc3638b6b56a20458d78a8ec40f142cf"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Agent_DECKT.svg",
+    "bytes": 2887,
+    "sha256": "4aeb0033ed1c97bd2c8ece055da26c4e0b37e91131c749da55fcb0529217348f"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Bell.svg",
+    "bytes": 1389,
+    "sha256": "c65186800058d1f8cebb742c12d27b581cf99c35b749f7c65ad4bb08953d1480"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Collar.svg",
+    "bytes": 1068,
+    "sha256": "b7c06fa555975b73050c34d3a7f2106d3b91826a544835bf757483a394da0a2e"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Keyboard.svg",
+    "bytes": 2920,
+    "sha256": "fb884f22c7493777754f6c6f51db0a7c085786464fd470a88aceb49acf9eeffb"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_MagicWand.svg",
+    "bytes": 1238,
+    "sha256": "4b6e8e5e7c804e234cef0f3d790bbf5fc5ccbada7c9f18bde73ee76103200713"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Mate.svg",
+    "bytes": 2226,
+    "sha256": "bc0e871fdba4741c592857b0f6e583baa414313fe99168d9d26a61ca2585f85b"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Music.svg",
+    "bytes": 1401,
+    "sha256": "91378a7bed126a70f5d83dcb25c0288305b2d6de770f0a22ec9fda352cad27be"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Paw.svg",
+    "bytes": 3381,
+    "sha256": "a5829168c2194a7c14b64d24e9f8edbc620923534f9549bea3d63ed55610bb5f"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Body/DecoBody_Telephone.svg",
+    "bytes": 2054,
+    "sha256": "26b137b5b81cb5d066cd0aa6e758be245dd52eb9eb617b71930599d26bac011f"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Beard0.svg",
+    "bytes": 4932,
+    "sha256": "272a19b4e67a62ed2d8e7f912ab8ae7074b30a09dced1da96a30928400c6bc63"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Beard1.svg",
+    "bytes": 683,
+    "sha256": "a2bb1e391673cd0bfb8828b4a29069e73aa64f939bf60bcd11a5837ae6da75a9"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Beard2.svg",
+    "bytes": 1774,
+    "sha256": "daaf609197851940e8ad22baaa256f62f283e697b2beb5b0502a0289aebe8775"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Blush.svg",
+    "bytes": 536,
+    "sha256": "abd59cc56d0bc81f3d521c8bc2608a673031fcca2a210106dac9d8861094e2e5"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Catears.svg",
+    "bytes": 2007,
+    "sha256": "e8384e7abb2f44096081486892ee4e94933c7067d55769dffd14e67d178d29a0"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Earrings0.svg",
+    "bytes": 1450,
+    "sha256": "7b0e9060395b2dcb48d00ad55d41de7ba0e56b2a2dc195aa00608dc9a056399e"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Earrings1.svg",
+    "bytes": 2171,
+    "sha256": "fbb897ba5735a5f7c215ac808d362ae22b63572f389cf4fd52879fb87f4f5236"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Eyepatch.svg",
+    "bytes": 664,
+    "sha256": "38fec6a8460b50b7ab80442fb047970a0e9e27bc4922a5cb97a62cab0986aefa"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Glasses.svg",
+    "bytes": 1967,
+    "sha256": "4a80ccd03def18ec6b713d15edea0456b4de77343ad60ebc4938e0c961eca8df"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Headset.svg",
+    "bytes": 1673,
+    "sha256": "2bcebb04137e6c9cb79d4fc9e5ba27d824bf69a789a155291ffa53e798710375"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Horn.svg",
+    "bytes": 377,
+    "sha256": "c9074811e895c805c32e6e1938e2b238c46b3921908f53c42c78ee67d4cb8e6b"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Lemon.svg",
+    "bytes": 1401,
+    "sha256": "023bef6524c708346d0f1992fc794f868529e6138df34d6d73e8152dd9f72cf6"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Mask.svg",
+    "bytes": 694,
+    "sha256": "65c5c985a4f29f21f3534a25e67c04691a6da25ef5910aaee6705414a3a718b2"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Deco_Head/DecoHead_Meow.svg",
+    "bytes": 751,
+    "sha256": "b1ff0a0a94b26e222603b5c052b1792fa25c5f1a7ff80a4d85feadec45499439"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes0.svg",
+    "bytes": 3921,
+    "sha256": "d70eac643f5bb5fb76537bc1904b378dd29889075500887300e6241ce36b50ff"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes1.svg",
+    "bytes": 3772,
+    "sha256": "782d6f41e5f44098913901806010e7acc9c14e0d4fcd933045e8ee06ae7062c6"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes10.svg",
+    "bytes": 778,
+    "sha256": "4353b91b07c9f3b124d491620383203c51ec4681465066206d2a848e9f34c1e2"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes11.svg",
+    "bytes": 1285,
+    "sha256": "83f2c3fcbc91c78cc5cdacae2a3cfdbdf37db88827dad21f70d2d85c6badbf83"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes2.svg",
+    "bytes": 1409,
+    "sha256": "725124c1975dd6b8d559c3c2036fd5ab344eeaf98b3f8b5e5749fd6ab7fb385a"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes3.svg",
+    "bytes": 1629,
+    "sha256": "0173468a28c138038df884564eca91ba1a24f7cb2c11237f8d188657401fd032"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes4.svg",
+    "bytes": 3447,
+    "sha256": "a4cbd7980871defb5f25d06362cf035faea9531a5aca38fffed7d42639e8cdd0"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes5.svg",
+    "bytes": 4451,
+    "sha256": "f876cc2ccf17756769039de1d1d42a593c1da65b76ca5f50493c3d1178458558"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes6.svg",
+    "bytes": 870,
+    "sha256": "c724c1df81fdf63ec57a1d4b5a9e03f225792de81c4962ab9301761b1d112e6b"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes7.svg",
+    "bytes": 1220,
+    "sha256": "90dbd4e114b8631ae4d8ec8de9f25aaad324bfbf10e191f4d8a5c9e719078b13"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes8.svg",
+    "bytes": 610,
+    "sha256": "49229f2b1428102d735e4e09c2c81b382689279ba07675ece05e8b9d3bea54a0"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Eyes/Eyes9.svg",
+    "bytes": 2390,
+    "sha256": "bc48418027f4c0d0c4e70ef1035a95e5fb91a80cce5047a4d4af58e73807de97"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hair/Hair_Long.svg",
+    "bytes": 2774,
+    "sha256": "d70bd1356c2d734e6f078e9cf4c3a27c2f7045d490feec6664b7e09241baf64c"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hair/Hair_Pony.svg",
+    "bytes": 2014,
+    "sha256": "4ff4e4b2c5025486ffa3b7c3eac435cf4a779d45149e73377beee4b7c344f0e2"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hair/Hair_Pot.svg",
+    "bytes": 2514,
+    "sha256": "43c80ba74dedbe25c2dbd407b5e94d1f50694a5b64e8033f965cec6b833eb46c"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hair/Hair_Punk.svg",
+    "bytes": 1480,
+    "sha256": "0c5179a13fee0a507e75a4bc14c7491094171e51ba63de1576991f4f2d136f29"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hat/Hat_Beanie.svg",
+    "bytes": 1601,
+    "sha256": "e7cb48ad25bece8618302663e2ad2db76fd8774bdb1f970947cfd0eb79644339"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hat/Hat_Cap.svg",
+    "bytes": 3152,
+    "sha256": "472b7650b002607834712fe04043a4eaeb04560d49257f2dda7a04117a5ad1af"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hat/Hat_GNOME.svg",
+    "bytes": 2210,
+    "sha256": "46b70f7c34a0f4d6fe8e491c2287d168101bb5fd7ab62522cd76e4888ef7ce87"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hat/Hat_Helmet.svg",
+    "bytes": 667,
+    "sha256": "5ad9b4f8c970a12416879c8a97f5b23a4b341861c55e9de6d8b559543f93a96a"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Hat/Hat_Large.svg",
+    "bytes": 4561,
+    "sha256": "bb1379386881ea410dbb0b0b7c094cb56cebf434472e575ee2431489de1bd6ba"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Cat.svg",
+    "bytes": 723,
+    "sha256": "e1763a874656d6dad51d89161fe7312a237226fb5441dd314b8161125d01ee09"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Creature.svg",
+    "bytes": 788,
+    "sha256": "98ed4514267d39b29652a73931326a976a5fb2262732c675cae308505110e1c1"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Knight.svg",
+    "bytes": 953,
+    "sha256": "881535a9a5511eef164932d09f4dfa2bb35569c1b4f652c9779e1a94b9f78f56"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Round0.svg",
+    "bytes": 420,
+    "sha256": "984947e0979ccbbf03dc9b7959c21144956a697ad58cfa64275717cb3f25f691"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Round1.svg",
+    "bytes": 892,
+    "sha256": "4cbfb9b0c3e1cdee33fc137b1434ed77ae6d501dc0bec0dc85f9379ea9b59552"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Round2.svg",
+    "bytes": 650,
+    "sha256": "0df33d3feb27c599aa17c8ee009d69da0a881af137be640048d3613a858e36c7"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Skull.svg",
+    "bytes": 843,
+    "sha256": "b606699dcfafc43c83c873bf9fc6dd1f69b06979f5a6c096e1bab482dc5e6d3e"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Squared.svg",
+    "bytes": 695,
+    "sha256": "3859079cf4898c6a1e3ddc0206f71fc1441b6d8c962f2cdcb32aaeca847e9a67"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Triangle.svg",
+    "bytes": 437,
+    "sha256": "9b9bcb233a907fe70e7300ae05e590facf7190c82e1dc07fa0d67c9588b60594"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Head/Head_Unicorn.svg",
+    "bytes": 1144,
+    "sha256": "819f2d26ce00e1068896031eb6a40ee9842940a9dda054d0e7e567cc8d0fc611"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth0.svg",
+    "bytes": 954,
+    "sha256": "b8acfaa0a643e4b6a57cde1ea9b1b4cedcffbc3ae7f9e4fb083f7cea562c52b3"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth1.svg",
+    "bytes": 1554,
+    "sha256": "8e6b2419bc1844f1126830a3e3c1aff5776ae41f4d020b7cb090edae10f4e91b"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth2.svg",
+    "bytes": 338,
+    "sha256": "466698255163524c42dbac5bcb4b83817d73e57274722183aa31b2d67c1a3c7c"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth3.svg",
+    "bytes": 433,
+    "sha256": "b5d04b50283c812c3a2273e94cef333306b43daada5c8eacd645d2b1566fda18"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth4.svg",
+    "bytes": 576,
+    "sha256": "c45d84f014e448ae45754dc4fb740ed69fd2829aedda57c8bd1d556a6f7fa215"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth5.svg",
+    "bytes": 620,
+    "sha256": "31943b16515068f195de4260c3977b9b0624dbb5afb150e20a92b213beb9e501"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth6.svg",
+    "bytes": 743,
+    "sha256": "ee52b996219ace768f8a4582f46738f390464f98f7731a1e7846224b62c3b70e"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth7.svg",
+    "bytes": 936,
+    "sha256": "af936e254601f3e393a205dff52610cbd5d66a23f0b46a57ce10c1e5afc41318"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth8.svg",
+    "bytes": 777,
+    "sha256": "42e773ae784098a0cfad2dddd4603f9ad07fef8665587a908b4b9b369bed0e31"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Mouth/Mouth9.svg",
+    "bytes": 772,
+    "sha256": "0b1284ae28b935e1f4e30cae123d15ee0600b17514c345f17d8999e90a82cef8"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Nose/Nose0.svg",
+    "bytes": 1441,
+    "sha256": "82094b2e7c19b17e96f9cebc69ae65d2ae2e864feae7479ebff86712894bf440"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Nose/Nose1.svg",
+    "bytes": 404,
+    "sha256": "254cecb08e9b78ebbceb6a6353e67d0db46eb7bb0df9a626133377a472836e62"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Nose/Nose2.svg",
+    "bytes": 827,
+    "sha256": "514067a87070d62ded5af8748771afae79cb069253310a93cada37a43429c015"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Nose/Nose3.svg",
+    "bytes": 413,
+    "sha256": "0c164bc8eb9d15498c100fdc97ddf34571ace9b7090e59960e8f0a8eb3aa3d26"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Nose/Nose4.svg",
+    "bytes": 443,
+    "sha256": "7d393ca3057302654494d2e44109a9aa4d5e5f7a5535eff01b67ae7c76f19d9a"
+  },
+  {
+    "path": "Citizen_Creator_Assets/Nose/Nose5.svg",
+    "bytes": 770,
+    "sha256": "70e3bb3f2b1a153739439c5905abd590f6f5c9b058f93c10ce25dce2d9ff7526"
+  },
+  {
+    "path": "Styleguide.pdf",
+    "bytes": 1948844,
+    "sha256": "2e1c2af1e8fa80b7cef39c0c8ba0ea0dc709b19f5f24e28b2e89194b4bbb1c0e"
+  },
+  {
+    "path": "Webbanner_Announcement.jpg",
+    "bytes": 361644,
+    "sha256": "00cc4cc6ae4f6a337834f7a3641631c623ba2297b54363935cd624508aed8e25"
+  },
+  {
+    "path": "Webbanner_Announcement.svg",
+    "bytes": 26946,
+    "sha256": "833010e4daf29949d2e4b4b4f87913b64bf9d4936a7c1d103cc2f34c3e933405"
+  },
+  {
+    "path": "Webbanner_Announcement_Lightmode.svg",
+    "bytes": 27581,
+    "sha256": "61b09aa25ee68d8fa26f3b4364cb4f5ba1e9e941275f1494c25184f03ee8b5ad"
+  },
+  {
+    "path": "Webbanner_Announcement_Transparency.svg",
+    "bytes": 27107,
+    "sha256": "08aa1e6ef9a6033819ad6258d7679632e67f26a374850e01cce7a6fb5c02684a"
+  }
+]

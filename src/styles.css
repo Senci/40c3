@@ -1,0 +1,246 @@
+:root {
+  --color-dark: #031202;
+  --color-neutral: #dfeed5;
+  --color-primary: #75b54b;
+  --color-additional-01: #13aea3;
+  --color-additional-02: #999fcd;
+  --color-additional-03: #b78fbf;
+  --color-additional-04: #eb5d9d;
+  --color-additional-05: #eb6f83;
+  --color-additional-06: #f28931;
+  --color-additional-07: #fab93e;
+  --color-additional-08: #7eae83;
+  --color-additional-09: #3b5831;
+  --color-additional-10: #b69d93;
+  --color-additional-11: #584744;
+}
+@font-face {
+  font-family: "Hack";
+  src: url("./assets/fonts/Hack-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hack";
+  src: url("./assets/fonts/Hack-BoldItalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hack";
+  src: url("./assets/fonts/Hack-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hack";
+  src: url("./assets/fonts/Hack-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Jersey 10";
+  src: url("./assets/fonts/jersey-10-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Jersey 10";
+  src: url("./assets/fonts/jersey-10-latin-ext-400-normal.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+
+.c40 {
+  --c40-bg: var(--color-dark);
+  --c40-fg: var(--color-neutral);
+  --c40-muted: #a7be98;
+  --c40-line: #668258;
+  --c40-surface: #10220e;
+  --c40-accent: var(--color-primary);
+  background: var(--c40-bg);
+  color: var(--c40-fg);
+  font:
+    400 14px/1.6 Hack,
+    monospace;
+  color-scheme: dark;
+}
+.c40[data-theme="light"] {
+  --c40-bg: var(--color-neutral);
+  --c40-fg: var(--color-dark);
+  --c40-muted: #3b5831;
+  --c40-line: #5a754b;
+  --c40-surface: #d2e3c6;
+  color-scheme: light;
+}
+.c40 *,
+.c40 *::before,
+.c40 *::after {
+  box-sizing: border-box;
+}
+.c40 :is(button, input, select, textarea) {
+  font: inherit;
+  border-radius: 0;
+}
+.c40 :is(h1, h2) {
+  font-family: "Jersey 10", monospace;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.025em;
+}
+.c40 h3 {
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.c40 a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+.c40 :focus-visible {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 4px;
+}
+.c40-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--c40-line);
+  cursor: pointer;
+  line-height: 1.3;
+}
+.c40 .c40-button--primary {
+  background: var(--c40-accent);
+  color: var(--color-dark);
+  border-color: var(--c40-accent);
+}
+.c40-button--outline {
+  background: var(--c40-bg);
+  color: var(--c40-fg);
+}
+.c40-button:hover:not(:disabled) {
+  box-shadow: 3px 3px 0 var(--c40-line);
+  transform: translate(-1px, -1px);
+}
+.c40-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.c40-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.c40-panel {
+  border: 1px solid var(--c40-line);
+  padding: 24px;
+  background: var(--c40-surface);
+}
+.c40-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--c40-line);
+  padding: 3px 9px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.c40-badge--accent {
+  color: var(--color-dark);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.c40-field {
+  display: grid;
+  gap: 8px;
+}
+.c40-field label {
+  font-weight: 700;
+}
+.c40-field input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--c40-line);
+  padding: 10px 12px;
+  color: var(--c40-fg);
+  background: var(--c40-bg);
+}
+.c40-field small {
+  color: var(--c40-muted);
+  font-size: 12px;
+}
+.c40-field .c40-error {
+  color: var(--c40-fg);
+  font-weight: bold;
+}
+.c40 [role="tablist"] {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--c40-line);
+  overflow: auto;
+}
+.c40 [role="tab"] {
+  font: inherit;
+  min-height: 48px;
+  padding: 10px 24px;
+  border: 1px solid transparent;
+  color: var(--c40-fg);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.c40 [role="tab"][aria-selected="true"] {
+  background: var(--color-primary);
+  color: var(--color-dark);
+}
+.c40 [role="tabpanel"] {
+  padding-top: 32px;
+}
+.c40 [hidden] {
+  display: none !important;
+}
+.c40-artwork {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.c40-pattern {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.c40-pattern > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.13;
+  z-index: -1;
+  pointer-events: none;
+}
+.c40-pattern-content {
+  position: relative;
+}
+@media (prefers-reduced-motion: reduce) {
+  .c40 *,
+  .c40 *::before,
+  .c40 *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

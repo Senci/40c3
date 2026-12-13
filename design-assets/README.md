@@ -1,38 +1,51 @@
-# Official 40C3 style-guide import (M1)
+# Official 40C3 source assets
 
-Source page: https://events.ccc.de/congress/2026/infos/styleguide/
+Source: https://events.ccc.de/congress/2026/infos/styleguide/
 PDF: https://events.ccc.de/congress/2026/infos/styleguide/latest/Styleguide.pdf
-Full archive: https://events.ccc.de/congress/2026/infos/styleguide/40c3-styleguide-full-latest.zip
+Archive: https://events.ccc.de/congress/2026/infos/styleguide/40c3-styleguide-full-latest.zip
 
-Fetched 2026-12-13. PDF is 18 pages; embedded metadata title `40C3_Styleguide_V1-4_Kopie` (PDF v1.4); archive has the same PDF and matches the standalone PDF SHA-256. The official PDF states on p.18 that the styleguide is CC0 1.0 (public domain). Preserve its attribution and source context. Included assets inherit that stated permission where applicable; fonts are governed by their included upstream license files, retained already under `skills/40c3-design/assets/fonts/` (not duplicated here).
+Fetched 2026-12-13. `Styleguide.pdf` is the real 18-page PDF, metadata title `40C3_Styleguide_V1-4_Kopie`. SHA-256: `2e1c2af1e8fa80b7cef39c0c8ba0ea0dc709b19f5f24e28b2e89194b4bbb1c0e`. The standalone download and archive copy are byte-identical. Physical PDF page 18 explicitly dedicates the styleguide under **CC0 1.0 (public domain)**. The accompanying design package is distributed in that context; font terms are separate. No separate license restrictions were found in the Citizen Creator directory. This is a community import, not an official product.
 
-## Tracked contents
+## Exact tracked inventory
 
-- `design-assets/Styleguide.pdf`: standalone guide, SHA-256 `2e1c2af1e8fa80b7cef39c0c8ba0ea0dc709b19f5f24e28b2e89194b4bbb1c0e`.
-- `design-assets/Assets/`: all archive SVGs (Boxes, Citizens, Icons_Deco, Logos, Patterns), retained in source directory structure. These are source assets, not a web-ready trust guarantee: inspect before use and do not permit external references/scripts. Audit found no `<script>`, `javascript:` or external `href` in the imported SVGs.
-- `design-assets/40C3_sRGB_Palette.gpl` and `.kpl`.
-- `design-assets/Webbanner_Announcement.jpg`, `.svg`, `_Lightmode.svg`, `_Transparency.svg`.
-- Existing project web fonts remain in `skills/40c3-design/assets/fonts/`; no duplicate copies imported.
+`inventory.json` records path, byte length and SHA-256 for **182 upstream files** in this directory (documentation and the inventory itself excluded):
 
-## PDF-derived design facts for M2
+- **177 SVGs**: 97 under `Assets/`, 3 announcement banners, **77 unique Citizen Creator parts** under `Citizen_Creator_Assets/`.
+- 2 JPGs: announcement and creator interface reference.
+- 2 palettes (GPL/KPL) and the styleguide PDF.
 
-- p.2: 40C3 brand/visual direction and core logo examples.
-- p.3: color palette; use supplied palette files for exact values.
-- pp.4–6: graphic illustrations and visual treatments.
-- pp.7–9: typography; the project already carries Hack and Jersey 10 webfonts and their licenses.
-- pp.10–17: applications and examples; use as visual guidance, not as additional independent assets.
-- p.18: CC0 1.0 statement; also points to official style-guide page for occasional updates.
+Correction to the M1 handoff: M1 tracked **100 SVGs**, not 99. Its `Assets/` directory had 97, plus 3 banners. All **177 SVG files in the full archive are now tracked byte-for-byte**. Creator parts have 77 distinct hashes, total 120,326 bytes, and no byte-identical duplicates among the M1 artwork. They are practical reusable source components, so M2 imports them rather than excluding the creator workflow wholesale. The creator reference JPG is also retained unmodified.
 
-Web-ready asset mapping: palette files → CSS tokens; `Assets/Logos/` → brand marks; `Assets/Patterns/` → decorative backgrounds; `Assets/Icons_Deco/` → decoration (not a general-purpose icon set); `Assets/Boxes/` and `Assets/Citizens/` → illustrations; `Webbanner_Announcement*` → banner variants. Keep original SVGs local and sanitize/inline only if a web consumer requires it. Do not fetch remote SVG dependencies.
+`tests/assets.test.ts` verifies the inventory, SVG safety restrictions and runtime/source separation. M2 additionally compared every tracked SVG directly with its ZIP entry: all match. Original whitespace and XML formatting are preserved. No broad whitespace suppression was added.
 
-## Local-only material and reproducibility
+## Runtime versus source-only
 
-`.local/styleguide/` is gitignored and contains the exact downloaded full ZIP plus a source copy of the PDF. The ZIP is retained locally as the reproducible source for omitted material; integrity test passed. ICC output profiles and their info PDFs (about 4.5 MB combined) are not copied into the public tree: print-only and unnecessary for web use. The archive's Citizen Creator assets are not imported as a web asset bundle; they are source components for the separate creator workflow. Other font formats and TTFs are omitted because current project fonts are already present and licensed; archive copies are locally reproducible. Re-download with:
+`Assets/` and the three SVG banners form the **100-entry browser URL registry** (`src/catalog.ts`). SVGs remain separate lazy `<img>` resources, never injected markup or base64 in JavaScript. Logos, Citizens, Boxes, Patterns and Icons_Deco are browsable in the showcase. `Artwork`, `Banner` and `Pattern` use this registry. Official decorative icons are **not** community UI glyphs.
 
-```sh
-mkdir -p .local/styleguide
-curl -fL 'https://events.ccc.de/congress/2026/infos/styleguide/latest/Styleguide.pdf' -o .local/styleguide/Styleguide.pdf
-curl -fL 'https://events.ccc.de/congress/2026/infos/styleguide/40c3-styleguide-full-latest.zip' -o .local/styleguide/40c3-styleguide-full-latest.zip
-```
+Creator parts and their reference JPG stay **source-only**: they are useful raw material for assembling new citizens, not complete default interface illustrations. They are intentionally absent from `dist/`, the runtime URL registry and the showcase build. The PDF, palettes and announcement JPG are likewise source references, not runtime dependencies. The source directories are not Vite's public directory.
 
-Fetched archive SHA-256: `1b9a210010adcd5e0af1b77a88b4707cef16a6a2e605408f107bb3820453f79b`. `unzip -t` reported no errors. Latest URLs are mutable; re-check PDF version, licenses, and hashes after retrieval.
+## Guide application / page references
+
+These are **physical PDF pages** (the printed page number is one lower):
+
+- 2: Model Citizens concept, retro/modern contrast and questioning models.
+- 3: Jersey 10 headings, optional boxes / .025em tracking, Hack Regular body, underlined Hack Bold subheadings.
+- 4: exact sRGB palette: B dark, A pale, 0 green as key colors.
+- 5: CMYK and print-profile guidance; not web color values.
+- 6–8: secondary palette pairings; accents should remain deliberate.
+- 9–10: sharp outlined or filled interface panels, inverted hover title bars, boxed headings, light/dark examples.
+- 11: restraint, readable headings and explicit accessibility/contrast warning.
+- 12–14: citizens, shapes and one-tone/outline/boxed artwork styling.
+- 15–17: patterns, decorative icons and logo variants.
+- 18: CC0 statement and update pointer.
+
+The kit follows type, key colors, square framing, hierarchy, one playful citizen and restrained secondary highlights. Monitor layout, glyph choices, keyboard behavior and responsive breakpoints are **community conventions**, not claimed as CCC rules. Supporting semantic surface/border tokens are community additions chosen for contrast.
+
+## Archive-only material and duplication
+
+The full ZIP is retained locally under ignored `.local/styleguide/`, SHA-256 `1b9a210010adcd5e0af1b77a88b4707cef16a6a2e605408f107bb3820453f79b`. `unzip -t` passed upstream import validation. A clean checkout needs none of this ignored material.
+
+- The six WOFF2 fonts and two font notices from `fonts/` already exist **byte-identically** in `skills/40c3-design/assets/fonts/`; do not duplicate them in source. The build copies them with their notices into the portable package. Alternate TTF and WOFF formats duplicate those faces; supported modern browsers use WOFF2.
+- `pso-coated_v3/PSOcoated_v3.icc` (2,195,228 bytes), `pso-uncoated_v3_fogra52/PSOuncoated_v3_FOGRA52.icc` (2,195,580 bytes), and the accompanying information PDFs (36,013 and 35,872 bytes) remain archive-only. These are printer/output-profile payloads, not illustrations or browser dependencies; adding them would add about 4.46 MB without a browser use. The official PDF retains print instructions and the archive source is recoverable. Their separate redistribution terms were not established; no CC0 claim is made for ICC vendor profiles.
+
+All archive SVGs and both JPG references are tracked. No unique drawing is excluded for size. To refresh sources, download the above archive into `.local/styleguide/`, inspect its license/version, compare the PDF, regenerate the inventory, and review exact byte changes. Never overwrite upstream SVGs just to satisfy a formatter.

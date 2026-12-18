@@ -1,0 +1,23 @@
+# 40C3 Model Citizens (unofficial) — palette from the 40C3 styleguide
+background = #031202
+foreground = #DFEED5
+cursor-color = #75B54B
+cursor-text = #031202
+selection-background = #75B54B
+selection-foreground = #031202
+palette = 0=#3B5831
+palette = 1=#EB6F83
+palette = 2=#75B54B
+palette = 3=#F28931
+palette = 4=#999FCD
+palette = 5=#B78FBF
+palette = 6=#13AEA3
+palette = 7=#B69D93
+palette = 8=#7EAE83
+palette = 9=#EB5D9D
+palette = 10=#A6D883
+palette = 11=#FAB93E
+palette = 12=#B8BDE0
+palette = 13=#CFAFD6
+palette = 14=#4FD1C5
+palette = 15=#DFEED5

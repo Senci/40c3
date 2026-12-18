@@ -1,0 +1,32 @@
+# 40C3 Model Citizens (unofficial) — palette from the 40C3 styleguide
+[colors.primary]
+background = "#031202"
+foreground = "#DFEED5"
+
+[colors.cursor]
+cursor = "#75B54B"
+text = "#031202"
+
+[colors.selection]
+background = "#75B54B"
+text = "#031202"
+
+[colors.normal]
+black = "#3B5831"
+red = "#EB6F83"
+green = "#75B54B"
+yellow = "#F28931"
+blue = "#999FCD"
+magenta = "#B78FBF"
+cyan = "#13AEA3"
+white = "#B69D93"
+
+[colors.bright]
+black = "#7EAE83"
+red = "#EB5D9D"
+green = "#A6D883"
+yellow = "#FAB93E"
+blue = "#B8BDE0"
+magenta = "#CFAFD6"
+cyan = "#4FD1C5"
+white = "#DFEED5"

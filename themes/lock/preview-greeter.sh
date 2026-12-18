@@ -23,7 +23,9 @@ U=$(ls -td "$C"/.cache/dms-greeter-shell/*/ | head -1); cp -r "$U" "$C/ui"; chmo
 sed -i -e 's/lockScreenBlur: 0\.8$/lockScreenBlur: 0/' -e 's/lockScreenScrimAlpha: 0\.4$/lockScreenScrimAlpha: 0/' "$C/ui/Common/Theme.qml"
 ln -s ~/.cache/dms/dms-colors.json "$C/colors.json"; ln -s ~/.cache/dms/dms-colors.json "$C/users/$USER/colors.json"
 timeout 25 dms-greeter -c "$C/ui" --command hyprland --cache-dir "$C" >/dev/null 2>&1 &
-sleep 14
+sleep 3
+hyprctl dispatch 'hl.dsp.window.fullscreen({window="class:aquamarine", mode="fullscreen"})' >/dev/null 2>&1 || true
+sleep 11
 G=$(hyprctl clients -j | python3 -c 'import json,sys;c=[c for c in json.load(sys.stdin) if c["class"]=="aquamarine"][-1];print(f"{c["at"][0]},{c["at"][1]} {c["size"][0]}x{c["size"][1]}")')
 grim -g "$G" "$OUT"
 hyprctl dispatch 'hl.dsp.window.close({window="class:aquamarine"})' >/dev/null 2>&1 || true

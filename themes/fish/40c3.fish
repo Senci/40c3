@@ -41,3 +41,6 @@ set -g fish_pager_color_completion DFEED5
 set -g fish_pager_color_description 7EAE83
 set -g fish_pager_color_progress 031202 --background=75B54B
 set -g fish_pager_color_selected_background --background=3B5831
+
+# fzf
+set -gx FZF_DEFAULT_OPTS "--color=fg:#DFEED5,bg:#031202,hl:#75B54B,fg+:#DFEED5,bg+:#12300F,hl+:#A6D883,info:#13AEA3,prompt:#75B54B,pointer:#A6D883,marker:#FAB93E,spinner:#13AEA3,header:#7EAE83,border:#3B5831,gutter:#031202 --border=sharp --prompt='❯ ' --pointer='▌' --marker='■'"

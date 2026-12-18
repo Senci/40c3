@@ -1,10 +1,20 @@
-# 40C3 desktop themes
+# 40C3 desktop theme
 
-Unofficial **40C3 Model Citizens** theme for a whole Linux desktop, from boot menu to shell prompt. Built and tested on CachyOS with Hyprland, the Dux shell (`dms`), greetd, fish and ghostty. Not affiliated with or endorsed by CCC.
+> Boot to citizen. One palette from power button to prompt.
 
-**Browse it with every screenshot: [senci.github.io/40c3/desktop.html](https://senci.github.io/40c3/desktop.html)**
+An unofficial **40C3 Model Citizens** theme for a whole Linux desktop — boot menu, disk unlock, login, shell, editors, icons, cursor and your own face. Built and tested on CachyOS with Hyprland, the Dux shell (`dms`), greetd, fish and ghostty, at the [Computerfreunde Barmbek](https://computerfreunde-barmbek.de/) in Hamburg. Not affiliated with or endorsed by CCC.
+
+A model citizen runs the defaults. This desktop doesn't: every surface that normally ships in vendor grey now speaks the Congress palette, and every change can be undone.
+
+**Every screenshot, zoomable, on one page: [senci.github.io/40c3/desktop.html](https://senci.github.io/40c3/desktop.html).** Open any image there and drive the lightbox with vim keys — `n`/`p` to flip, `+`/`-` to zoom, `y` to yank it to your clipboard, `?` for the rest.
 
 Palette from `design-assets/40C3_sRGB_Palette.gpl`. Dark: B `#031202` behind A `#DFEED5`, primary 0 `#75B54B` as the single accent. Light: reversed, with `#3B5831` as accent. Text roles clear WCAG AA (4.5:1); outlines clear 3:1.
+
+Ground rules for every target:
+
+- **Undo is part of the feature.** Edited configs get a `.pre-40c3` backup; root-owned parts ship with `--undo`.
+- **Screenshots are real.** Boot and unlock come from a throwaway VM, the login screen from the real greeter, apps from real windows — nothing is mocked up.
+- **No secrets in the pictures.** btop runs without its process list; prompts and paths show the generic `citizen@kgb`.
 
 ## Screenshots
 
@@ -55,7 +65,7 @@ sudo themes/boot/install.sh --undo
   - the hacker ethic of the day;
   - a random official citizen;
   - years since 1C3;
-  - one of 50 easter eggs.
+  - one of 51 easter eggs.
 
   Timed eggs appear at 13:37, at 23:23, around 4am, on day one and on 31 December, plus a 1-in-42 chance of the 42 egg. Add your own to `fastfetch/congress.sh`.
 
@@ -82,6 +92,8 @@ sudo themes/boot/install.sh --undo
 
 ![Avatar](avatar/40c3-avatar.png)
 
+Want your own without Python? The [citizen generator](https://senci.github.io/40c3/generator.html) does all of this in the browser — parts, colours, laptop, sparkles — and exports SVG, PNG or the looping GIF.
+
 - **How it's made:** `avatar/character.svg` is my own citizen, made in the [40C3 Citizen Creator](https://events.ccc.de/congress/2026/citizen-generator/) (cat head, `Eyes0`, `Nose1`, `Mouth6`, half-circle body). `avatar/character.py` keeps it exactly as made and dresses it up with official parts (CC0). The picked one, `unicorn-laptop-dark`, adds the unicorn horn and blush, puts it on a purple tile and draws a dark laptop in front with 40C3 logo, Blinkenheart, Chaosknoten and star stickers. It renders 20 variants into `avatar/character/` with a picker in `options.html`.
 - **Animated (Mastodon / chaos.social):** `avatar/animate.py` renders `avatar/40c3-avatar.gif` (400×400, 40 frames, ~400 KiB): head bob, blinking, a beating Blinkenheart sticker and sparkles around the horn.
 - **To use your own citizen:** save it from the Citizen Creator as `avatar/character.svg` and run `python3 themes/avatar/character.py`.
@@ -105,6 +117,8 @@ busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id
 | ![Citizens](wallpapers/40c3-citizens-1920x1200.png) | ![Patterns](wallpapers/40c3-patterns-1920x1200.png) |
 
 `wallpapers/build.py` renders them from the official banners and patterns. Set one with `dms ipc call wallpaper set <png>`.
+
+The shell greeting knows where this was made: one of its 51 easter eggs belongs to the Computerfreunde Barmbek.
 
 ## Install reference
 
@@ -130,6 +144,12 @@ busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id
 | Boot menu, splash, LUKS    | `boot/`                    | `python3 themes/boot/build.py`, then `sudo themes/boot/install.sh` (`--undo` restores); `boot/preview-vm.sh` screenshots it in a VM; results in `boot/screenshots/`                                                                |
 | Login + lock screen        | `lock/`                    | `python3 themes/lock/apply.py` (`--undo`); greeter wrapper is installed by `boot/install.sh`; preview with `lock/preview-greeter.sh out.png`                                                                                       |
 | Profile picture            | `avatar/40c3-avatar.png`   | built by `avatar/character.py` from my Citizen Creator citizen; `cp` to `~/.face`, then `busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) org.freedesktop.Accounts.User SetIconFile s ~/.face` |
+
+Clone it, take what you like, leave the rest:
+
+```sh
+git clone https://github.com/Senci/40c3 && cd 40c3/themes
+```
 
 ANSI mapping: color0 `#3B5831`, red `#EB6F83`, green `#75B54B`, yellow `#F28931`, blue `#999FCD`,
 magenta `#B78FBF`, cyan `#13AEA3`, white `#B69D93`; brights use `#7EAE83`, `#EB5D9D`, `#FAB93E`

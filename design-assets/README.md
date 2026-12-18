@@ -20,9 +20,9 @@ Correction to the M1 handoff: M1 tracked **100 SVGs**, not 99. Its `Assets/` dir
 
 ## Runtime versus source-only
 
-`Assets/` and the three SVG banners form the **100-entry browser URL registry** (`src/catalog.ts`). SVGs remain separate lazy `<img>` resources, never injected markup or base64 in JavaScript. Logos, Citizens, Boxes, Patterns and Icons_Deco are browsable in the showcase. `Artwork`, `Banner` and `Pattern` use this registry. Official decorative icons are **not** community UI glyphs.
+`Assets/` and the three SVG banners form the **100-entry artwork URL registry** (`src/catalog.ts`). SVGs remain separate lazy `<img>` resources, never injected markup or base64 in JavaScript. Logos, Citizens, Boxes, Patterns and Icons_Deco are browsable in the showcase. `Artwork`, `Banner` and `Pattern` use this registry. Official decorative icons are **not** community UI glyphs.
 
-Creator parts and their reference JPG stay **source-only**: they are useful raw material for assembling new citizens, not complete default interface illustrations. They are intentionally absent from `dist/`, the runtime URL registry and the showcase build. The PDF, palettes and announcement JPG are likewise source references, not runtime dependencies. The source directories are not Vite's public directory.
+The 77 Citizen Creator parts form a **second URL registry**, `citizenParts` (`src/citizen-catalog.ts`), copied unmodified into `dist/assets/official/Citizen_Creator_Assets/`. They are raw material, not finished illustrations: `composeCitizen` loads the parts a citizen needs, nests them into one SVG (class names prefixed per part so the official stylesheets don't collide, colours swapped by exact hex) and the `Citizen` component shows the result as an `<img>` data URL — still never injected markup. The citizen generator page is built on the same functions. The creator reference JPG, the PDF, palettes and announcement JPG stay source references, not runtime dependencies. The source directories are not Vite's public directory.
 
 ## Guide application / page references
 

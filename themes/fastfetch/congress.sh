@@ -41,6 +41,7 @@ egg)  # time/date triggers first, then one of 50 random lines
   (( RANDOM % 42 == 0 )) && { echo "${A}you found the 1-in-42 egg.${R} the answer was always 42."; exit; }
   eggs=(
     "fnord."
+    "the Computerfreunde Barmbek once had a bunker. the bunker is gone; the hackerspace isn't."
     "the Datenklo is not a bathroom. please stop asking."
     "a Club-Mate a day keeps the sleep away."
     "6-2-1: six hours sleep, two meals, one shower. minimum."

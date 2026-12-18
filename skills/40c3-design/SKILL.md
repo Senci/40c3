@@ -30,9 +30,9 @@ When working in this repository, prefer the existing `@40c3/react` exports over 
 
 Read the actual `design-assets/Styleguide.pdf`: physical page 3 covers typography, page 4 sRGB, pages 9–11 interfaces and accessibility, and pages 12–17 illustrations/patterns/logos. Printed numbers are one lower. Use sharp boxes, Jersey 10 hierarchy, underlined Hack Bold subheadings, deliberate accent blocks and a restrained citizen composition—not only green recoloring.
 
-Use `Artwork` with a typed official asset key and meaningful `alt` (empty for decoration); `Banner` exposes three official SVG variants and `Pattern` supplies a hidden decorative background behind readable children. `artwork` contains 100 URL-only finished SVGs. All 177 archive SVGs are tracked; 77 unique creator parts stay source-only. Follow `design-assets/inventory.json` and the adjacent README rather than remembered counts. Never rewrite upstream bytes to satisfy a formatter or inject SVG strings into HTML.
+Use `Artwork` with a typed official asset key and meaningful `alt` (empty for decoration); `Banner` exposes three official SVG variants and `Pattern` supplies a hidden decorative background behind readable children. `artwork` contains 100 URL-only finished SVGs; `citizenParts` holds the 77 Citizen Creator parts, which `Citizen` / `composeCitizen` assemble into one image (try the generator page). For image-heavy pages use `Lightbox` (zoom, pan, vim keys, clipboard) instead of linking to raw files. Follow `design-assets/inventory.json` and the adjacent README rather than remembered counts. Never rewrite upstream bytes to satisfy a formatter or inject SVG strings into HTML.
 
-UI glyphs are a separate ten-icon Lucide/Iconify subset with ISC/Feather MIT notices in `licenses/`, not official Congress artwork. Use `Icon` decoratively unless it needs a `label`; `IconButton` always requires an action label. Keep local font and glyph notices when packing or copying assets.
+UI glyphs are a separate 23-icon Lucide/Iconify subset with ISC/Feather MIT notices in `licenses/`, not official Congress artwork. Use `Icon` decoratively unless it needs a `label`; `IconButton` always requires an action label. Keep local font and glyph notices when packing or copying assets.
 
 ## Pitfalls
 

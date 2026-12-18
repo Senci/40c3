@@ -24,7 +24,7 @@
   },
   "scripts": {
     "dev": "bun scripts/build.ts && vite --host 127.0.0.1",
-    "build": "bun scripts/build.ts && vite build && bun scripts/site-assets.ts",
+    "build": "bun scripts/build.ts && vite build && bun scripts/site-assets.ts && bun scripts/sw.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",

@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useRef,
   useState,
@@ -9,7 +10,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { IconButton, type IconName } from "./index";
+import { IconButton, type IconName } from "./primitives";
 
 /* ---------- Kbd ---------- */
 export type KbdProps = ComponentProps<"kbd">;
@@ -36,11 +37,12 @@ export function Toolbar({
         onKeyDown?.(event);
         const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
         if (event.defaultPrevented || !keys.includes(event.key)) return;
+        // skip buttons hidden by CSS (e.g. collapsed tools on narrow screens)
         const buttons = [
           ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
             "button:not(:disabled)",
           ),
-        ];
+        ].filter((b) => b.checkVisibility?.() ?? true);
         const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
         if (at < 0) return;
         event.preventDefault();
@@ -86,6 +88,17 @@ export type ZoomPanProps = {
   minScale?: number;
   maxScale?: number;
   className?: string;
+  /** Touch/pen swipe on a fitted image: left/right (≥ 60 px) or down (≥ 100 px). */
+  onSwipe?: (direction: "left" | "right" | "down") => void;
+  /** A tap or click without movement on the empty area around the image. */
+  onBackgroundTap?: () => void;
+};
+type Gesture = {
+  x: number;
+  y: number;
+  multi: boolean;
+  onImage: boolean;
+  touch: boolean;
 };
 // `fitted` views are derived from the viewport at render time, so resizes re-centre them.
 type View = { s: number; x: number; y: number; r: number; fitted?: boolean };
@@ -101,7 +114,10 @@ export function ZoomPan({
   minScale = 0.25,
   maxScale = 16,
   className = "",
+  onSwipe,
+  onBackgroundTap,
 }: ZoomPanProps) {
+  const gesture = useRef<Gesture | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ vw: 0, vh: 0, nw: 0, nh: 0 });
   const [view, setView] = useState<View>({
@@ -250,7 +266,17 @@ export function ZoomPan({
       ref={box}
       className={`c40-zoompan${dragging ? " is-dragging" : ""} ${className}`}
       onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        if (gesture.current && pointers.current.size)
+          gesture.current.multi = true;
+        else
+          gesture.current = {
+            x: e.clientX,
+            y: e.clientY,
+            multi: false,
+            onImage: (e.target as Element).tagName === "IMG",
+            touch: e.pointerType !== "mouse",
+          };
+        e.currentTarget.setPointerCapture?.(e.pointerId);
         pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
         setDragging(true);
       }}
@@ -276,11 +302,25 @@ export function ZoomPan({
       }}
       onPointerUp={(e) => {
         pointers.current.delete(e.pointerId);
-        if (!pointers.current.size) setDragging(false);
+        if (pointers.current.size) return;
+        setDragging(false);
+        const g = gesture.current;
+        gesture.current = null;
+        if (!g || g.multi || live.s > 1.01) return;
+        const dx = e.clientX - g.x;
+        const dy = e.clientY - g.y;
+        if (g.touch && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy))
+          onSwipe?.(dx < 0 ? "left" : "right");
+        else if (g.touch && dy > 100 && dy > Math.abs(dx)) onSwipe?.("down");
+        else if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && !g.onImage)
+          onBackgroundTap?.();
       }}
       onPointerCancel={(e) => {
         pointers.current.delete(e.pointerId);
-        if (!pointers.current.size) setDragging(false);
+        if (!pointers.current.size) {
+          setDragging(false);
+          gesture.current = null;
+        }
       }}
       onDoubleClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
@@ -334,8 +374,12 @@ export type LightboxProps = {
 };
 type Mode = "NORMAL" | "COMMAND" | "HELP";
 const KEYS: [string, string][] = [
-  ["h j k l  ← ↓ ↑ →", "pan (← → change image when fitted)"],
-  ["n  ]  /  p  [", "next / previous image"],
+  ["j  n  ]  /  k  p  [", "next / previous image"],
+  ["l  /  h", "jump 10 images forward / back (stops at the ends)"],
+  [
+    "←  ↓  ↑  →  /  H  J  K  L",
+    "pan a zoomed image (← → change image when fitted)",
+  ],
   ["gg  /  G", "first / last image"],
   ["+  =  /  -", "zoom in / out (wheel, pinch, double-click too)"],
   ["0  /  1", "fit / actual pixels"],
@@ -343,7 +387,7 @@ const KEYS: [string, string][] = [
   ["y  /  Y", "yank image / yank link"],
   ["d  /  o", "download / open original"],
   ["f", "fullscreen"],
-  ["3n  5+  …", "counts repeat a motion"],
+  ["3j  2l  5+  …", "counts repeat a motion"],
   [":", "command line — :q  :w  :y  :42  :zoom 200  :fit  :help"],
   ["?", "this help"],
   ["q  Esc", "close"],
@@ -387,6 +431,7 @@ export function Lightbox({
   const [message, setMessage] = useState("");
   const [command, setCommand] = useState("");
   const [view, setView] = useState<ZoomPanView | null>(null);
+  const [more, setMore] = useState(false);
   const pending = useRef("");
   // mirrors `mode` synchronously, so keys typed right after ":" land in the command line
   const commandMode = useRef(false);
@@ -406,6 +451,40 @@ export function Lightbox({
     if (!open && d.open) d.close?.();
   }, [open]);
 
+  // While open: lock page scroll, and push a history entry so browser/Android Back closes.
+  const closeFromHistory = useEffectEvent(() => onIndexChange(null));
+  useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    const overflow = html.style.overflow;
+    html.style.overflow = "hidden";
+    const h = window.history;
+    const token = Math.random().toString(36).slice(2);
+    const mine = () =>
+      (h.state as { c40Lightbox?: string } | null)?.c40Lightbox;
+    const base =
+      h.state && typeof h.state === "object" ? (h.state as object) : {};
+    try {
+      // a still-pending entry from a just-closed viewer is reused, not stacked
+      if (mine()) h.replaceState({ ...base, c40Lightbox: token }, "");
+      else h.pushState({ ...base, c40Lightbox: token }, "");
+    } catch {
+      /* history unavailable (sandboxed frame) */
+    }
+    const onPop = () => {
+      if (mine() !== token) closeFromHistory();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      html.style.overflow = overflow;
+      // closed from the UI: drop our entry, unless a new viewer already took it over
+      window.setTimeout(() => {
+        if (mine() === token) h.back();
+      }, 0);
+    };
+  }, [open]);
+
   const go = useCallback(
     (to: number) => {
       if (!total) return;
@@ -417,8 +496,12 @@ export function Lightbox({
     commandMode.current = false;
     setMode("NORMAL");
     setMessage("");
+    setMore(false);
     onIndexChange(null);
   }, [onIndexChange]);
+  /** Jumps clamp at the first and last image instead of wrapping. */
+  const jump = (to: number) =>
+    total && onIndexChange(Math.min(total - 1, Math.max(0, to)));
   const say = (text: string) => setMessage(text);
   const raw = item ? (item.href ?? item.src) : "";
   let url = raw;
@@ -441,10 +524,18 @@ export function Lightbox({
         return go(0);
       case "last":
         return go(total - 1);
+      case "next10":
+        return jump(at + 10 * count);
+      case "prev10":
+        return jump(at - 10 * count);
       case "left":
         return fitted ? go(at - count) : z?.panBy(step, 0);
       case "right":
         return fitted ? go(at + count) : z?.panBy(-step, 0);
+      case "pan-left":
+        return z?.panBy(step, 0);
+      case "pan-right":
+        return z?.panBy(-step, 0);
       case "up":
         return z?.panBy(0, step);
       case "down":
@@ -566,14 +657,18 @@ export function Lightbox({
     const prefix = pending.current.replace(/^\d+/, "");
     pending.current = "";
     const keys: Record<string, string> = {
-      h: "left",
+      j: "next",
+      k: "prev",
+      l: "next10",
+      h: "prev10",
       ArrowLeft: "left",
-      l: "right",
       ArrowRight: "right",
-      k: "up",
       ArrowUp: "up",
-      j: "down",
       ArrowDown: "down",
+      H: "pan-left",
+      L: "pan-right",
+      K: "up",
+      J: "down",
       n: "next",
       "]": "next",
       p: "prev",
@@ -615,19 +710,21 @@ export function Lightbox({
     void act(name, count);
   };
 
-  const buttons: [IconName, string, string, string][] = [
-    ["chevron-left", "Previous image", "p", "prev"],
-    ["chevron-right", "Next image", "n", "next"],
-    ["zoom-out", "Zoom out", "-", "out"],
-    ["zoom-in", "Zoom in", "+", "in"],
-    ["scan", "Fit to screen", "0", "fit"],
-    ["rotate-cw", "Rotate", "r", "rotate"],
-    ["copy", "Copy image", "y", "yank"],
-    ["link", "Copy link", "Y", "yank-link"],
-    ["download", "Download", "d", "download"],
-    ["external-link", "Open original", "o", "open"],
-    ["expand", "Fullscreen", "f", "fullscreen"],
-    ["keyboard", "Keyboard shortcuts", "?", "help"],
+  // [icon, name, key, action, essential] — non-essential tools fold behind "More tools"
+  // on narrow screens.
+  const buttons: [IconName, string, string, string, boolean][] = [
+    ["chevron-left", "Previous image", "k", "prev", true],
+    ["chevron-right", "Next image", "j", "next", true],
+    ["zoom-out", "Zoom out", "-", "out", true],
+    ["zoom-in", "Zoom in", "+", "in", true],
+    ["scan", "Fit to screen", "0", "fit", true],
+    ["rotate-cw", "Rotate", "r", "rotate", false],
+    ["copy", "Copy image", "y", "yank", false],
+    ["link", "Copy link", "Y", "yank-link", false],
+    ["download", "Download", "d", "download", false],
+    ["external-link", "Open original", "o", "open", false],
+    ["expand", "Fullscreen", "f", "fullscreen", false],
+    ["keyboard", "Keyboard shortcuts", "?", "help", false],
   ];
   return (
     <dialog
@@ -644,7 +741,7 @@ export function Lightbox({
     >
       {item && (
         <>
-          <div className="c40-lightbox-bar">
+          <div className="c40-lightbox-bar" data-more={more ? "" : undefined}>
             <p className="c40-lightbox-title">
               <span className="c40-lightbox-fig">
                 FIG. {String(at + 1).padStart(2, "0")}/
@@ -653,9 +750,10 @@ export function Lightbox({
               <span>{item.title ?? nameOf(item.src)}</span>
             </p>
             <Toolbar label="Image tools">
-              {buttons.map(([icon, name, key, action]) => (
+              {buttons.map(([icon, name, key, action, essential]) => (
                 <IconButton
                   key={action}
+                  className={essential ? "" : "c40-lightbox-extra"}
                   variant="outline"
                   icon={icon}
                   label={name}
@@ -666,13 +764,22 @@ export function Lightbox({
                 />
               ))}
               <IconButton
-                icon="x"
-                label="Close viewer"
-                title="Close (q)"
-                aria-keyshortcuts="q Escape"
-                onClick={close}
+                variant="outline"
+                icon="ellipsis"
+                label="More tools"
+                className="c40-lightbox-more"
+                aria-expanded={more}
+                onClick={() => setMore((m) => !m)}
               />
             </Toolbar>
+            <IconButton
+              icon="x"
+              label="Close viewer"
+              title="Close (q)"
+              className="c40-lightbox-close"
+              aria-keyshortcuts="q Escape"
+              onClick={close}
+            />
           </div>
           <ZoomPan
             key={item.src}
@@ -681,6 +788,10 @@ export function Lightbox({
             alt={item.alt}
             onViewChange={setView}
             className="c40-lightbox-stage"
+            onSwipe={(d) =>
+              d === "down" ? close() : go(at + (d === "left" ? 1 : -1))
+            }
+            onBackgroundTap={close}
           />
           {item.caption && (
             <p className="c40-lightbox-caption">{item.caption}</p>
@@ -758,6 +869,11 @@ export function Lightbox({
                 <span role="status" className="c40-lightbox-msg">
                   {message}
                 </span>
+                {!message && (
+                  <span className="c40-lightbox-hint" aria-hidden="true">
+                    j/k next/prev · h/l ±10 · HJKL pan · ? help
+                  </span>
+                )}
               </>
             )}
             <span className="c40-lightbox-pos">

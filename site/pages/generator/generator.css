@@ -1,0 +1,184 @@
+.gen-intro {
+  margin: 8px 0 40px;
+}
+.gen-intro .hero-description {
+  max-width: 86ch;
+}
+.gen-intro h1 {
+  font-size: clamp(44px, 6.4vw, 92px);
+  margin: 12px 0 24px;
+}
+.gen-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 88px;
+}
+.gen-stage {
+  min-width: 0;
+  position: sticky;
+  top: 20px;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+/* the big preview doubles as the shuffle reel (CRT glitch while rolling) */
+.gen-reel {
+  display: block;
+  min-width: 0;
+}
+.gen-reel .c40-shuffle-stage {
+  width: 100%;
+  overflow: visible;
+}
+.gen-stage .gen-reel .c40-citizen {
+  border: 2px solid var(--c40-fg);
+  filter: drop-shadow(12px 12px 0 var(--color-primary));
+}
+.gen-stage .gen-reel .c40-citizen--round {
+  border-radius: 50%;
+}
+.gen-stage figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.gen-thumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.gen-thumbs .c40-citizen {
+  width: 96px;
+}
+.gen-thumbs .c40-citizen + .c40-citizen {
+  width: 40px;
+}
+.gen-stage-toggles,
+.gen-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.gen-controls {
+  display: grid;
+  gap: 36px;
+}
+.gen-group {
+  display: grid;
+  gap: 18px;
+}
+.gen-group h2 {
+  font-size: 40px;
+  margin: 0;
+}
+.gen-group .muted,
+.gen-note,
+.gen-status {
+  margin: 0;
+}
+.gen-note {
+  font-size: 12px;
+  border-left: 3px solid var(--color-primary);
+  padding-left: 10px;
+}
+.gen-status:not(:empty) {
+  font-weight: 700;
+}
+.gen-steppers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+/*
+ * Narrow screens: the preview stays pinned at the top as a compact bar
+ * (at most ~42% of the viewport) and the controls scroll underneath it.
+ */
+@media (max-width: 900px) {
+  .gen-workbench {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .gen-stage {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    max-height: 42vh;
+    box-sizing: border-box;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "image side"
+      "toggles toggles";
+    align-items: center;
+    gap: 6px 16px;
+    margin: 0 -4vw;
+    padding: 10px 4vw 8px;
+    background: var(--c40-bg);
+    border-bottom: 1px solid var(--c40-line);
+  }
+  .gen-reel {
+    grid-area: image;
+  }
+  .gen-reel .c40-shuffle-stage {
+    width: auto;
+  }
+  .gen-stage .gen-reel .c40-citizen {
+    width: auto;
+    height: min(26vh, 240px);
+    filter: drop-shadow(6px 6px 0 var(--color-primary));
+  }
+  .gen-stage figcaption {
+    grid-area: side;
+    flex-direction: column;
+    align-items: start;
+  }
+  .gen-thumbs {
+    margin-left: 0;
+  }
+  .gen-stage-toggles {
+    grid-area: toggles;
+    gap: 0 20px;
+  }
+  .gen-stage-toggles .c40-toggle {
+    min-height: 40px;
+  }
+}
+@media (max-width: 560px) {
+  .gen-stage {
+    margin: 0 -5vw;
+    padding: 8px 5vw 6px;
+  }
+  .gen-stage .gen-reel .c40-citizen {
+    height: min(25vh, 200px);
+  }
+  .gen-fig {
+    display: none;
+  }
+  .gen-thumbs {
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+  .gen-thumbs .c40-citizen {
+    width: 72px;
+  }
+  .gen-group h2 {
+    font-size: 36px;
+  }
+}
+.gen-roll .c40-shuffle-dice {
+  display: inline-flex;
+}
+.gen-roll[aria-busy="true"] .c40-shuffle-dice {
+  animation: c40-tumble 0.36s steps(4) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gen-roll[aria-busy="true"] .c40-shuffle-dice {
+    animation: none;
+  }
+}

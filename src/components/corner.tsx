@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Icon, type IconName } from "./index";
+import { Icon, type IconName } from "./primitives";
 
 export type CornerLinkProps = Omit<ComponentProps<"a">, "children"> & {
   href: string;

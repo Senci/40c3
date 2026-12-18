@@ -1,0 +1,259 @@
+/* The app shell: one header with page tabs, one footer, loading states. */
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-200%);
+  background: var(--c40-bg);
+  color: var(--c40-fg);
+  padding: 12px;
+  z-index: 20;
+}
+.skip:focus {
+  transform: none;
+}
+.site-header {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0 calc(4vw + 96px) 0 4vw;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand nav toggle";
+  align-items: center;
+  column-gap: 32px;
+  border-bottom: 1px solid var(--c40-line);
+}
+.site-bar {
+  display: contents;
+}
+.wordmark {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 20px 0;
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.wordmark img {
+  width: 64px;
+  height: 40px;
+}
+.theme-toggle {
+  grid-area: toggle;
+}
+.site-nav {
+  grid-area: nav;
+  align-self: end;
+  min-width: 0;
+}
+.site-nav ul {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  height: 100%;
+  padding: 10px 22px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  color: var(--c40-fg);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.site-nav a:hover {
+  text-decoration: underline;
+}
+.site-nav a[aria-current="page"] {
+  background: var(--color-primary);
+  color: var(--color-dark);
+  font-weight: 700;
+}
+.site-nav a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+.site-nav a[aria-current="page"]:focus-visible {
+  outline-color: var(--color-dark);
+}
+.site-footer {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  max-width: 1600px;
+  margin: 0 auto;
+  border-top: 1px solid var(--c40-line);
+  padding: 28px 4vw;
+  font-size: 12px;
+}
+.site-footer > span {
+  white-space: nowrap;
+}
+.site-footer p {
+  color: var(--c40-muted);
+  max-width: 560px;
+}
+.footer-links {
+  display: grid;
+  gap: 8px;
+}
+.footer-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-footer svg {
+  width: 16px;
+}
+.site-footer p .footer-inline {
+  display: inline;
+  color: var(--c40-fg);
+}
+.page-loading {
+  min-height: 60vh;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 40px 5vw;
+  text-align: center;
+}
+.page-loading[role="alert"] {
+  flex-direction: column;
+}
+.page-loading-label {
+  font:
+    400 40px/1 "Jersey 10",
+    monospace;
+  letter-spacing: 0.025em;
+  margin: 0;
+}
+.page-loading .signal-dot {
+  width: 12px;
+  height: 12px;
+  animation: c40-blink 1s steps(2, jump-none) infinite;
+}
+@keyframes c40-blink {
+  to {
+    opacity: 0;
+  }
+}
+.update-notice:not(:empty) {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  max-width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 2px solid var(--c40-fg);
+  background: var(--c40-bg);
+  color: var(--c40-fg);
+  box-shadow: 8px 8px 0 var(--color-primary);
+}
+@media (max-width: 900px) {
+  .site-footer {
+    flex-wrap: wrap;
+  }
+}
+/* Narrow: brand + toggle on one row, the three page tabs as an equal grid below. */
+@media (max-width: 760px) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand toggle"
+      "nav nav";
+    padding: 0 5vw;
+    column-gap: 12px;
+  }
+  .wordmark {
+    gap: 10px;
+    padding: 14px 0;
+    /* room for the folded source corner */
+    margin-right: 40px;
+  }
+  .wordmark img {
+    width: 46px;
+  }
+  .wordmark > span {
+    display: grid;
+  }
+  .theme-toggle {
+    /* clear of the folded source corner */
+    margin-right: 84px;
+  }
+  .site-nav {
+    margin: 0 -5vw;
+    border-top: 1px solid var(--c40-line);
+  }
+  .site-nav ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .site-nav li + li {
+    border-left: 1px solid var(--c40-line);
+  }
+  .site-nav a {
+    min-height: 52px;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+  }
+}
+@media (max-width: 560px) {
+  .wordmark {
+    margin-right: 0;
+  }
+  .wordmark .muted {
+    display: none;
+  }
+  /* the kit's 76px phone corner (its own rule loses to `.c40 .c40-corner`);
+     the brand row is as tall, so the corner never covers a page tab */
+  .site-header .c40-corner {
+    width: 76px;
+    height: 76px;
+  }
+  .wordmark {
+    min-height: 76px;
+    box-sizing: border-box;
+  }
+  .theme-toggle {
+    margin-right: 64px;
+  }
+  .site-footer {
+    padding: 24px 5vw;
+    gap: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .footer-links a {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-loading .signal-dot {
+    animation: none;
+  }
+}

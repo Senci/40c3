@@ -1,6 +1,6 @@
-import { artwork, type AssetName } from "./catalog";
-import { citizenParts, type CitizenPartName } from "./citizen-catalog";
-export { citizenParts, type CitizenPartName } from "./citizen-catalog";
+import { artwork, type AssetName } from "../catalog";
+import { citizenParts, type CitizenPartName } from "../citizen-catalog";
+export { citizenParts, type CitizenPartName } from "../citizen-catalog";
 
 /** The official 40C3 sRGB palette: 0–11 plus A (light) and B (dark). */
 export const palette = [

@@ -376,3 +376,457 @@ test("corner link is one named link with a decorative fold", async () => {
   expect(link.getAttribute("href")).toBe("/source");
   expect(link.querySelector("[aria-hidden='true'] svg")).toBeTruthy();
 });
+test("lightbox: j/k next/prev, l/h jump 10 and clamp, counts multiply", () => {
+  const seen: (number | null)[] = [];
+  const items = Array.from({ length: 25 }, (_, i) => ({
+    src: `/${i}.png`,
+    alt: `image ${i}`,
+  }));
+  const { container, rerender } = render(
+    <Lightbox items={items} index={0} onIndexChange={(i) => seen.push(i)} />,
+  );
+  const dialog = container.querySelector("dialog")!;
+  for (const key of ["j", "k", "l", "h", "3", "j", "2", "l", "n", "p"])
+    fireEvent.keyDown(dialog, { key });
+  rerender(
+    <Lightbox items={items} index={20} onIndexChange={(i) => seen.push(i)} />,
+  );
+  fireEvent.keyDown(dialog, { key: "l" });
+  // H J K L pan instead of navigating
+  for (const key of ["H", "J", "K", "L"]) fireEvent.keyDown(dialog, { key });
+  expect(seen).toEqual([1, 24, 10, 0, 3, 20, 1, 24, 24]);
+  expect(container.querySelector(".c40-lightbox-help")).toBeNull();
+  fireEvent.keyDown(dialog, { key: "?" });
+  expect(container.querySelector(".c40-lightbox-help")?.textContent).toContain(
+    "jump 10 images",
+  );
+  expect(
+    container.querySelector(".c40-lightbox-close")?.closest('[role="toolbar"]'),
+  ).toBeNull();
+});
+
+const lib = await import("../src/index");
+const { act } = await import("@testing-library/react");
+test("value helpers clamp, snap and parse typed numbers", () => {
+  expect(lib.clamp(12, 0, 10)).toBe(10);
+  expect(lib.snapToStep(0.1 + 0.2, 0.1)).toBe(0.3);
+  expect(lib.constrain(7.3, { min: -5, max: 5, step: 0.5 })).toBe(5);
+  expect(lib.constrain(-2.26, { min: -5, max: 5, step: 0.5 })).toBe(-2.5);
+  expect(lib.constrain(Number.NaN, { min: 1, max: 3 })).toBe(1);
+  expect(lib.parseNumber("\u221212,5")).toBe(-12.5);
+  expect(lib.parseNumber(" .5 ")).toBe(0.5);
+  for (const bad of ["", "-", "1.2.3", "abc", "1e999", "12px"])
+    expect(lib.parseNumber(bad)).toBeNull();
+  expect(lib.decimalsOf(0.01)).toBe(2);
+  expect(lib.formatNumber(1.23456, 2)).toBe("1.23");
+});
+test("colour helpers validate hex, round-trip HSV and measure contrast", () => {
+  expect(lib.parseHex("#ABC")).toBe("#aabbcc");
+  expect(lib.parseHex("75B54B")).toBe("#75b54b");
+  for (const bad of ["#abcd", "#12345g", "red", "", "#1234567"])
+    expect(lib.parseHex(bad)).toBeNull();
+  for (const c of lib.palette)
+    expect(lib.hsvToHex(lib.hexToHsv(c.hex)!)).toBe(c.hex);
+  expect(lib.hexToHsv("#ff0000")).toEqual({ h: 0, s: 100, v: 100 });
+  expect(lib.contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
+  expect(lib.contrastRatio("#75b54b", "#dfeed5")).toBeCloseTo(2.05, 1);
+  expect(lib.contrastRatio("#3b5831", "#dfeed5")!).toBeGreaterThan(3);
+  expect(lib.contrastRatio("nope", "#fff")).toBeNull();
+  expect(lib.hueName(210)).toBe("blue");
+  let recent: string[] = [];
+  for (let i = 0; i < 10; i++)
+    recent = lib.addRecentColor(recent, `#00000${i}`);
+  recent = lib.addRecentColor(recent, "#000005");
+  expect(recent).toHaveLength(8);
+  expect(recent[0]).toBe("#000005");
+  expect(new Set(recent).size).toBe(8);
+  expect(lib.addRecentColor(recent, "nope")).toEqual(recent);
+});
+test("history: push, replace runs commit as one step, undo/redo, limit, reset", () => {
+  const { historyInit, historySet, historyCommit, historyUndo, historyRedo } =
+    lib;
+  let s = historyInit(0);
+  s = historySet(s, 1);
+  s = historySet(s, 1); // equal: ignored
+  expect(s.past).toEqual([0]);
+  for (const v of [2, 3, 4]) s = historySet(s, v, "replace");
+  expect(lib.historyCanUndo(s)).toBe(true);
+  s = historyCommit(s);
+  expect(s.past).toEqual([0, 1]);
+  expect(s.present).toBe(4);
+  s = historyUndo(s);
+  expect(s.present).toBe(1);
+  s = historyRedo(s);
+  expect(s.present).toBe(4);
+  s = historyUndo(historyUndo(s));
+  s = historySet(s, 9);
+  expect(lib.historyCanRedo(s)).toBe(false);
+  // an uncommitted run is committed by undo
+  s = historyUndo(
+    historySet(historySet(historyInit(0), 5, "replace"), 6, "replace"),
+  );
+  expect(s.present).toBe(0);
+  expect(s.future).toEqual([6]);
+  // a run that returns to its start adds nothing
+  s = historyCommit(
+    historySet(historySet(historyInit(0), 5, "replace"), 0, "replace"),
+  );
+  expect(s.past).toEqual([]);
+  let big = historyInit(0);
+  for (let i = 1; i <= 150; i++) big = historySet(big, i);
+  expect(big.past).toHaveLength(100);
+  expect(big.past[0]).toBe(50);
+  expect(historySet(historyInit(0), 1, "push", { limit: 2 }).past).toEqual([0]);
+
+  let api: ReturnType<typeof lib.useHistory<number>> | undefined;
+  function Probe() {
+    api = lib.useHistory(() => 1);
+    return null;
+  }
+  render(<Probe />);
+  act(() => api!.set((v) => v + 1));
+  act(() => api!.set(10, "replace"));
+  act(() => api!.set(11, "replace"));
+  act(() => api!.commit());
+  expect(api!.value).toBe(11);
+  act(() => api!.undo());
+  expect(api!.value).toBe(2);
+  expect(api!.canRedo).toBe(true);
+  act(() => api!.reset(7));
+  expect([api!.value, api!.canUndo, api!.canRedo]).toEqual([7, false, false]);
+});
+test("Slider: labelled range, large steps clamp, readout, reset and double-click", () => {
+  const changes: number[] = [];
+  const ends: number[] = [];
+  const { getByRole, getByLabelText, container } = render(
+    <lib.Slider
+      label="Rotate"
+      value={170}
+      min={-180}
+      max={180}
+      defaultValue={0}
+      ticks={[-90, 0, 90]}
+      unit="°"
+      onChange={(v) => changes.push(v)}
+      onChangeEnd={(v) => ends.push(v)}
+    />,
+  );
+  const input = getByLabelText("Rotate") as HTMLInputElement;
+  expect(input.type).toBe("range");
+  expect(input.getAttribute("aria-valuetext")).toBe("170°");
+  expect(container.querySelector("output")?.textContent).toBe("170°");
+  expect(container.querySelectorAll(".c40-slider-ticks span")).toHaveLength(3);
+  fireEvent.keyDown(input, { key: "ArrowRight", shiftKey: true });
+  fireEvent.keyDown(input, { key: "PageDown" });
+  fireEvent.keyUp(input, { key: "PageDown" });
+  expect(changes).toEqual([180, 134]);
+  expect(ends).toEqual([134]);
+  fireEvent.click(getByRole("button", { name: "Reset Rotate" }));
+  fireEvent.doubleClick(container.querySelector("label")!);
+  expect(changes.slice(-2)).toEqual([0, 0]);
+  cleanup();
+  const { queryByRole } = render(
+    <lib.Slider
+      label="Zoom"
+      value={1}
+      min={0}
+      max={2}
+      step={0.01}
+      defaultValue={1}
+      onChange={() => {}}
+    />,
+  );
+  expect(queryByRole("button", { name: "Reset Zoom" })).toBeNull();
+});
+test("NumberField: spinbutton clamps, steps with modifiers and rejects bad input", () => {
+  const changes: number[] = [];
+  const ends: number[] = [];
+  const { getByRole } = render(
+    <lib.NumberField
+      label="X"
+      value={10}
+      min={-500}
+      max={500}
+      unit="px"
+      defaultValue={0}
+      onChange={(v) => changes.push(v)}
+      onChangeEnd={(v) => ends.push(v)}
+    />,
+  );
+  const input = getByRole("spinbutton", { name: "X" }) as HTMLInputElement;
+  expect(input.getAttribute("aria-valuetext")).toBe("10px");
+  expect(input.getAttribute("aria-valuemax")).toBe("500");
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+  fireEvent.keyDown(input, { key: "ArrowUp", shiftKey: true });
+  fireEvent.keyDown(input, { key: "ArrowDown", altKey: true });
+  fireEvent.keyDown(input, { key: "End" });
+  fireEvent.keyUp(input, { key: "End" });
+  expect(changes).toEqual([11, 20, 9.9, 500]);
+  expect(ends).toEqual([500]);
+  fireEvent.change(input, { target: { value: "abc" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  expect(getByRole("spinbutton").getAttribute("aria-describedby")).toBeTruthy();
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(input.value).toBe("10");
+  fireEvent.change(input, { target: { value: "9999" } });
+  fireEvent.blur(input);
+  expect(changes.at(-1)).toBe(500);
+  expect(ends.at(-1)).toBe(500);
+  fireEvent.click(getByRole("button", { name: "Increase X" }));
+  expect(changes.at(-1)).toBe(11);
+  fireEvent.click(getByRole("button", { name: "Reset X" }));
+  expect(changes.at(-1)).toBe(0);
+  cleanup();
+  const scaled: number[] = [];
+  const { getByRole: get2 } = render(
+    <lib.NumberField
+      label="Scale"
+      value={0.5}
+      min={0.25}
+      max={3}
+      step={0.01}
+      scale={100}
+      unit="%"
+      onChange={(v) => scaled.push(v)}
+    />,
+  );
+  const s = get2("spinbutton") as HTMLInputElement;
+  expect(s.value).toBe("50");
+  fireEvent.change(s, { target: { value: "125" } });
+  fireEvent.keyDown(s, { key: "Enter" });
+  expect(scaled).toEqual([1.25]);
+});
+test("ColorPicker: palette radios, custom hex editor, recent row and contrast", () => {
+  const changes: string[] = [];
+  const ends: string[] = [];
+  const view = (value: string) => (
+    <lib.ColorPicker
+      label="Skin"
+      value={value}
+      defaultValue="#75b54b"
+      allowNone="No fill"
+      contrastWith="#031202"
+      contrastLabel="Outline"
+      onChange={(v) => changes.push(v)}
+      onChangeEnd={(v) => ends.push(v)}
+    />
+  );
+  const { getByRole, getByLabelText, rerender, container } = render(
+    view("#75B54B"),
+  );
+  expect(getByRole("group", { name: "Skin" })).toBeTruthy();
+  expect(
+    (getByLabelText("Primary green (#75b54b)") as HTMLInputElement).checked,
+  ).toBe(true);
+  expect(container.querySelectorAll('input[type="radio"]')).toHaveLength(15);
+  fireEvent.click(getByLabelText("Teal (#13aea3)"));
+  fireEvent.click(getByLabelText("No fill"));
+  expect(changes).toEqual(["#13aea3", "transparent"]);
+  expect(ends).toEqual(["#13aea3", "transparent"]);
+  expect(
+    container.querySelector(".c40-colorpicker-contrast")?.textContent,
+  ).toBe("vs Outline 7.8:1");
+  const toggle = getByRole("button", { name: "Custom colour" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(getByRole("group", { name: "Skin: custom colour" })).toBeTruthy();
+  expect(getByLabelText("Saturation")).toBeTruthy();
+  expect(getByLabelText("Brightness")).toBeTruthy();
+  expect(getByLabelText("Hue").getAttribute("aria-valuetext")).toMatch(/°/);
+  const hex = getByLabelText("Hex") as HTMLInputElement;
+  fireEvent.change(hex, { target: { value: "#12g" } });
+  fireEvent.keyDown(hex, { key: "Enter" });
+  expect(hex.getAttribute("aria-invalid")).toBe("true");
+  fireEvent.change(hex, { target: { value: "ABC" } });
+  fireEvent.keyDown(hex, { key: "Enter" });
+  expect(changes.at(-1)).toBe("#aabbcc");
+  expect(ends.at(-1)).toBe("#aabbcc");
+  expect(lib.getRecentColors()[0]).toBe("#aabbcc");
+  rerender(view("#aabbcc"));
+  expect(
+    (getByLabelText("Recent #aabbcc (#aabbcc)") as HTMLInputElement).checked,
+  ).toBe(true);
+  expect(
+    container.querySelector(".c40-colorpicker-contrast")?.textContent,
+  ).toBe("vs Outline 9.8:1");
+  // the SV area moves with arrows; up = brighter
+  const sat = getByLabelText("Saturation");
+  fireEvent.keyDown(sat, { key: "ArrowRight", shiftKey: true });
+  expect(changes.at(-1)).not.toBe("#aabbcc");
+  fireEvent.keyDown(getByLabelText("Hue"), { key: "Escape" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(getByRole("button", { name: "Reset Skin" }));
+  expect(changes.at(-1)).toBe("#75b54b");
+  cleanup();
+  const low = render(
+    <lib.ColorPicker
+      label="Eyes"
+      value="#031202"
+      contrastWith="#031202"
+      onChange={() => {}}
+    />,
+  );
+  expect(
+    low.container.querySelector(".c40-colorpicker-contrast")?.textContent,
+  ).toContain("low contrast");
+  expect(
+    low.queryByRole("button", { name: "Pick colour from screen" }),
+  ).toBeNull();
+});
+test("SegmentedControl, XYPad and OptionGrid use native inputs", () => {
+  const seen: unknown[] = [];
+  const { getByRole, getByLabelText, getAllByRole } = render(
+    <>
+      <lib.SegmentedControl
+        label="Background"
+        options={[
+          { value: "none", label: "None" },
+          { value: "solid", label: "Solid" },
+          { value: "gradient", label: "Gradient", icon: "move" },
+        ]}
+        value="solid"
+        defaultValue="none"
+        iconOnly
+        onChange={(v: "none" | "solid" | "gradient") => seen.push(v)}
+      />
+      <lib.XYPad
+        label="Head position"
+        value={{ x: 0, y: 0 }}
+        x={{ min: -500, max: 500 }}
+        y={{ min: -500, max: 500 }}
+        defaultValue={{ x: 0, y: 0 }}
+        onChange={(v) => seen.push(v)}
+      />
+      <lib.OptionGrid
+        label="Head"
+        options={[
+          { value: "a", label: "Cat", thumb: "/cat.svg" },
+          { value: "b", label: "Skull", thumb: <b>S</b> },
+        ]}
+        value="a"
+        onChange={(v) => seen.push(v)}
+      />
+      <lib.OptionGrid
+        multiple
+        label="Deco"
+        options={[
+          { value: "x", label: "Horn" },
+          { value: "y", label: "Blush" },
+        ]}
+        value={["x"]}
+        defaultValue={[]}
+        onChange={(v) => seen.push(v)}
+      />
+    </>,
+  );
+  expect(getByRole("group", { name: "Background" })).toBeTruthy();
+  fireEvent.click(getByLabelText("Gradient"));
+  const pad = getByRole("group", { name: "Head position" });
+  const x = getByLabelText("X", { selector: 'input[type="range"]' });
+  expect(x.getAttribute("aria-valuetext")).toBe("X 0");
+  expect(
+    getByLabelText("Y", { selector: 'input[type="range"]' }).tabIndex,
+  ).toBe(-1);
+  fireEvent.keyDown(x, { key: "ArrowUp" });
+  fireEvent.keyDown(x, { key: "ArrowRight", shiftKey: true });
+  expect(pad.querySelectorAll('[role="spinbutton"]')).toHaveLength(2);
+  fireEvent.click(getByLabelText("Skull"));
+  fireEvent.click(getByLabelText("Blush"));
+  fireEvent.click(getByRole("button", { name: "Reset Deco" }));
+  expect(getAllByRole("checkbox")).toHaveLength(2);
+  expect(seen).toEqual([
+    "gradient",
+    { x: 0, y: -1 },
+    { x: 10, y: 0 },
+    "b",
+    ["x", "y"],
+    [],
+  ]);
+});
+test("shuffleCitizen randomises everything within limits, deterministically", () => {
+  const seeded = (seed: number) => () =>
+    (seed = (seed * 16807) % 2147483647) / 2147483647;
+  expect(lib.shuffleCitizen(seeded(7))).toEqual(lib.shuffleCitizen(seeded(7)));
+  const random = seeded(42);
+  const hexes = lib.palette.map((c) => c.hex as string);
+  const lum = (h: string) => lib.luminance(lib.hexToRgb(h)!);
+  const seen = { pattern: 0, laptop: 0, gradient: 0, tint: 0 };
+  for (let i = 0; i < 200; i++) {
+    const s = lib.shuffleCitizen(random);
+    const parts = [
+      s.body,
+      s.head,
+      s.eyes,
+      s.nose,
+      s.mouth,
+      s.hair,
+      s.hat,
+      ...(s.decoHead ?? []),
+      ...(s.decoBody ?? []),
+    ].filter(Boolean);
+    for (const p of parts) expect(lib.citizenParts[p!]).toBeTruthy();
+    for (const c of [s.main, s.accent, s.outline, s.background])
+      expect(hexes).toContain(c!);
+    expect(lum(s.outline!)).toBeLessThan(lum(s.main!));
+    expect(lum(s.outline!)).toBeLessThan(lum(s.background!));
+    if (s.backgroundTo) {
+      seen.gradient++;
+      expect(lum(s.outline!)).toBeLessThan(lum(s.backgroundTo));
+      expect(s.backgroundAngle).toBeGreaterThanOrEqual(0);
+      expect(s.backgroundAngle).toBeLessThanOrEqual(360);
+    }
+    if (s.pattern) {
+      seen.pattern++;
+      expect(lib.citizenPatterns).toContain(s.pattern);
+      expect(s.patternOpacity).toBeGreaterThanOrEqual(0.2);
+      expect(s.patternOpacity).toBeLessThanOrEqual(0.5);
+      expect(s.patternScale).toBeGreaterThanOrEqual(0.6);
+      expect(s.patternScale).toBeLessThanOrEqual(1.6);
+      expect(hexes).toContain(s.patternColor!);
+    }
+    if (s.laptop) seen.laptop++;
+    seen.tint += Object.keys(s.tint ?? {}).length;
+    expect(Math.abs(s.frame!.rotate!)).toBeLessThanOrEqual(6);
+    expect(s.frame!.scale).toBeGreaterThanOrEqual(0.95);
+    expect(s.frame!.scale).toBeLessThanOrEqual(1.05);
+    expect(composeCitizen(s, sourcesFor(s))).toContain("</svg>");
+  }
+  // roughly 50 % pattern/laptop, 20 % tint per layer (11 layers)
+  expect(seen.pattern).toBeGreaterThan(60);
+  expect(seen.pattern).toBeLessThan(140);
+  expect(seen.laptop).toBeGreaterThan(60);
+  expect(seen.laptop).toBeLessThan(140);
+  expect(seen.gradient).toBeGreaterThan(30);
+  expect(seen.tint / 200 / 11).toBeCloseTo(0.2, 1);
+});
+test("ShuffleCitizen renders a citizen, a dice Shuffle button and a live region", () => {
+  const delays = lib.shuffleDelays(10);
+  expect(delays).toHaveLength(9);
+  expect(delays[0]).toBe(50);
+  expect(delays.at(-1)).toBe(160);
+  const total = delays.reduce((a, b) => a + b, 0);
+  expect(total).toBeGreaterThan(800);
+  expect(total).toBeLessThan(1000);
+  const reported: unknown[] = [];
+  const { getByRole, container } = render(
+    <lib.ShuffleCitizen
+      initial={defaultCitizen}
+      onChange={(s) => reported.push(s)}
+      size={160}
+    />,
+  );
+  expect(reported).toEqual([defaultCitizen]);
+  expect(getByRole("img", { name: "Random citizen" })).toBeTruthy();
+  const button = getByRole("button", { name: "Shuffle" });
+  expect(button.querySelector(".c40-shuffle-dice svg")).toBeTruthy();
+  expect(getByRole("status")).toBeTruthy();
+  fireEvent.click(button);
+  expect(
+    container.querySelector(".c40-shuffle")?.getAttribute("data-phase"),
+  ).toBe("loading");
+  cleanup();
+  const fresh = render(<lib.ShuffleCitizen />);
+  expect(fresh.getByRole("img", { name: "Random citizen" })).toBeTruthy();
+});

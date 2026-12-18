@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+
+const origin = () => new URL(test.info().project.use.baseURL ?? "").origin;
 for (const mode of ["dark", "light"])
   test(`${mode} responsive showcase and gallery`, async ({
     page,
@@ -8,11 +10,10 @@ for (const mode of ["dark", "light"])
     const errors: string[] = [];
     const svgRequests: string[] = [];
     page.on("request", (req) => {
-      if (req.url().endsWith(".svg")) svgRequests.push(req.url());
-      if (
-        !req.url().startsWith("http://127.0.0.1:4173") &&
-        !req.url().startsWith("data:")
-      )
+      // gallery artwork arrives as <img>; citizen parts (hero shuffle) are fetched
+      if (req.url().endsWith(".svg") && req.resourceType() === "image")
+        svgRequests.push(req.url());
+      if (!req.url().startsWith(origin()) && !req.url().startsWith("data:"))
         external.push(req.url());
     });
     page.on("pageerror", (err) => errors.push(err.message));
@@ -218,3 +219,197 @@ test("built library browser consumer resolves CSS, fonts and SVG URLs", async ({
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(failures).toEqual([]);
 });
+
+test("page tabs: one app, history, focus and titles", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Pages" });
+  const kit = page.getByRole("heading", {
+    name: "Difficult to model.",
+    level: 1,
+  });
+  const generator = page.getByRole("heading", {
+    name: /Model yourself/,
+    level: 1,
+  });
+  const desktop = page.getByRole("heading", {
+    name: "Boot to citizen.",
+    level: 1,
+  });
+  await expect(kit).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "Interface kit" }),
+  ).toHaveAttribute("aria-current", "page");
+  // the kit doesn't download the generator's GIF encoder or the screenshots
+  const loaded = () =>
+    page.evaluate(() =>
+      performance.getEntriesByType("resource").map((entry) => entry.name),
+    );
+  expect(
+    (await loaded()).some((url) =>
+      /\/(generator|desktop)-[^/]*\.js$|\.png$/.test(url),
+    ),
+  ).toBe(false);
+
+  await nav.getByRole("link", { name: "Citizen generator" }).click();
+  await expect(page).toHaveURL(/#\/generator$/);
+  await expect(generator).toBeFocused();
+  await expect(page).toHaveTitle("40C3 / Citizen Generator");
+  await expect(
+    nav.getByRole("link", { name: "Citizen generator" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    nav.getByRole("link", { name: "Interface kit" }),
+  ).not.toHaveAttribute("aria-current", "page");
+  await nav.getByRole("link", { name: "Desktop theme" }).click();
+  await expect(desktop).toBeFocused();
+  await expect(page).toHaveTitle("40C3 / Desktop Theme");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.goBack();
+  await expect(generator).toBeVisible();
+  await expect(page).toHaveURL(/#\/generator$/);
+  await page.goBack();
+  await expect(kit).toBeVisible();
+  await expect(page).toHaveTitle("40C3 / Citizen Interface Kit");
+  await page.goForward();
+  await expect(generator).toBeVisible();
+
+  // the skip link lands in the page, not on a route called #main
+  await page.reload();
+  await expect(generator).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page).toHaveURL(/#\/generator$/);
+});
+
+test("toolkit tabs have their own links", async ({ page }) => {
+  await page.goto("/#/kit/graphics");
+  await expect(
+    page.getByRole("tab", { name: "Graphics", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Foundations", exact: true }).click();
+  await expect(page).toHaveURL(/#\/kit\/foundations$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/#\/kit\/graphics$/);
+  await page.reload();
+  await expect(
+    page.getByRole("tab", { name: "Graphics", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+});
+
+test("theme choice survives reloads and tab switches", async ({ page }) => {
+  await page.goto("/");
+  const app = page.locator(".c40.app");
+  await expect(app).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await expect(app).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  // set before first paint by the inline script, then kept by React
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(app).toHaveAttribute("data-theme", "light");
+  expect(
+    await page.evaluate(() => ({
+      meta: document
+        .querySelector('meta[name="theme-color"]')
+        ?.getAttribute("content"),
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+      background: getComputedStyle(document.documentElement).backgroundColor,
+    })),
+  ).toEqual({
+    meta: "#dfeed5",
+    scheme: "light",
+    background: "rgb(223, 238, 213)",
+  });
+  await page.getByRole("link", { name: "Desktop theme" }).click();
+  await expect(app).toHaveAttribute("data-theme", "light");
+  await expect(
+    page.getByRole("heading", { name: "Boot to citizen.", level: 1 }),
+  ).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await page.reload();
+  await expect(app).toHaveAttribute("data-theme", "dark");
+  expect(
+    await page.evaluate(() =>
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.getAttribute("content"),
+    ),
+  ).toBe("#031202");
+});
+
+test("every route: readable text, big tap targets, no overflow", async ({
+  page,
+}) => {
+  for (const route of ["/", "/#/generator", "/#/desktop"]) {
+    await page.goto(route);
+    await expect(page.locator("h1")).toBeVisible();
+    const report = await page.evaluate(() => {
+      const small: string[] = [];
+      const walker = document.createTreeWalker(
+        document.body,
+        NodeFilter.SHOW_TEXT,
+      );
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const el = node.parentElement;
+        if (!el || !node.textContent?.trim() || !el.checkVisibility()) continue;
+        if (el.closest(".c40-sr-only, [aria-hidden='true'], .skip")) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        if (size < 12)
+          small.push(`${size}px ${node.textContent.trim().slice(0, 30)}`);
+      }
+      const links = [...document.querySelectorAll(".site-nav a")].map(
+        (a) => a.getBoundingClientRect().height,
+      );
+      return {
+        small,
+        links,
+        overflow: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    // the audit's 12px floor is for phones; desktop keeps the kit's own scale
+    if (test.info().project.name === "mobile")
+      expect(report.small, route).toEqual([]);
+    expect(Math.min(...report.links)).toBeGreaterThanOrEqual(44);
+    expect(report.overflow).toBe(false);
+    // all three page tabs fit on screen
+    for (const link of await page.locator(".site-nav a").all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+  }
+});
+
+for (const route of ["/", "/#/desktop"])
+  test(`hero citizen on ${route} is new per visit and shuffles`, async ({
+    page,
+  }) => {
+    const hero = page.getByRole("img", {
+      name: "A random Model Citizen, new on every visit",
+    });
+    const visits: string[] = [];
+    for (let visit = 0; visit < 2; visit++) {
+      await page.goto("about:blank");
+      await page.goto(route);
+      await expect(hero).toHaveAttribute("src", /^data:image\/svg/);
+      visits.push((await hero.getAttribute("src"))!);
+    }
+    expect(visits[0]).not.toBe(visits[1]);
+    await page.getByRole("button", { name: "Shuffle" }).click();
+    await expect(hero).not.toHaveAttribute("src", visits[1]!);
+    await expect(hero).toHaveAttribute("src", /^data:image\/svg/);
+    await expect(
+      page.getByRole("status").filter({ hasText: "New citizen" }),
+    ).toBeAttached();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });

@@ -1,3 +1,11 @@
+/* ==========================================================================
+   @40c3/react — the single shipped stylesheet
+   1. Palette tokens and fonts   2. Theme and base   3. Primitives
+   4. Citizen controls           5. Value inputs     6. Lightbox
+   7. Corner link
+   ========================================================================== */
+
+/* ---------- 1. Palette tokens and fonts ---------- */
 :root {
   --color-dark: #031202;
   --color-neutral: #dfeed5;
@@ -59,6 +67,7 @@
   unicode-range: U+0100-024F, U+1E00-1EFF;
 }
 
+/* ---------- 2. Theme and base ---------- */
 .c40 {
   --c40-bg: var(--color-dark);
   --c40-fg: var(--color-neutral);
@@ -66,6 +75,8 @@
   --c40-line: #668258;
   --c40-surface: #10220e;
   --c40-accent: var(--color-primary);
+  /* edge for primary-filled UI shapes: needs 3:1 against the page (WCAG 1.4.11) */
+  --c40-accent-line: var(--color-primary);
   background: var(--c40-bg);
   color: var(--c40-fg);
   font:
@@ -79,6 +90,8 @@
   --c40-muted: #3b5831;
   --c40-line: #5a754b;
   --c40-surface: #d2e3c6;
+  /* primary green is only 2.05:1 on the light background: edge it with Moss (6.6:1) */
+  --c40-accent-line: var(--color-additional-09);
   color-scheme: light;
 }
 .c40 *,
@@ -109,6 +122,7 @@
   outline: 3px solid var(--c40-fg);
   outline-offset: 4px;
 }
+/* ---------- 3. Primitives ---------- */
 .c40-button {
   display: inline-flex;
   align-items: center;
@@ -123,7 +137,7 @@
 .c40 .c40-button--primary {
   background: var(--c40-accent);
   color: var(--color-dark);
-  border-color: var(--c40-accent);
+  border-color: var(--c40-accent-line);
 }
 .c40-button--outline {
   background: var(--c40-bg);
@@ -160,7 +174,7 @@
 .c40-badge--accent {
   color: var(--color-dark);
   background: var(--color-primary);
-  border-color: var(--color-primary);
+  border-color: var(--c40-accent-line);
 }
 .c40-field {
   display: grid;
@@ -204,6 +218,18 @@
 .c40 [role="tab"][aria-selected="true"] {
   background: var(--color-primary);
   color: var(--color-dark);
+  border-color: var(--c40-accent-line);
+}
+@media (max-width: 560px) {
+  /* no hidden overflow on phones: tabs wrap onto a second row instead of clipping */
+  .c40 [role="tablist"] {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .c40 [role="tab"] {
+    flex: 1 1 auto;
+    padding-inline: 14px;
+  }
 }
 .c40 [role="tabpanel"] {
   padding-top: 32px;
@@ -244,6 +270,7 @@
     scroll-behavior: auto !important;
   }
 }
+/* ---------- 4. Citizen controls ---------- */
 .c40-citizen {
   display: block;
   width: 100%;
@@ -341,7 +368,7 @@
 .c40 .c40-chip[aria-pressed="true"] {
   color: var(--color-dark);
   background: var(--color-primary);
-  border-color: var(--color-primary);
+  border-color: var(--c40-accent-line);
 }
 .c40-toggle {
   display: inline-flex;
@@ -376,7 +403,7 @@
 }
 .c40-toggle input:checked + .c40-toggle-track {
   background: var(--color-primary);
-  border-color: var(--color-primary);
+  border-color: var(--c40-accent-line);
 }
 .c40-toggle input:checked + .c40-toggle-track::after {
   transform: translateX(22px);
@@ -421,6 +448,7 @@
   background: var(--color-primary);
   color: var(--color-dark);
 }
+/* ---------- 6. Lightbox (toolbar, zoom/pan, dialog) ---------- */
 .c40-zoompan {
   position: relative;
   overflow: hidden;
@@ -456,9 +484,12 @@
   --c40-muted: #a7be98;
   --c40-line: #668258;
   --c40-surface: #10220e;
-  width: 100vw;
+  --c40-accent-line: var(--color-primary);
+  /* 100% / inset 0, not 100vw: never sit under the page scrollbar */
+  inset: 0;
+  width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: 100%;
   max-height: none;
   margin: 0;
   padding: 0;
@@ -474,6 +505,8 @@
 }
 .c40-lightbox[open] {
   display: grid;
+  /* minmax(0, 1fr): the toolbar's min-content width must never widen the dialog */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
 }
 .c40-lightbox::backdrop {
@@ -483,16 +516,29 @@
   outline: none;
 }
 .c40-lightbox-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "title tools close";
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 8px 16px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--c40-line);
   background: var(--c40-surface);
 }
+.c40-lightbox-bar .c40-toolbar {
+  grid-area: tools;
+  min-width: 0;
+}
+.c40-lightbox-close {
+  grid-area: close;
+  min-width: 44px;
+  padding: 8px;
+}
+.c40-lightbox-more {
+  display: none !important;
+}
 .c40-lightbox-title {
+  grid-area: title;
   display: flex;
   align-items: baseline;
   gap: 14px;
@@ -559,6 +605,17 @@
   color: var(--color-dark);
   font-weight: 700;
 }
+.c40-lightbox-msg:empty {
+  display: none;
+}
+.c40-lightbox-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--c40-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .c40-lightbox-msg {
   flex: 1;
   min-width: 0;
@@ -588,7 +645,7 @@
   position: absolute;
   top: 76px;
   right: 16px;
-  max-width: min(560px, calc(100vw - 32px));
+  max-width: min(560px, calc(100% - 32px));
   max-height: calc(100dvh - 140px);
   overflow: auto;
   padding: 20px 24px;
@@ -637,12 +694,36 @@
   }
 }
 @media (max-width: 700px) {
+  /* title + pinned Close on top, essential tools below; the rest behind "More tools" */
+  .c40-lightbox-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title close"
+      "tools tools";
+    padding: 8px 12px;
+  }
+  .c40-lightbox-title {
+    font-size: 22px;
+  }
   .c40-lightbox-bar .c40-toolbar {
-    flex-wrap: nowrap;
-    max-width: 100%;
-    overflow-x: auto;
+    flex-wrap: wrap;
+  }
+  .c40-lightbox-bar:not([data-more]) .c40-lightbox-extra {
+    display: none;
+  }
+  .c40-lightbox-more {
+    display: inline-flex !important;
+  }
+  .c40-lightbox-more[aria-expanded="true"] {
+    background: var(--color-primary);
+    color: var(--color-dark);
+  }
+  .c40-lightbox-help dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 }
+/* ---------- 7. Corner link ---------- */
 .c40 .c40-corner,
 .c40-corner {
   position: absolute;
@@ -728,6 +809,7 @@
   }
 }
 @media (max-width: 560px) {
+  .c40 .c40-corner,
   .c40-corner {
     width: 76px;
     height: 76px;
@@ -738,5 +820,782 @@
   }
   .c40-corner-tag {
     display: none;
+  }
+}
+
+/* ---------- 5. Value inputs (Slider, NumberField, ColorPicker, SegmentedControl,
+   XYPad, OptionGrid) and the shuffle reel ---------- */
+.c40,
+.c40-lightbox {
+  --c40-ctl-h: 32px;
+  --c40-target: 24px;
+  --c40-thumb-w: 14px;
+  --c40-thumb-h: 22px;
+  --c40-step: 2px;
+  --c40-notch: polygon(
+    0 var(--c40-step),
+    var(--c40-step) var(--c40-step),
+    var(--c40-step) 0,
+    calc(100% - var(--c40-step)) 0,
+    calc(100% - var(--c40-step)) var(--c40-step),
+    100% var(--c40-step),
+    100% calc(100% - var(--c40-step)),
+    calc(100% - var(--c40-step)) calc(100% - var(--c40-step)),
+    calc(100% - var(--c40-step)) 100%,
+    var(--c40-step) 100%,
+    var(--c40-step) calc(100% - var(--c40-step)),
+    0 calc(100% - var(--c40-step))
+  );
+  --c40-scan: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--c40-fg) 7%, transparent) 3px 4px
+  );
+}
+@media (pointer: coarse) {
+  .c40,
+  .c40-lightbox {
+    --c40-ctl-h: 44px;
+    --c40-target: 44px;
+    --c40-thumb-w: 22px;
+    --c40-thumb-h: 30px;
+  }
+}
+
+/* shared header row: label, reset, readout */
+.c40-ctl-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--c40-target);
+}
+.c40-ctl-label {
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  user-select: none;
+}
+.c40 .c40-reset {
+  min-width: var(--c40-target);
+  min-height: var(--c40-target);
+  width: var(--c40-target);
+  height: var(--c40-target);
+  padding: 0;
+}
+.c40 .c40-reset .c40-icon {
+  width: 14px;
+  height: 14px;
+}
+.c40-readout {
+  margin-left: auto;
+  min-width: 6ch;
+  padding: 0 6px;
+  border: 1px solid var(--c40-line);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.c40 :is(.c40-segmented, .c40-optiongrid, .c40-colorpicker) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Slider */
+.c40-slider {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.c40-slider:has(input:active) .c40-readout {
+  background: var(--c40-fg);
+  color: var(--c40-bg);
+}
+.c40-slider-body {
+  position: relative;
+}
+.c40-slider input {
+  --fill: linear-gradient(
+    90deg,
+    var(--c40-accent) 0 calc(var(--p) * 100%),
+    var(--c40-bg) calc(var(--p) * 100%)
+  );
+  display: block;
+  width: 100%;
+  height: var(--c40-ctl-h);
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.c40-slider--custom input {
+  --fill: var(--track);
+}
+.c40-slider input::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-scan), var(--fill);
+}
+.c40-slider input::-moz-range-track {
+  height: 8px;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-scan), var(--fill);
+}
+.c40-slider input::-webkit-slider-thumb {
+  width: var(--c40-thumb-w);
+  height: var(--c40-thumb-h);
+  margin-top: calc((8px - 2px - var(--c40-thumb-h)) / 2);
+  border: 2px solid var(--c40-bg);
+  border-radius: 0;
+  background: var(--c40-fg);
+  box-shadow: 2px 2px 0 var(--c40-accent-line);
+  appearance: none;
+}
+.c40-slider input::-moz-range-thumb {
+  width: var(--c40-thumb-w);
+  height: var(--c40-thumb-h);
+  border: 2px solid var(--c40-bg);
+  border-radius: 0;
+  background: var(--c40-fg);
+  box-shadow: 2px 2px 0 var(--c40-accent-line);
+}
+.c40-slider input:active::-webkit-slider-thumb {
+  box-shadow: none;
+  transform: translate(1px, 1px);
+}
+.c40-slider input:active::-moz-range-thumb {
+  box-shadow: none;
+  transform: translate(1px, 1px);
+}
+.c40-slider input:focus-visible {
+  outline-offset: 2px;
+}
+.c40-slider input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.c40-slider-ticks {
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  pointer-events: none;
+}
+.c40-slider-ticks span {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--c40-thumb-w) / 2 + (100% - var(--c40-thumb-w)) * var(--p));
+  width: 1px;
+  height: 6px;
+  background: var(--c40-line);
+}
+.c40-slider-ticks span[data-zero] {
+  height: 10px;
+}
+.c40-slider-ticks span[data-near] {
+  background: var(--c40-fg);
+}
+
+/* NumberField */
+.c40-number {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.c40-number-box {
+  display: flex;
+  align-items: stretch;
+  min-height: var(--c40-ctl-h);
+  border: 1px solid var(--c40-line);
+  background: var(--c40-bg);
+}
+.c40-number-box:is(:hover, :focus-within) {
+  clip-path: var(--c40-notch);
+}
+.c40-number-label {
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 8px;
+  border-right: 1px solid var(--c40-line);
+  color: var(--c40-muted);
+}
+.c40-number-label .c40-ctl-head {
+  min-height: 0;
+}
+.c40-number-label--scrub {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.c40-number-label--scrub label {
+  cursor: ew-resize;
+}
+.c40-number.is-scrubbing .c40-number-label {
+  background: var(--c40-accent);
+  color: var(--color-dark);
+}
+.c40-number.is-scrubbing .c40-number-box {
+  box-shadow: 3px 3px 0 var(--c40-line);
+  clip-path: none;
+}
+.c40-number-input {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+.c40-number input {
+  flex: 1;
+  width: 7ch;
+  min-width: 4ch;
+  min-height: calc(var(--c40-ctl-h) - 2px);
+  padding: 0 4px 0 8px;
+  border: 0;
+  color: var(--c40-fg);
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.c40-number input:focus-visible {
+  outline-offset: -3px;
+}
+.c40-number input[aria-invalid="true"] {
+  text-decoration: underline wavy;
+}
+.c40-number-unit {
+  padding-right: 8px;
+  color: var(--c40-muted);
+}
+.c40 .c40-number-step {
+  min-width: 32px;
+  min-height: 0;
+  padding: 0;
+  border-width: 0 1px;
+}
+.c40-number-step:last-child {
+  border-right: 0;
+}
+.c40-number-step:first-child {
+  border-left: 0;
+}
+@media (pointer: fine) {
+  .c40 .c40-number-step {
+    display: none;
+  }
+}
+.c40-number small,
+.c40-colorpicker small {
+  font-size: 12px;
+}
+.c40 :is(.c40-number, .c40-colorpicker) .c40-error {
+  font-weight: 700;
+}
+
+/* XYPad and the shared 2D pad */
+.c40-xypad {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.c40-xypad-pad {
+  width: 100%;
+  max-width: 320px;
+}
+.c40-xypad-readout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 320px;
+}
+.c40-pad {
+  position: relative;
+}
+.c40-pad-area {
+  position: relative;
+  border: 1px solid var(--c40-line);
+  background:
+    var(--c40-scan),
+    linear-gradient(var(--c40-accent), var(--c40-accent)) 50% 0 / 1px 100%
+      no-repeat,
+    linear-gradient(var(--c40-accent), var(--c40-accent)) 0 50% / 100% 1px
+      no-repeat,
+    linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--c40-line) 35%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 12.5% 12.5%,
+    linear-gradient(
+        color-mix(in srgb, var(--c40-line) 35%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 12.5% 12.5%,
+    var(--c40-bg);
+  clip-path: var(--c40-notch);
+  touch-action: none;
+  cursor: crosshair;
+  overflow: hidden;
+}
+.c40-pad-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.c40-pad-thumb {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--c40-fg);
+  background:
+    linear-gradient(var(--c40-fg), var(--c40-fg)) 50% 50% / 2px 100% no-repeat,
+    linear-gradient(var(--c40-fg), var(--c40-fg)) 50% 50% / 100% 2px no-repeat;
+  box-shadow: 2px 2px 0 var(--c40-accent-line);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.c40-pad-thumb::before,
+.c40-pad-thumb::after {
+  /* projection lines to the left and top edges */
+  content: "";
+  position: absolute;
+  border: 0 dashed var(--c40-line);
+}
+.c40-pad-thumb::before {
+  right: 100%;
+  top: 50%;
+  width: 100vmax;
+  border-top-width: 1px;
+}
+.c40-pad-thumb::after {
+  bottom: 100%;
+  left: 50%;
+  height: 100vmax;
+  border-left-width: 1px;
+}
+.c40-pad:has(input:focus-visible) .c40-pad-area {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 2px;
+  clip-path: none;
+}
+.c40-pad[data-disabled] .c40-pad-area {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ColorPicker */
+.c40-colorpicker {
+  display: grid;
+  gap: 8px;
+}
+.c40-colorpicker-swatches,
+.c40-colorpicker-recent {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--c40-sw), 1fr));
+  gap: 6px;
+  --c40-sw: 28px;
+}
+.c40-colorpicker-recent {
+  align-items: center;
+}
+.c40-colorpicker-sub {
+  grid-column: 1 / -1;
+  color: var(--c40-muted);
+  font-size: 12px;
+}
+.c40 .c40-swatch--sm {
+  width: auto;
+  min-width: var(--c40-target);
+  height: auto;
+  aspect-ratio: 1;
+}
+.c40-swatch--sm input:checked + span {
+  outline: 2px solid var(--c40-fg);
+  outline-offset: 1px;
+  box-shadow: 3px 3px 0 var(--c40-accent-line);
+}
+.c40-swatch--sm span[data-none] {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--c40-line) 0 2px,
+    transparent 2px 6px
+  ) !important;
+}
+.c40-colorpicker-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: var(--c40-target);
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--c40-line);
+  color: var(--c40-fg);
+  background: var(--c40-bg);
+  cursor: pointer;
+}
+.c40-colorpicker-toggle[aria-expanded="true"] {
+  box-shadow: inset 0 -2px 0 var(--c40-fg);
+}
+.c40-colorpicker-chip {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--c40-line);
+  background: conic-gradient(
+    #eb5d9d,
+    #fab93e,
+    #75b54b,
+    #13aea3,
+    #999fcd,
+    #eb5d9d
+  );
+}
+.c40-colorpicker-toggle[data-active] .c40-colorpicker-chip {
+  outline: 2px solid var(--c40-fg);
+  outline-offset: 1px;
+}
+.c40-colorpicker-contrast {
+  justify-self: start;
+}
+.c40-colorpicker-editor {
+  display: grid;
+  gap: 10px;
+  max-width: 320px;
+  padding: 12px;
+  border: 1px solid var(--c40-line);
+  border-top: 2px solid var(--c40-accent-line);
+  background: var(--c40-surface);
+}
+.c40-colorpicker-area .c40-pad-area {
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, var(--hue, red));
+  cursor: crosshair;
+}
+.c40-colorpicker-area .c40-pad-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  background: none;
+  box-shadow:
+    0 0 0 1px #031202,
+    inset 0 0 0 1px #031202;
+}
+.c40-colorpicker-area .c40-pad-thumb::before,
+.c40-colorpicker-area .c40-pad-thumb::after {
+  display: none;
+}
+.c40-colorpicker-hex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.c40-colorpicker-hex input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--c40-ctl-h);
+  padding: 0 8px;
+  border: 1px solid var(--c40-line);
+  color: var(--c40-fg);
+  background: var(--c40-bg);
+  font-variant-numeric: tabular-nums;
+}
+.c40-colorpicker-hex input[aria-invalid="true"] {
+  border-style: dashed;
+}
+.c40 .c40-colorpicker-dropper {
+  min-width: var(--c40-ctl-h);
+  min-height: var(--c40-ctl-h);
+  padding: 0;
+}
+@media (pointer: coarse) {
+  .c40-colorpicker-swatches,
+  .c40-colorpicker-recent {
+    --c40-sw: 32px;
+  }
+  .c40-colorpicker-editor {
+    max-width: none;
+  }
+}
+
+/* SegmentedControl */
+.c40-segmented {
+  display: grid;
+  gap: 4px;
+}
+.c40-segmented-row {
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  justify-self: start;
+  border: 1px solid var(--c40-line);
+}
+.c40-segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--c40-ctl-h);
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.c40-segmented--sm .c40-segment {
+  padding: 0 8px;
+}
+.c40-segment + .c40-segment {
+  border-left: 1px solid var(--c40-line);
+}
+.c40-segment input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.c40-segment:hover {
+  background: var(--c40-surface);
+}
+.c40 .c40-segment:has(input:checked) {
+  background: var(--c40-accent);
+  color: var(--color-dark);
+  box-shadow:
+    inset 0 -3px 0 var(--color-dark),
+    inset 0 0 0 1px var(--c40-accent-line);
+}
+.c40-segment:has(input:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 2px;
+}
+.c40-segment[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.c40-segment .c40-icon {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 560px) {
+  .c40-segmented-row {
+    justify-self: stretch;
+  }
+  .c40-segment {
+    min-height: 44px;
+  }
+}
+
+/* OptionGrid */
+.c40-optiongrid {
+  --tile: 72px;
+  display: grid;
+  gap: 6px;
+}
+@media (pointer: coarse) {
+  .c40-optiongrid {
+    --tile: 56px;
+  }
+}
+.c40-optiongrid-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr));
+  gap: 8px;
+}
+.c40-optiongrid--row .c40-optiongrid-tiles {
+  grid-auto-columns: var(--tile);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding: 16px;
+  scroll-snap-type: x mandatory;
+  padding: 4px 4px 8px;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+.c40-option {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  aspect-ratio: 1 / 1.2;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-surface);
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.c40-option:hover {
+  box-shadow: 2px 2px 0 var(--c40-line);
+  transform: translate(-1px, -1px);
+}
+.c40-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.c40-option-thumb {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 6px;
+  overflow: hidden;
+}
+.c40-option-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.c40-option-label {
+  overflow: hidden;
+  padding: 1px 4px;
+  border-top: 1px solid var(--c40-line);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c40-option:has(input:checked) {
+  outline: 2px solid var(--c40-fg);
+  box-shadow: 4px 4px 0 var(--c40-accent-line);
+}
+.c40-option:has(input:checked) .c40-option-label {
+  background: var(--c40-fg);
+  color: var(--c40-bg);
+}
+.c40-option:has(input:focus-visible) {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 3px;
+}
+.c40-option-check {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: none;
+  padding: 1px;
+  background: var(--c40-fg);
+  color: var(--c40-bg);
+  line-height: 0;
+}
+.c40-option-check .c40-icon {
+  width: 12px;
+  height: 12px;
+}
+.c40-option:has(input:checked) .c40-option-check {
+  display: block;
+}
+.c40-option[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ShuffleCitizen: slot-machine reel, CRT glitch, tumbling die, overshoot settle */
+.c40-shuffle {
+  display: inline-grid;
+  justify-items: center;
+  gap: 12px;
+}
+.c40-shuffle-stage {
+  position: relative;
+  width: var(--size, 240px);
+  max-width: 100%;
+  overflow: hidden;
+}
+.c40-shuffle-stage .c40-citizen {
+  width: 100%;
+}
+.c40-shuffle-stage::after {
+  /* the scanline sweep, replayed on every swap */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0 40%,
+    color-mix(in srgb, var(--c40-fg) 35%, transparent) 48% 52%,
+    transparent 60%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+.c40-shuffle[data-phase="spin"] .c40-shuffle-stage--a,
+.c40-shuffle[data-phase="settle"] .c40-shuffle-stage--a {
+  animation: c40-glitch-a 0.12s steps(2, jump-none) 1;
+}
+.c40-shuffle[data-phase="spin"] .c40-shuffle-stage--b,
+.c40-shuffle[data-phase="settle"] .c40-shuffle-stage--b {
+  animation: c40-glitch-b 0.12s steps(2, jump-none) 1;
+}
+.c40-shuffle[data-phase="spin"] .c40-shuffle-stage::after {
+  animation: c40-scan-sweep 0.12s linear 1;
+}
+.c40-shuffle[data-phase="settle"] .c40-citizen {
+  animation: c40-settle 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) 1;
+}
+.c40-shuffle:is([data-phase="spin"], [data-phase="loading"]) .c40-shuffle-dice {
+  animation: c40-tumble 0.36s steps(4) infinite;
+}
+.c40-shuffle-dice {
+  display: inline-flex;
+}
+@keyframes c40-glitch-a {
+  0% {
+    clip-path: inset(0 0 55% 0);
+    transform: translateX(-6px);
+  }
+  100% {
+    clip-path: inset(45% 0 0 0);
+    transform: translateX(4px);
+  }
+}
+@keyframes c40-glitch-b {
+  0% {
+    clip-path: inset(0 0 55% 0);
+    transform: translateX(-6px);
+  }
+  100% {
+    clip-path: inset(45% 0 0 0);
+    transform: translateX(4px);
+  }
+}
+@keyframes c40-scan-sweep {
+  from {
+    opacity: 1;
+    transform: translateY(-60%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(60%);
+  }
+}
+@keyframes c40-settle {
+  0% {
+    transform: scale(0.94);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes c40-tumble {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes c40-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* the reel collapses to one swap: a 150 ms crossfade only */
+  .c40 .c40-shuffle[data-phase="settle"] .c40-citizen {
+    animation: c40-fade-in 0.15s linear 1 !important;
   }
 }

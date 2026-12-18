@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Icon } from "../src";
+import { Button, Icon } from "../../src";
 
 export function CopyUsage({ code, label }: { code: string; label: string }) {
   const [message, setMessage] = useState("");

@@ -9,9 +9,32 @@
       content="An independent 40C3 React kit: build interfaces for citizens, not models."
     />
     <title>40C3 / Citizen Interface Kit</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <script>
+      // Theme before first paint (same rules as site/theme.ts): stored choice, else the system.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("c40-theme");
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark")
+          theme = matchMedia("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark";
+        var root = document.documentElement;
+        root.setAttribute("data-theme", theme);
+        root.style.colorScheme = theme;
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute("content", theme === "light" ? "#dfeed5" : "#031202");
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/showcase/main.tsx"></script>
+    <script type="module" src="/site/main.tsx"></script>
   </body>
 </html>

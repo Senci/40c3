@@ -6,7 +6,7 @@ import {
   loadCitizenSources,
   palette,
   type CitizenSpec,
-} from "./citizen";
+} from "../citizen/citizen";
 
 export type CitizenProps = Omit<ComponentProps<"img">, "src" | "alt"> & {
   spec: CitizenSpec;

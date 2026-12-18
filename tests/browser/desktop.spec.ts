@@ -1,15 +1,14 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+const origin = () => new URL(test.info().project.use.baseURL ?? "").origin;
+
 for (const mode of ["dark", "light"])
   test(`${mode} desktop theme page`, async ({ page }) => {
     const external: string[] = [];
     const errors: string[] = [];
     page.on("request", (req) => {
-      if (
-        !req.url().startsWith("http://127.0.0.1:4173") &&
-        !req.url().startsWith("data:")
-      )
+      if (!req.url().startsWith(origin()) && !req.url().startsWith("data:"))
         external.push(req.url());
     });
     page.on("pageerror", (err) => errors.push(err.message));
@@ -17,7 +16,7 @@ for (const mode of ["dark", "light"])
       if (response.status() >= 400)
         errors.push(`${response.status()} ${response.url()}`);
     });
-    await page.goto("/desktop.html");
+    await page.goto("/#/desktop");
     if (mode === "light")
       await page.getByRole("button", { name: "Switch to light mode" }).click();
     await expect(
@@ -61,13 +60,35 @@ test("showcase links to the desktop theme page", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Boot to citizen." }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/#\/desktop$/);
+  await expect(page).toHaveTitle("40C3 / Desktop Theme");
+});
+
+test("old desktop.html links land on the desktop tab", async ({ page }) => {
+  await page.goto("/desktop.html");
+  await expect(page).toHaveURL(/\/#\/desktop$/);
+  await expect(
+    page.getByRole("heading", { name: "Boot to citizen.", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Desktop theme" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("in-page anchors scroll without leaving the route", async ({ page }) => {
+  await page.goto("/#/desktop");
+  await page.getByRole("link", { name: "Install it" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Take it home." }),
+  ).toBeInViewport();
+  await expect(page).toHaveURL(/#\/desktop$/);
 });
 test("screenshot lightbox: zoom, vim keys, command line, yank link", async ({
   page,
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/desktop.html");
+  await page.goto("/#/desktop");
   await page.getByRole("button", { name: /^Zoom: LUKS2 disk unlock$/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -90,7 +111,7 @@ test("screenshot lightbox: zoom, vim keys, command line, yank link", async ({
   await page.keyboard.press("Y");
   await expect(dialog.getByRole("status")).toContainText("yanked http");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-    /^http:\/\/127\.0\.0\.1:4173\//,
+    new RegExp(`^${origin().replaceAll(".", "\\.")}/`),
   );
   await page.keyboard.press("?");
   await expect(

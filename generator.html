@@ -4,14 +4,46 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#031202" />
-    <meta
-      name="description"
-      content="Assemble your own 40C3 Model Citizen from the official parts and take it home as SVG, PNG or an animated fediverse avatar."
-    />
-    <title>40C3 / Citizen Generator</title>
+    <meta name="robots" content="noindex" />
+    <title>40C3 / Citizen Generator has moved</title>
+    <script>
+      // Old share links look like generator.html#c=<base64>; the app reads ?c= next to #/generator.
+      (function () {
+        var match = /(?:^#|&)c=([^&]*)/.exec(location.hash);
+        var raw = match
+          ? match[1]
+          : new URLSearchParams(location.search).get("c");
+        if (raw) {
+          try {
+            raw = decodeURIComponent(raw);
+          } catch (e) {}
+        }
+        location.replace(
+          "./" + (raw ? "?c=" + encodeURIComponent(raw) : "") + "#/generator",
+        );
+      })();
+    </script>
+    <meta http-equiv="refresh" content="0; url=./#/generator" />
+    <style>
+      html {
+        background: #031202;
+        color: #dfeed5;
+        color-scheme: dark;
+        font: 16px/1.6 monospace;
+      }
+      body {
+        margin: 0;
+        padding: 10vh 6vw;
+      }
+      a {
+        color: #75b54b;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/showcase/generator.tsx"></script>
+    <p>
+      The citizen generator now lives in the one-page site.
+      <a href="./#/generator">Continue to the citizen generator</a>.
+    </p>
   </body>
 </html>

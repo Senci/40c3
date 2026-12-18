@@ -46,7 +46,7 @@ test("all official assets retain inventoried upstream bytes and safe SVG documen
   ).toBe(false);
 });
 test("offline Iconify subset permits only safe SVG shapes and attributes", () => {
-  expect(Object.keys(icons).length).toBe(23);
+  expect(Object.keys(icons).length).toBe(35);
   for (const shapes of Object.values(icons))
     for (const shape of shapes) {
       expect([
@@ -82,7 +82,20 @@ test("offline Iconify subset permits only safe SVG shapes and attributes", () =>
     }
 });
 test("runtime source never injects markup or requests remote services", async () => {
-  for (const file of ["src/index.tsx", "showcase/main.tsx"])
+  for (const file of [
+    "src/index.tsx",
+    "site/main.tsx",
+    "site/app.tsx",
+    "site/router.ts",
+    "site/theme.ts",
+    "site/pages/kit/kit.tsx",
+    "site/pages/kit/components.tsx",
+    "site/pages/kit/citizens.tsx",
+    "site/pages/kit/gallery.tsx",
+    "site/pages/kit/foundations.tsx",
+    "site/pages/generator/generator.tsx",
+    "site/pages/desktop/desktop.tsx",
+  ])
     expect(await readFile(file, "utf8")).not.toMatch(
       /dangerouslySetInnerHTML|innerHTML|\bfetch\(|https?:\/\//,
     );

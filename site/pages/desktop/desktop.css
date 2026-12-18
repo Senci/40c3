@@ -1,21 +1,19 @@
-.header-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  text-decoration: none;
+/* Desktop theme page: screenshot grids, avatars, install table. */
+.face-avatar {
+  max-width: 320px;
+  margin: 0 0 28px;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-surface);
 }
-.header-link:hover,
-.header-link:focus-visible {
-  text-decoration: underline;
-}
-.hero-art .hero-avatar {
-  width: min(78%, 420px);
-  max-height: none;
+.face-avatar img {
+  width: 100%;
   aspect-ratio: 1;
-  border: 2px solid var(--c40-fg);
-  filter: drop-shadow(12px 12px 0 var(--color-primary));
+  display: block;
+}
+.face-avatar figcaption {
+  font-size: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--c40-line);
 }
 .desk-section {
   margin-bottom: 88px;
@@ -56,15 +54,10 @@
 }
 .shot figcaption,
 .avatar-grid figcaption {
-  font-size: 11px;
+  font-size: 12px;
   padding: 10px 12px;
   border-top: 1px solid var(--c40-line);
   letter-spacing: 0.03em;
-}
-.fig {
-  font-weight: 700;
-  color: var(--c40-muted);
-  margin-right: 6px;
 }
 .avatar-grid {
   display: grid;
@@ -98,7 +91,7 @@
   vertical-align: top;
 }
 .install-table thead th {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: var(--c40-muted);
 }
@@ -108,9 +101,6 @@
 @media (max-width: 760px) {
   .shot-grid {
     grid-template-columns: 1fr;
-  }
-  .header-link {
-    font-size: 10px;
   }
 }
 .install-table:focus-visible {

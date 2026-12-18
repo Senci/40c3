@@ -83,6 +83,7 @@ sudo themes/boot/install.sh --undo
 ![Avatar](avatar/40c3-avatar.png)
 
 - **How it's made:** `avatar/character.svg` is my own citizen, made in the [40C3 Citizen Creator](https://events.ccc.de/congress/2026/citizen-generator/) (cat head, `Eyes0`, `Nose1`, `Mouth6`, half-circle body). `avatar/character.py` keeps it exactly as made and dresses it up with official parts (CC0). The picked one, `unicorn-laptop-dark`, adds the unicorn horn and blush, puts it on a purple tile and draws a dark laptop in front with 40C3 logo, Blinkenheart, Chaosknoten and star stickers. It renders 20 variants into `avatar/character/` with a picker in `options.html`.
+- **Animated (Mastodon / chaos.social):** `avatar/animate.py` renders `avatar/40c3-avatar.gif` (400×400, 40 frames, ~400 KiB): head bob, blinking, a beating Blinkenheart sticker and sparkles around the horn.
 - **To use your own citizen:** save it from the Citizen Creator as `avatar/character.svg` and run `python3 themes/avatar/character.py`.
 - **Older avatars:** `avatar/variants.py` renders 16 citizens straight from the parts into `avatar/options/`; `avatar/detailed.py` builds the earlier masked hacker with Club-Mate.
 - **Setting it:** copy it to `~/.face`, then register it with AccountsService so the greeter can read it (no sudo needed):

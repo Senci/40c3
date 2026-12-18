@@ -40,7 +40,18 @@ def compose(v):
     img = Image.new("RGBA", (PX, PX), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     bg = v.get("bg", B)
-    if v.get("tile"):
+    if v.get("pattern"):  # Pattern Creator SVG (backgrounds/), centre-cropped square, optionally recoloured + dimmed
+        name, col, dim = v["pattern"]
+        svg = (HERE / "backgrounds" / f"{name}.svg").read_text()
+        if col:
+            svg = re.sub(G, col, svg, flags=re.I)
+        vw, vh = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
+        png = subprocess.run(["rsvg-convert", "-h" if vw > vh else "-w", str(PX)], input=svg.encode(), check=True, capture_output=True).stdout
+        p = Image.open(io.BytesIO(png)).convert("RGBA")
+        x, y = (p.width - PX) // 2, (p.height - PX) // 2
+        p = p.crop((x, y, x + PX, y + PX))
+        img.alpha_composite(Image.blend(Image.new("RGBA", p.size, B), p, 1 - dim) if dim else p)
+    elif v.get("tile"):
         d.rounded_rectangle([0, 0, PX - 1, PX - 1], radius=80, fill=bg)
     else:
         d.rectangle([0, 0, PX, PX], fill=bg)
@@ -103,6 +114,10 @@ V = [
     ("unicorn-laptop-dark", dict(UNICORN, laptop=(B, "#2a4423", G))),
     ("unicorn-laptop-light", dict(UNICORN, laptop=(A, "#b9d3a8"))),
     ("unicorn-laptop-green", dict(UNICORN, laptop=(G, "#4d8a2e"), stickers=[(r, x, t, w, B if col == G else col) for r, x, t, w, col in STICKERS])),
+    *[(f"unicorn-laptop-{n}{'-dim' if dim else ''}", dict(UNICORN, tile=False, pattern=(n, col, dim), laptop=(B, "#2a4423", G)))
+      for n, col in [("green-s2-0", None), ("green-s3-0", None), ("green-s3-1", None), ("green-s4-0", None), ("green-s4-1", None),
+                     ("green-s3-2", PURPLE), ("mix-0", None), ("download-purple-0", None), ("download-purple-1", None)]
+      for dim in (0, 0.55)],
     ("unicorn-laptop-dark-plain", dict(UNICORN, laptop=(B, "#2a4423", G), stickers=STICKERS[:1])),
     ("pirate", dict(tile=True, bg=AMBER, hat=("Hat_Large", -0.32, 1.5), hat_swap={G: B, B: G}, deco_head=[("DecoHead_Eyepatch", 0.15, 0.78, None)])),
     ("mono", dict(frame=True, skin=A, body_swap={G: A}, deco_head=[("DecoHead_Headset", -0.06, 1.22, {A: G})])),

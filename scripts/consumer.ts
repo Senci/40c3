@@ -33,19 +33,23 @@ await writeFile(
 );
 await writeFile(
   `${dir}/consumer.tsx`,
-  `import {Button,IconButton,FormControl,Panel,Badge,Tabs,Icon,Artwork,Banner,Pattern,artwork,type AssetName,type ButtonProps} from '@40c3/react';
+  `import {Button,IconButton,FormControl,Panel,Badge,Tabs,Icon,Artwork,Banner,Pattern,Citizen,Stepper,Swatches,Toggle,ChipGroup,Lightbox,Toolbar,Kbd,ZoomPan,CornerLink,artwork,citizenParts,defaultCitizen,type AssetName,type ButtonProps,type CitizenSpec} from '@40c3/react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {existsSync} from 'node:fs';
 const asset:AssetName='Assets/Citizens/bip.svg';
 const props:ButtonProps={variant:'outline'};
+const spec:CitizenSpec={...defaultCitizen,head:'Head/Head_Skull'};
+// @ts-expect-error unknown citizen parts must be rejected
+const invalidPart:CitizenSpec={...defaultCitizen,head:'Head/Not_A_Head'};
+void invalidPart;
 // @ts-expect-error unknown icon must be rejected
 const invalidIcon=<Icon name="not-an-icon"/>;
 // @ts-expect-error external image URLs are not accepted as official asset IDs
 const invalidAsset=<Artwork asset="https://example.invalid/art.svg" alt="Invalid"/>;
 void invalidIcon;void invalidAsset;
-const tree=<Panel><Button {...props}>Hello</Button><IconButton icon="copy" label="Copy"/><FormControl label="Name"/><Badge>OK</Badge><Tabs label="Demo" items={[{id:'one',label:'One',content:'Panel'}]}/><Icon name="sun" label="Sun"/><Artwork asset={asset} alt="bip"/><Banner alt="Announcement"/><Pattern>Decorative</Pattern></Panel>;
-const html=renderToStaticMarkup(tree);if(!html.includes('Hello') || !html.includes('aria-label="Copy"')) throw new Error('Consumer render failed');
-for(const url of Object.values(artwork)) if(!existsSync(new URL(url))) throw new Error('Missing asset: '+url);
+const tree=<Panel><Button {...props}>Hello</Button><IconButton icon="copy" label="Copy"/><FormControl label="Name"/><Badge>OK</Badge><Tabs label="Demo" items={[{id:'one',label:'One',content:'Panel'}]}/><Icon name="sun" label="Sun"/><Artwork asset={asset} alt="bip"/><Banner alt="Announcement"/><Pattern>Decorative</Pattern><Citizen spec={spec} alt="Citizen"/><Stepper label="Head" options={[{value:'a',label:'A'}]} value="a" onChange={()=>{}}/><Swatches label="Skin" value="#75b54b" onChange={()=>{}}/><Toggle label="Animate" checked={false} onChange={()=>{}}/><ChipGroup label="Deco" options={[]} value={[]} onChange={()=>{}}/><CornerLink href="/src" label="Source"/><Toolbar label="Tools"><Kbd>q</Kbd></Toolbar><ZoomPan src="/a.png" alt="A"/><Lightbox items={[{src:'/a.png',alt:'A'}]} index={null} onIndexChange={()=>{}}/></Panel>;
+const html=renderToStaticMarkup(tree);if(!html.includes('Hello') || !html.includes('aria-label="Copy"') || !html.includes('role="switch"') || !html.includes('role="toolbar"')) throw new Error('Consumer render failed');
+for(const url of [...Object.values(artwork),...Object.values(citizenParts)]) if(!existsSync(new URL(url))) throw new Error('Missing asset: '+url);
 console.log('PASS: packed consumer render, all asset URLs, typed public API');
 `,
 );

@@ -5,7 +5,8 @@ import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 source = json.loads((root / 'node_modules/@iconify-json/lucide/icons.json').read_text())
-names = ['arrow-up-right', 'check', 'copy', 'moon', 'sun', 'search', 'pause', 'play', 'terminal', 'x']
+names = ['arrow-up-right', 'check', 'copy', 'moon', 'sun', 'search', 'pause', 'play', 'terminal', 'x',
+         'zoom-in', 'zoom-out', 'chevron-left', 'chevron-right', 'download', 'scan', 'rotate-cw', 'keyboard', 'link', 'external-link', 'expand', 'github', 'git-fork']
 # These inherited attributes are emitted once on the React SVG root.
 inherited = {'fill': 'none', 'stroke': 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}
 subset = {}
@@ -30,4 +31,4 @@ for name in names:
     subset[name] = shapes
 output = json.dumps(subset, indent=2) + '\n'
 (root / 'src/icons.json').write_text(output)
-print('Generated 10 audited Lucide glyphs; compare src/icons.json before committing.')
+print(f'Generated {len(subset)} audited Lucide glyphs; compare src/icons.json before committing.')

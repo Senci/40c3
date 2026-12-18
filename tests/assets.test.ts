@@ -46,7 +46,7 @@ test("all official assets retain inventoried upstream bytes and safe SVG documen
   ).toBe(false);
 });
 test("offline Iconify subset permits only safe SVG shapes and attributes", () => {
-  expect(Object.keys(icons).length).toBe(10);
+  expect(Object.keys(icons).length).toBe(23);
   for (const shapes of Object.values(icons))
     for (const shape of shapes) {
       expect([
@@ -86,6 +86,19 @@ test("runtime source never injects markup or requests remote services", async ()
     expect(await readFile(file, "utf8")).not.toMatch(
       /dangerouslySetInnerHTML|innerHTML|\bfetch\(|https?:\/\//,
     );
-  const source = await readFile("src/catalog.ts", "utf8");
-  expect(source).not.toContain("data:image");
+  for (const file of ["src/catalog.ts", "src/citizen-catalog.ts"])
+    expect(await readFile(file, "utf8")).not.toContain("data:image");
+});
+test("citizen part registry covers every official creator part", async () => {
+  const { citizenParts } = await import("../src/citizen-catalog");
+  expect(Object.keys(citizenParts).sort()).toEqual(
+    inventory
+      .filter(
+        (item) =>
+          item.path.startsWith("Citizen_Creator_Assets/") &&
+          item.path.endsWith(".svg"),
+      )
+      .map((item) => item.path.slice(23, -4))
+      .sort(),
+  );
 });

@@ -1,6 +1,6 @@
 # UI glyph provenance
 
-`src/icons.json` is a ten-glyph offline subset of `@iconify-json/lucide` **1.2.166**, pinned in `bun.lock`. Names: arrow-up-right, check, copy, moon, sun, search, pause, play, terminal, x. Data source: https://github.com/iconify/icon-sets/blob/master/json/lucide.json (the installed package, not mutable HEAD, is the reproducible input).
+`src/icons.json` is a 23-glyph offline subset of `@iconify-json/lucide` **1.2.166**, pinned in `bun.lock`. Names: arrow-up-right, check, copy, moon, sun, search, pause, play, terminal, x, zoom-in, zoom-out, chevron-left, chevron-right, download, scan, rotate-cw, keyboard, link, external-link, expand, github, git-fork. Data source: https://github.com/iconify/icon-sets/blob/master/json/lucide.json (the installed package, not mutable HEAD, is the reproducible input).
 
 These are community Lucide glyphs exposed through Iconify, **not official 40C3 Icons_Deco artwork**. No Iconify runtime, API, CDN or icon fetch is used. XML is converted into audited shape/attribute data; groups are flattened, inherited stroke attributes live on the React SVG root. There is no raw SVG markup insertion.
 

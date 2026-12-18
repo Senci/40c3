@@ -8,6 +8,10 @@ import {
 import icons from "./icons.json";
 import { artwork, type AssetName } from "./catalog";
 export { artwork, type AssetName } from "./catalog";
+export * from "./citizen";
+export * from "./citizen-ui";
+export * from "./lightbox";
+export * from "./corner";
 export const iconNames = [
   "arrow-up-right",
   "check",
@@ -19,6 +23,19 @@ export const iconNames = [
   "play",
   "terminal",
   "x",
+  "zoom-in",
+  "zoom-out",
+  "chevron-left",
+  "chevron-right",
+  "download",
+  "scan",
+  "rotate-cw",
+  "keyboard",
+  "link",
+  "external-link",
+  "expand",
+  "github",
+  "git-fork",
 ] as const;
 export type IconName = (typeof iconNames)[number];
 export type IconProps = { name: IconName; label?: string; className?: string };

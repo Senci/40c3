@@ -6,6 +6,8 @@ import {
   loadCitizenSources,
   type CitizenSpec,
 } from "../../../src";
+import { getLang } from "../../i18n";
+import { generatorCopy } from "./copy";
 
 const FRAMES = 40;
 const FRAME_MS = 60;
@@ -33,7 +35,8 @@ function draw(
       ctx?.drawImage(img, 0, 0, size, size);
       resolve(canvas);
     };
-    img.onerror = () => reject(new Error("Could not render the citizen"));
+    img.onerror = () =>
+      reject(new Error(generatorCopy[getLang()].export.renderFailed));
     img.src = citizenDataUrl(svg);
   });
 }
@@ -85,7 +88,7 @@ export async function exportCitizen(
     return new Promise<ExportResult>((resolve, reject) =>
       canvas.toBlob((blob) => {
         if (blob) resolve(save(blob, `${name}.png`));
-        else reject(new Error("Could not encode the PNG"));
+        else reject(new Error(generatorCopy[getLang()].export.encodeFailed));
       }, "image/png"),
     );
   }

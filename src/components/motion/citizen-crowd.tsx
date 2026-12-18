@@ -1,4 +1,10 @@
-import { useMemo, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { CitizenSpec } from "../../citizen/citizen";
 import { shuffleCitizen } from "../../citizen/shuffle";
 import { Citizen } from "../citizen-ui";
@@ -39,8 +45,10 @@ export type CrowdMember = {
   source: CitizenSpec;
   /** Height factor. */
   scale: number;
-  /** "hop" jumps, "sway" waves side to side, "" just marches. */
-  move: "" | "hop" | "sway";
+  /** "hop" jumps, "sway" waves, "bounce" squashes, "nod" headbangs, "turn" looks back; "" just marches. */
+  move: "" | "hop" | "sway" | "bounce" | "nod" | "turn";
+  /** Walks mirrored (faces the other way). */
+  flip: boolean;
   /** Seconds of delay for the hop/sway so they don't sync. */
   delay: number;
 };
@@ -66,8 +74,20 @@ export function crowdMembers(
         spec: { ...rest, background: null, backgroundTo: null, pattern: null },
         source: base,
         scale: 0.8 + random() * 0.38,
-        move: roll < 0.18 ? "hop" : roll < 0.32 ? "sway" : "",
+        move:
+          roll < 0.14
+            ? "hop"
+            : roll < 0.26
+              ? "sway"
+              : roll < 0.36
+                ? "bounce"
+                : roll < 0.45
+                  ? "nod"
+                  : roll < 0.51
+                    ? "turn"
+                    : "",
         delay: Math.round(random() * 40) / 10,
+        flip: random() < 0.3,
       };
     },
   );
@@ -80,7 +100,7 @@ export function crowdMembers(
  */
 
 export function CitizenCrowd({
-  count = 12,
+  count = 20,
   size = 96,
   speed = 36,
   seed = 40,
@@ -103,9 +123,26 @@ export function CitizenCrowd({
     [count, seed, citizens],
   );
   // overlap neighbours a little: citizens sit in a 1000×1000 canvas with air around them
-  const lap = members.reduce((sum, m) => sum + size * m.scale * 0.78, 0);
+  // one lap = the exact width of one lane (same rounding as the CSS widths)
+  const lap = members.reduce(
+    (sum, m) => sum + Math.round(size * m.scale) * 0.78,
+    0,
+  );
+  // enough lanes to cover the band plus one lap, so no gap ever shows at any width
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry?.contentRect.width ?? 0),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const copies = Math.max(2, Math.ceil(width / Math.max(1, lap)) + 1);
   const style = {
     "--crowd-size": `${size}px`,
+    "--crowd-lap": `${lap.toFixed(2)}px`,
     "--crowd-duration": `${Math.max(4, lap / Math.max(1, speed)).toFixed(2)}s`,
   } as CSSProperties;
   const lane = (copy: number) =>
@@ -114,6 +151,7 @@ export function CitizenCrowd({
       const props = {
         className: "c40-crowd-person",
         "data-step": i % 2 ? "b" : "a",
+        "data-flip": m.flip ? "true" : undefined,
         style: {
           "--px": `${px}px`,
           "--delay": `${m.delay}s`,
@@ -180,10 +218,12 @@ export function CitizenCrowd({
     >
       <div className="c40-crowd-track">
         <div className="c40-crowd-lane">{lane(0)}</div>
-        {/* the seamless-loop copy: hidden from assistive tech and the tab order */}
-        <div className="c40-crowd-lane" aria-hidden="true" inert>
-          {lane(1)}
-        </div>
+        {/* seamless-loop copies: hidden from assistive tech and the tab order */}
+        {Array.from({ length: copies - 1 }, (_, i) => (
+          <div key={i} className="c40-crowd-lane" aria-hidden="true" inert>
+            {lane(i + 1)}
+          </div>
+        ))}
       </div>
     </div>
   );

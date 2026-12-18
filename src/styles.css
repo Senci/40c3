@@ -1799,7 +1799,7 @@
   will-change: transform;
 }
 
-/* CitizenCrowd: duplicate lane + translateX(-50%) marquee, bobbing in step */
+/* CitizenCrowd: as many identical lanes as the band needs, shifted by exactly one lap */
 .c40-crowd {
   height: calc(var(--crowd-size) * 1.18);
 }
@@ -1845,6 +1845,40 @@
 .c40-crowd .c40-citizen[data-move="sway"] {
   animation: c40-crowd-sway 5.6s steps(1, end) var(--delay, 0s) infinite;
 }
+.c40-crowd .c40-citizen[data-move="bounce"] {
+  animation: c40-crowd-bounce 1.28s steps(2, end) var(--delay, 0s) infinite;
+}
+.c40-crowd .c40-citizen[data-move="nod"] {
+  animation: c40-crowd-nod 0.64s steps(1, end) var(--delay, 0s) infinite;
+}
+.c40-crowd .c40-citizen[data-move="turn"] {
+  animation: c40-crowd-turn 6.4s steps(1, end) var(--delay, 0s) infinite;
+}
+/* mirrored walkers: the individual `scale` property composes with the bob/hop transforms */
+.c40-crowd-person[data-flip="true"] .c40-citizen {
+  scale: -1 1;
+}
+@keyframes c40-crowd-bounce {
+  50% {
+    transform: scale(1.06, 0.9);
+  }
+}
+@keyframes c40-crowd-nod {
+  50% {
+    transform: rotate(6deg) translateY(2%);
+  }
+}
+@keyframes c40-crowd-turn {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  74%,
+  88% {
+    transform: scaleX(-1);
+  }
+}
 /* selectable crowd: real buttons; hover/focus pauses the band, the hovered one hops */
 button.c40-crowd-person {
   padding: 0;
@@ -1874,7 +1908,7 @@ button.c40-crowd-person {
 }
 @keyframes c40-crowd-march {
   to {
-    transform: translateX(-50%);
+    transform: translateX(calc(-1 * var(--crowd-lap, 50%)));
   }
 }
 @keyframes c40-crowd-bob {

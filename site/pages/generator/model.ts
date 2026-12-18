@@ -12,7 +12,11 @@ import {
   type CitizenSpec,
   type LayerTransform,
 } from "../../../src";
-import { copy } from "./copy";
+import { getLang } from "../../i18n";
+import { generatorCopy, type GeneratorCopy } from "./copy";
+
+/** The generator strings in the current site language (labels read it lazily). */
+const msg = (): GeneratorCopy => generatorCopy[getLang()];
 
 /** What the rail can select: every citizen layer, plus global colours and the scene. */
 export type ItemId = CitizenLayer | "colours" | "scene";
@@ -29,32 +33,103 @@ export type LayerInfo = {
 };
 
 export const layers: readonly LayerInfo[] = [
-  { id: "body", label: copy.items.body, folder: "Body" },
-  { id: "head", label: copy.items.head, folder: "Head" },
-  { id: "eyes", label: copy.items.eyes, folder: "Eyes", optional: true },
-  { id: "nose", label: copy.items.nose, folder: "Nose", optional: true },
-  { id: "mouth", label: copy.items.mouth, folder: "Mouth", optional: true },
-  { id: "hair", label: copy.items.hair, folder: "Hair", optional: true },
-  { id: "hat", label: copy.items.hat, folder: "Hat", optional: true },
+  {
+    id: "body",
+    get label() {
+      return msg().items.body;
+    },
+    folder: "Body",
+  },
+  {
+    id: "head",
+    get label() {
+      return msg().items.head;
+    },
+    folder: "Head",
+  },
+  {
+    id: "eyes",
+    get label() {
+      return msg().items.eyes;
+    },
+    folder: "Eyes",
+    optional: true,
+  },
+  {
+    id: "nose",
+    get label() {
+      return msg().items.nose;
+    },
+    folder: "Nose",
+    optional: true,
+  },
+  {
+    id: "mouth",
+    get label() {
+      return msg().items.mouth;
+    },
+    folder: "Mouth",
+    optional: true,
+  },
+  {
+    id: "hair",
+    get label() {
+      return msg().items.hair;
+    },
+    folder: "Hair",
+    optional: true,
+  },
+  {
+    id: "hat",
+    get label() {
+      return msg().items.hat;
+    },
+    folder: "Hat",
+    optional: true,
+  },
   {
     id: "decoHead",
-    label: copy.items.decoHead,
+    get label() {
+      return msg().items.decoHead;
+    },
     folder: "Deco_Head",
     multiple: true,
   },
   {
     id: "decoBody",
-    label: copy.items.decoBody,
+    get label() {
+      return msg().items.decoBody;
+    },
     folder: "Deco_Body",
     multiple: true,
   },
-  { id: "laptop", label: copy.items.laptop },
-  { id: "sparkles", label: copy.items.sparkles },
+  {
+    id: "laptop",
+    get label() {
+      return msg().items.laptop;
+    },
+  },
+  {
+    id: "sparkles",
+    get label() {
+      return msg().items.sparkles;
+    },
+  },
 ];
 export const items: readonly { id: ItemId; label: string }[] = [
   ...layers,
-  { id: "colours", label: copy.items.colours },
-  { id: "scene", label: copy.items.scene },
+  {
+    id: "colours",
+    get label() {
+      return msg().items.colours;
+    },
+  },
+  {
+    id: "scene",
+    get label() {
+      return msg().items.scene;
+    },
+  },
 ];
 export const itemLabel = (id: ItemId) =>
   items.find((i) => i.id === id)?.label ?? id;
@@ -117,17 +192,17 @@ export const isLockKey = (s: string): s is LockKey => lockKeySet.has(s);
 export function lockName(key: LockKey): string {
   const [kind = "", what = ""] = key.split(".");
   if (kind === "color")
-    return copy.lockName.colour(copy.colourNames[what as ColourKey]);
+    return msg().lockName.colour(msg().colourNames[what as ColourKey]);
   if (kind === "scene")
     return what === "laptop" || what === "sparkles"
       ? itemLabel(what)
-      : copy.sceneNames[what as "background" | "pattern" | "frame"];
+      : msg().sceneNames[what as "background" | "pattern" | "frame"];
   const label = itemLabel(what as ItemId);
   return kind === "part"
-    ? copy.lockName.part(label)
+    ? msg().lockName.part(label)
     : kind === "tint"
-      ? copy.lockName.tint(label)
-      : copy.lockName.place(label);
+      ? msg().lockName.tint(label)
+      : msg().lockName.place(label);
 }
 
 type Mutable = { -readonly [K in keyof CitizenSpec]: CitizenSpec[K] };
@@ -211,21 +286,21 @@ export const decodeLocks = (raw: string | null): Set<LockKey> =>
 export function summary(spec: CitizenSpec, id: ItemId): string {
   if (isPartSlot(id)) {
     const part = spec[id];
-    return part ? partLabel(part) : copy.summary.none;
+    return part ? partLabel(part) : msg().summary.none;
   }
   if (isDeco(id)) {
     const list = spec[id] ?? [];
-    if (list.length === 0) return copy.summary.none;
+    if (list.length === 0) return msg().summary.none;
     return list.length === 1
       ? partLabel(list[0]!)
-      : copy.summary.picked(list.length);
+      : msg().summary.picked(list.length);
   }
-  const { on, off } = copy.summary;
+  const { on, off } = msg().summary;
   if (id === "laptop") return spec.laptop ? on : off;
   if (id === "sparkles") return spec.sparkles ? on : off;
   if (id === "colours") return spec.main ?? OFFICIAL.main;
-  if (!spec.background) return copy.summary.transparent;
-  return spec.backgroundTo ? copy.summary.gradient : copy.summary.solid;
+  if (!spec.background) return msg().summary.transparent;
+  return spec.backgroundTo ? msg().summary.gradient : msg().summary.solid;
 }
 
 /** Tweaked beyond the part choice: placement, tint, custom colours, framing. */
@@ -245,10 +320,11 @@ export function changed(spec: CitizenSpec, id: ItemId): boolean {
 export function describeChange(a: CitizenSpec, b: CitizenSpec): string {
   const keys = changedKeys(a, b);
   const rows = items.filter((i) => rowKeys(i.id).some((k) => keys.includes(k)));
-  if (rows.length === 0) return "nothing";
+  const t = msg().change;
+  if (rows.length === 0) return t.nothing;
   if (rows.length === 1) return rows[0]!.label;
-  if (rows.length === 2) return `${rows[0]!.label} and ${rows[1]!.label}`;
-  return `${rows.length} things`;
+  if (rows.length === 2) return t.two(rows[0]!.label, rows[1]!.label);
+  return t.many(rows.length);
 }
 
 /** True if any value is exactly 42 (or 0.42, shown as 42 %), or a colour is #424242. */

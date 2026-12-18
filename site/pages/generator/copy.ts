@@ -1,6 +1,11 @@
-// Every user-facing string of the generator, in one place for the coming
-// German/English switch. Functions are templates; keep the dry 40C3 voice.
+// Every user-facing string of the generator, English and German. Functions are
+// templates; keep the dry 40C3 voice. Components read `useMessages(generatorCopy)`,
+// non-React code `generatorCopy[getLang()]`. Export filenames stay English.
+import type { Lang } from "../../i18n";
+
 export const copy = {
+  /** Number formatting locale (the improbability odds). */
+  locale: "en",
   page: {
     eyebrow: "40C3 / MODEL CITIZENS / CITIZEN GENERATOR",
     title1: "Model yourself.",
@@ -72,6 +77,7 @@ export const copy = {
       `Drag to move ${what}. Keyboard: the position pad under ${where}.`,
     wholeCitizen: "the whole citizen",
     thumbs: "Avatar sizes: 96 and 40 px",
+    ctrl: "Ctrl",
   },
   rail: {
     legend: "Edit",
@@ -182,6 +188,11 @@ export const copy = {
     lockedAll: "Everything locked.",
     unlockedAll: "All locks released.",
   },
+  change: {
+    nothing: "nothing",
+    two: (a: string, b: string) => `${a} and ${b}`,
+    many: (n: number) => `${n} things`,
+  },
   export: {
     title: "Take it home",
     note: "The link in your address bar (or Copy link) rebuilds this exact citizen, locks included.",
@@ -202,5 +213,235 @@ export const copy = {
       `${label} saved: ${file} (${size}).${label === "GIF" ? " Mostly harmless." : ""}`,
     failed: (label: string, why: string) => `${label} export failed: ${why}.`,
     unknown: "unknown error",
+    renderFailed: "Could not render the citizen",
+    encodeFailed: "Could not encode the PNG",
   },
-} as const;
+};
+export type GeneratorCopy = typeof copy;
+
+export const copyDe: GeneratorCopy = {
+  locale: "de",
+  page: {
+    eyebrow: "40C3 / MODEL CITIZENS / CITIZEN-GENERATOR",
+    title1: "Modellier dich selbst.",
+    title2: "Dann mach das Modell kaputt.",
+    intro:
+      "Ein Model Citizen soll ins Formular passen. Deiner muss das nicht. Stapel die offiziellen Citizen-Creator-Teile, färb sie um, schieb sie herum, setz ein Horn drauf, versteck dich hinter einem vollgeklebten Laptop. Nimm ihn mit als SVG, PNG oder loopendes GIF für deinen Fediverse-Avatar. Alles läuft in diesem Tab; nichts wird hochgeladen.",
+  },
+  items: {
+    body: "Körper",
+    head: "Kopf",
+    eyes: "Augen",
+    nose: "Nase",
+    mouth: "Mund",
+    hair: "Haare",
+    hat: "Hut",
+    decoHead: "Kopf-Deko",
+    decoBody: "Körper-Deko",
+    laptop: "Laptop",
+    sparkles: "Glitzer",
+    colours: "Farben",
+    scene: "Szene",
+  },
+  colourNames: { main: "Haut", accent: "Akzent", outline: "Kontur" },
+  sceneNames: {
+    background: "Hintergrund",
+    pattern: "Muster",
+    frame: "Rahmen",
+  },
+  lockName: {
+    part: (label: string) => `${label} (Teil)`,
+    tint: (label: string) => `${label} (Tönung)`,
+    place: (label: string) => `${label} (Platzierung)`,
+    colour: (name: string) => `${name}farbe`,
+  },
+  summary: {
+    none: "leer",
+    picked: (n: number) => `${n} gewählt`,
+    on: "an",
+    off: "aus",
+    transparent: "transparent",
+    solid: "einfarbig",
+    gradient: "Verlauf",
+  },
+  stage: {
+    alt: "Dein Citizen, so wie er gerade zusammengebaut ist",
+    fig: "ABB. 01",
+    figText: "dein Citizen",
+    toolbar: "Citizen-Werkzeuge",
+    undo: "Rückgängig",
+    undoTip: "Letzte Änderung rückgängig machen",
+    redo: "Wiederholen",
+    redoTip: "Wiederholen",
+    dice: "Würfeln",
+    diceTip: "Unendlichen Unwahrscheinlichkeitsdrive anwerfen",
+    mutate: "Mutieren",
+    mutateTip: "Kleine Zufallsmutation. Evolution, nur schneller.",
+    move: "Verschieben",
+    moveTip: "Zieh auf dem Bild, um die gewählte Ebene zu verschieben",
+    moveOffTip: "Farben bewegen sich nicht. Wähl eine Ebene oder die Szene.",
+    link: "Link kopieren",
+    linkTip:
+      "Kopiert einen Link, der genau diesen Citizen nachbaut, Sperren inklusive",
+    animate: "Animieren",
+    animateTip:
+      "Wippen, blinzeln, funkeln. Nur in der Vorschau; das GIF bewegt sich immer.",
+    round: "Runder Ausschnitt",
+    roundTip:
+      "Zeigt den Avatar-Kreis. SVG und PNG bekommen dann auch transparente Ecken.",
+    moving: (what: string) =>
+      `${what} wird verschoben. Shift hält eine Achse fest.`,
+    moveHint: (what: string, where: string) =>
+      `${what}: ziehen zum Verschieben. Tastatur: das Positionsfeld unter „${where}“.`,
+    wholeCitizen: "Ganzer Citizen",
+    thumbs: "Avatar-Größen: 96 und 40 px",
+    ctrl: "Strg",
+  },
+  rail: {
+    legend: "Bearbeiten",
+    tweaked: "angepasst",
+    locked: "hat Sperren",
+    lockRow: (label: string) => `${label} komplett sperren`,
+    unlockRow: (label: string) => `${label} komplett entsperren`,
+    lockRowTip:
+      "Sperrt alles in dieser Zeile. Würfel und Mutation lassen die Pfoten davon.",
+    partlyLockedTip: "Teilweise gesperrt. Klick sperrt den Rest der Zeile mit.",
+    lockAll: "Alles sperren",
+    unlockAll: "Alles lösen",
+    lockAllTip:
+      "Friert jede Option ein. Der Würfel hat dann nichts mehr zu tun.",
+    unlockAllTip: "Löst jede Sperre",
+  },
+  locks: {
+    lock: (name: string) => `${name} sperren`,
+    tip: "Gesperrte Optionen überleben Würfel, Mutation und Zeilen-Würfe.",
+  },
+  inspector: {
+    tabs: (label: string) => `${label}: Einstellungen`,
+    part: "Teil",
+    show: "Zeigen",
+    colour: "Farbe",
+    place: "Position",
+    roll: (label: string) => `${label} neu würfeln`,
+    rollTip: "Würfelt nur diese Zeile neu. Gesperrtes bleibt.",
+    rollAllLocked: "Hier ist alles gesperrt",
+    lockedBadge: "gesperrt",
+    parts: (label: string) => `${label}: Teile`,
+    noneOption: "Nichts",
+    decoEmpty: "Noch nichts dran. Stapel so viel, wie du willst.",
+    decoSome: (n: number) => `${n} dran. Nochmal antippen nimmt es wieder ab.`,
+    laptop: "Laptop mit Stickern",
+    laptopNote:
+      "Sticker inklusive: 40C3-Logo, Blinkenheart, Chaosknoten, ein Stern. Die Deckelfarbe steckt unter Farbe.",
+    sparkles: "Glitzer",
+    sparklesNote: "Vier Sterne, die versetzt funkeln. Dezenter Glamour.",
+    lid: "Deckel",
+    laptopOff: "Der Laptop ist aus, also gibt's keinen Deckel zum Anmalen.",
+    switchOn: "Einschalten",
+    tint: (label: string) => `${label}: Tönung`,
+    edgeTint: "Kantentönung",
+    useGlobal: "Globale Hautfarbe nehmen",
+    sparklesDefault: "Gold und Weiß, wie ausgeliefert",
+    outline: "Kontur",
+    tintNote:
+      "Ersetzt das Haut-Grün nur in dieser Ebene. Teile ohne Grün zucken mit den Schultern. Schraffiertes Feld = zurück zur globalen Farbe.",
+    sparklesTintNote:
+      "Tönt jeden Stern. Schraffiertes Feld = zurück zu Gold und Weiß.",
+    position: (label: string) => `${label}: Position`,
+    scale: "Größe",
+    rotate: "Drehung",
+    mirror: "Spiegeln",
+    resetPlacement: "Platzierung zurücksetzen",
+    fit: "In den Rahmen einpassen",
+    absent: (label: string) =>
+      `${label} ist gerade leer. Die Platzierung wartet, bis du etwas auswählst.`,
+    frameNote:
+      "Verschiebt den ganzen Citizen im Bild. Praktisch, wenn der runde Ausschnitt ein Ohr frisst.",
+    citizen: "Citizen",
+    skin: "Haut",
+    accent: "Akzent",
+    outlineColour: "Kontur",
+    coloursNote:
+      "Haut ersetzt das offizielle Grün, Akzent das helle Neutral (Augenweiß, Hörner), Kontur die dunklen Linien. Ebenen-Tönungen schlagen Haut.",
+    clearTints: (n: number) =>
+      n === 0
+        ? "Keine Ebenen-Tönungen"
+        : `${n} Ebenen-Tönung${n === 1 ? "" : "en"} entfernen`,
+    preset: "Mit Sencis Citizen anfangen",
+    presetTip:
+      "Der Citizen des Repo-Autors. Nur einen Rückgängig-Schritt von deinem entfernt.",
+    background: "Hintergrund",
+    bgNone: "Keiner",
+    bgSolid: "Einfarbig",
+    bgGradient: "Verlauf",
+    bgNoneNote:
+      "Transparent. PNG und SVG bleiben durchsichtig; das GIF macht es platt.",
+    fill: "Füllung",
+    from: "Von",
+    to: "Bis",
+    angle: "Winkel",
+    pattern: "Muster",
+    circuit: (i: number) => `Platine ${i}`,
+    lines: "Linien",
+    sameAsSkin: "Wie die Haut",
+    opacity: "Deckkraft",
+    opacityTip: "Wie laut die Platine ist. 35 % ist Hausstil.",
+    tile: "Kachelgröße",
+    patternRotate: "Musterdrehung",
+    noPattern: "Kein Muster. Die Leere ist auch ein Look.",
+    frame: "Rahmen",
+    sceneTabs: "Szenen-Einstellungen",
+  },
+  status: {
+    undid: (what: string) => `Rückgängig: ${what}.`,
+    redid: (what: string) => `Wiederholt: ${what}.`,
+    rolled: "Neuer Citizen gewürfelt.",
+    rolledLocked: (n: number) =>
+      `Neuer Citizen gewürfelt. ${n} gesperrte Option${n === 1 ? " bleibt" : "en bleiben"}.`,
+    improbability: (n: string) => `Unwahrscheinlichkeit: 2^${n} zu 1 dagegen.`,
+    allLocked: "Alles gesperrt. Der Würfel hat nichts zu würfeln.",
+    mutated: (what: string) => `Mutiert: ${what}.`,
+    noMutation: "Alles gesperrt. Evolution braucht ein bisschen Chaos.",
+    rowRolled: (label: string) => `${label} neu gewürfelt.`,
+    copied: "Link kopiert.",
+    copyFailed: "Kopieren ging nicht. Die Adresszeile hat denselben Link.",
+    answer: "Die Antwort.",
+    preset: "Sencis Citizen geladen. Rückgängig holt deinen zurück.",
+    lockedAll: "Alles gesperrt.",
+    unlockedAll: "Alle Sperren gelöst.",
+  },
+  change: {
+    nothing: "nichts",
+    two: (a: string, b: string) => `${a} und ${b}`,
+    many: (n: number) => `${n} Dinge`,
+  },
+  export: {
+    title: "Mitnehmen",
+    note: "Der Link in deiner Adresszeile (oder Link kopieren) baut genau diesen Citizen nach, Sperren inklusive.",
+    roundOn:
+      "Runder Ausschnitt ist an: SVG und PNG bekommen transparente Ecken. Das GIF bleibt eckig; Mastodon rundet es für dich.",
+    roundOff: "Runder Ausschnitt ist aus: jeder Download ist quadratisch.",
+    button: (f: string) => `${f} laden`,
+    rendering: "Rendert…",
+    tips: {
+      gif: "GIF, 400 px, 40 Frames, Endlosschleife",
+      png: "PNG, 1024 px, transparente Ecken, wenn rund",
+      svg: "SVG, skaliert ewig, transparente Ecken, wenn rund",
+    },
+    busy: "rendert in deinem Browser",
+    idle: "nichts verlässt diesen Tab",
+    start: (label: string) => `${label} wird in deinem Browser gerendert…`,
+    saved: (label: string, file: string, size: string) =>
+      `${label} gespeichert: ${file} (${size}).${label === "GIF" ? " Weitgehend harmlos." : ""}`,
+    failed: (label: string, why: string) =>
+      `${label}-Export fehlgeschlagen: ${why}.`,
+    unknown: "unbekannter Fehler",
+    renderFailed: "Der Citizen ließ sich nicht rendern",
+    encodeFailed: "Das PNG ließ sich nicht kodieren",
+  },
+};
+
+export const generatorCopy: Readonly<Record<Lang, GeneratorCopy>> = {
+  en: copy,
+  de: copyDe,
+};

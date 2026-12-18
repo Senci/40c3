@@ -183,3 +183,54 @@ test("Lightbox chrome and :help in German", async ({ page }) => {
   await viewer.press("q");
   await expect(viewer).toBeHidden();
 });
+
+test("the Citizen generator in German", async ({ page }) => {
+  await page.goto("/?lang=de#/generator");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(
+    page.getByRole("img", {
+      name: "Dein Citizen, so wie er gerade zusammengebaut ist",
+    }),
+  ).toHaveAttribute("src", /^data:image\/svg/);
+  // the layer rail
+  const rail = page.getByRole("navigation", { name: "Bearbeiten" });
+  for (const row of ["Körper", "Kopf", "Augen", "Kopf-Deko", "Farben", "Szene"])
+    await expect(
+      rail.getByRole("radio", { name: row, exact: true }),
+    ).toBeAttached();
+  await expect(
+    rail.getByRole("button", { name: "Kopf komplett sperren" }),
+  ).toBeVisible();
+  // the inspector tabs for the selected head
+  const tabs = page.getByRole("tablist", { name: "Kopf: Einstellungen" });
+  for (const tab of ["Teil", "Farbe", "Position"])
+    await expect(
+      tabs.getByRole("tab", { name: tab, exact: true }),
+    ).toBeVisible();
+  await tabs.getByRole("tab", { name: "Position", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Drehung" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Platzierung zurücksetzen" }),
+  ).toBeVisible();
+  // the scene has its own tabs
+  await rail.getByRole("radio", { name: "Szene", exact: true }).check();
+  await expect(
+    page
+      .getByRole("tablist", { name: "Szenen-Einstellungen" })
+      .getByRole("tab", { name: "Hintergrund" }),
+  ).toBeVisible();
+  // dice tooltip on keyboard focus
+  const dice = page.getByRole("button", { name: "Würfeln", exact: true });
+  await page.keyboard.press("Tab");
+  await dice.focus();
+  await expect(
+    page
+      .getByRole("tooltip")
+      .filter({ hasText: "Unendlichen Unwahrscheinlichkeitsdrive anwerfen" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Mitnehmen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "GIF laden" })).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

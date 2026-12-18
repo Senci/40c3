@@ -24,7 +24,8 @@ import {
   type CitizenSpec,
   type LayerTransform,
 } from "../../../src";
-import { copy } from "./copy";
+import { useMessages } from "../../i18n";
+import { generatorCopy } from "./copy";
 import {
   NONE,
   OFFICIAL,
@@ -45,7 +46,8 @@ import {
 } from "./model";
 import { useThumbs } from "./thumbs";
 
-const t = copy.inspector;
+/** The inspector strings in the current site language. */
+const useT = () => useMessages(generatorCopy).inspector;
 
 /** How the inspector edits the spec. */
 export type Edit = {
@@ -96,6 +98,7 @@ function Note({ children }: { children: ReactNode }) {
 
 /** The lock for one option group, with its name: sits at the top of each group. */
 function LockLine({ edit, k }: { edit: Edit; k: LockKey }) {
+  const copy = useMessages(generatorCopy);
   const locked = edit.locks.has(k);
   return (
     <div className="gen-lockline" data-locked={locked ? "" : undefined}>
@@ -112,6 +115,7 @@ function LockLine({ edit, k }: { edit: Edit; k: LockKey }) {
 }
 
 function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
+  const t = useT();
   const { spec, push } = edit;
   const info = layerInfo(layer);
   const folder = info?.folder ?? "";
@@ -211,6 +215,7 @@ function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
 }
 
 function TintPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
+  const t = useT();
   const { spec, live, end, push } = edit;
   const name = itemLabel(layer);
   return (
@@ -268,6 +273,7 @@ function Placement({
   resetLabel: string;
   lockKey: LockKey;
 }) {
+  const t = useT();
   const { live, end, push } = edit;
   const v = value ?? {};
   return (
@@ -330,6 +336,7 @@ function Placement({
 }
 
 function Colours({ edit, onPreset }: { edit: Edit; onPreset: () => void }) {
+  const t = useT();
   const { spec, live, end, push } = edit;
   const tints = Object.keys(spec.tint ?? {}).length;
   const outline = spec.outline ?? OFFICIAL.outline;
@@ -387,6 +394,7 @@ function Colours({ edit, onPreset }: { edit: Edit; onPreset: () => void }) {
 }
 
 function Background({ edit }: { edit: Edit }) {
+  const t = useT();
   const { spec, live, end, push } = edit;
   const mode = backgroundMode(spec);
   const choose = (m: BackgroundMode) =>
@@ -451,6 +459,7 @@ function Background({ edit }: { edit: Edit }) {
 }
 
 function Pattern({ edit }: { edit: Edit }) {
+  const t = useT();
   const { spec, live, end, push } = edit;
   const colour = spec.patternColor ?? spec.main ?? OFFICIAL.main;
   const thumbs = useThumbs(citizenPatterns, {}, colour);
@@ -557,6 +566,8 @@ export function Inspector({
   onPreset,
   headingId,
 }: InspectorProps) {
+  const t = useT();
+  const copy = useMessages(generatorCopy);
   const { spec, locks } = edit;
   const label = itemLabel(item);
   const info = layerInfo(item);

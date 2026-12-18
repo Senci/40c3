@@ -2,6 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 
+// The generator speaks the site language: pin English so the names below hold.
+test.use({ locale: "en-US" });
+
 const origin = () => new URL(test.info().project.use.baseURL ?? "").origin;
 const isMobile = () => test.info().project.name === "mobile";
 const stageImage = (page: Page) =>

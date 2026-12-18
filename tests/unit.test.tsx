@@ -1179,9 +1179,10 @@ test("Citizen keeps the previous image while new parts load", async () => {
 });
 
 // ---------- i18n (LocaleProvider, en/de dictionaries, site messages) ----------
-test("i18n: en and de dictionaries have identical key sets (library and site)", async () => {
+test("i18n: en and de dictionaries have identical key sets (library, site, generator)", async () => {
   const { c40Messages } = await import("../src/index");
   const { siteMessages, withLangParam } = await import("../site/i18n");
+  const { generatorCopy } = await import("../site/pages/generator/copy");
   /** Every leaf path with its kind: arrays compare by length, functions by arity. */
   const shape = (value: unknown, path = ""): string[] => {
     if (typeof value === "function") return [`${path}:fn${value.length}`];
@@ -1198,7 +1199,7 @@ test("i18n: en and de dictionaries have identical key sets (library and site)", 
         );
     return [`${path}:${typeof value}`];
   };
-  for (const set of [c40Messages, siteMessages]) {
+  for (const set of [c40Messages, siteMessages, generatorCopy]) {
     const en = shape(set.en);
     expect(en.length).toBeGreaterThan(20);
     expect(shape(set.de)).toEqual(en);

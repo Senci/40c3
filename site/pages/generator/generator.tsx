@@ -29,7 +29,8 @@ import {
 } from "../../../src";
 import { replaceUrl } from "../../router";
 import { PageTitle } from "../../shell/page-title";
-import { copy } from "./copy";
+import { useMessages } from "../../i18n";
+import { generatorCopy } from "./copy";
 import type { ExportFormat } from "./export";
 import { Inspector, type Edit } from "./inspector";
 import {
@@ -53,7 +54,6 @@ import { DragSurface } from "./stage";
 import "./generator.css";
 
 const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
-const s = copy.stage;
 
 // Survives a trip to another tab and back within this visit; a fresh load
 // without `?c=` starts from a brand-new random citizen.
@@ -86,8 +86,8 @@ type Status =
   | { kind: "undo" | "redo"; before: CitizenSpec };
 
 /** "2^276,709": a big, dry, deterministic-under-seed improbability. */
-const improbability = (random: () => number) =>
-  Math.floor(100000 + random() * 900000).toLocaleString("en");
+const improbability = (random: () => number, locale: string) =>
+  Math.floor(100000 + random() * 900000).toLocaleString(locale);
 
 function Tool({
   icon,
@@ -130,6 +130,8 @@ function Tool({
 }
 
 export default function GeneratorPage() {
+  const copy = useMessages(generatorCopy);
+  const s = copy.stage;
   const history = useHistory<CitizenSpec>(
     () => specFromUrl() ?? remembered?.spec ?? shuffleCitizen(),
   );
@@ -214,7 +216,7 @@ export default function GeneratorPage() {
     if (locks.size >= allLockKeys.length) return say(copy.status.allLocked);
     reelNote.current =
       Math.random() < 1 / 8
-        ? copy.status.improbability(improbability(Math.random))
+        ? copy.status.improbability(improbability(Math.random, copy.locale))
         : locks.size
           ? copy.status.rolledLocked(locks.size)
           : copy.status.rolled;
@@ -426,7 +428,7 @@ export default function GeneratorPage() {
               className="gen-tool--icon"
               tip={
                 <>
-                  {s.undoTip} <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd>
+                  {s.undoTip} <Kbd>{s.ctrl}</Kbd>+<Kbd>Z</Kbd>
                 </>
               }
               disabled={!history.canUndo}
@@ -438,7 +440,7 @@ export default function GeneratorPage() {
               className="gen-tool--icon"
               tip={
                 <>
-                  {s.redoTip} <Kbd>Ctrl</Kbd>+<Kbd>Shift</Kbd>+<Kbd>Z</Kbd>
+                  {s.redoTip} <Kbd>{s.ctrl}</Kbd>+<Kbd>Shift</Kbd>+<Kbd>Z</Kbd>
                 </>
               }
               disabled={!history.canRedo}

@@ -8,13 +8,13 @@
       "2": "38;2;166;216;131",
       "3": "38;2;19;174;163",
       "4": "38;2;126;174;131",
-      "5": "0"
+      "5": "0",
     },
     "padding": {
       "top": 1,
       "left": 2,
-      "right": 4
-    }
+      "right": 4,
+    },
   },
   "display": {
     "separator": " ▏ ",
@@ -22,46 +22,41 @@
       "keys": "38;2;117;181;75",
       "title": "38;2;166;216;131",
       "separator": "38;2;59;88;49",
-      "output": "38;2;223;238;213"
-    }
+      "output": "38;2;223;238;213",
+    },
   },
   "modules": [
     {
       "type": "custom",
-      "format": "\u001b[48;2;117;181;75;38;2;3;18;2;1m hardware \u001b[0m\u001b[38;2;59;88;49m──────────────────────"
+      "format": "\u001b[48;2;117;181;75;38;2;3;18;2;1m hardware \u001b[0m\u001b[38;2;59;88;49m──────────────────────",
     },
     {
       "type": "cpu",
       "key": "cpu    ",
-      "format": "{name}"
+      "format": "{name}",
     },
     {
       "type": "memory",
-      "key": "memory "
+      "key": "memory ",
     },
     {
       "type": "disk",
       "key": "disk   ",
-      "folders": "/"
+      "folders": "/",
     },
     {
       "type": "battery",
-      "key": "power  "
+      "key": "power  ",
     },
     "break",
     {
       "type": "custom",
-      "format": "\u001b[48;2;117;181;75;38;2;3;18;2;1m congress \u001b[0m\u001b[38;2;59;88;49m──────────────────────"
+      "format": "\u001b[48;2;117;181;75;38;2;3;18;2;1m congress \u001b[0m\u001b[38;2;59;88;49m──────────────────────",
     },
     {
       "type": "command",
       "key": "40c3   ",
-      "text": "s=$(date -d 2026-12-27 +%s); e=$(date -d 2026-12-31 +%s); n=$(date +%s); if [ $n -lt $s ]; then d=$(( (s-n+86399)/86400 )); echo \"$d day$([ $d = 1 ] || echo s) to go\"; elif [ $n -lt $e ]; then echo \"day $(( (n-s)/86400+1 )) of 4 — you are there\"; else echo \"see you at 41C3\"; fi"
+      "text": "s=$(date -d 2026-12-27 +%s); e=$(date -d 2026-12-31 +%s); n=$(date +%s); if [ $n -lt $s ]; then d=$(( (s-n+86399)/86400 )); echo \"$d day$([ $d = 1 ] || echo s) to go\"; elif [ $n -lt $e ]; then echo \"day $(( (n-s)/86400+1 )) of 4 — you are there\"; else echo \"see you at 41C3\"; fi",
     },
-    {
-      "type": "custom",
-      "key": "where  ",
-      "format": "CCH Hamburg ▪ 27–30 Dec 2026"
-    }
-  ]
+  ],
 }

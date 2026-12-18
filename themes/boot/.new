@@ -1,0 +1,13 @@
+# --- 40C3 Model Citizens (themes/boot/install.sh) ---
+wallpaper: boot():/limine-40c3.png
+wallpaper_style: stretched
+backdrop: 031202
+interface_branding: 40C3 · MODEL_CITIZENS
+interface_branding_colour: 2
+term_background: 031202
+term_foreground: DFEED5
+term_background_bright: 3B5831
+term_foreground_bright: DFEED5
+term_palette: 3B5831;EB6F83;75B54B;F28931;999FCD;B78FBF;13AEA3;B69D93
+term_palette_bright: 7EAE83;EB5D9D;A6D883;FAB93E;B8BDE0;CFAFD6;4FD1C5;DFEED5
+# --- end 40C3 ---

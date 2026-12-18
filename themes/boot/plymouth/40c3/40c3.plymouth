@@ -1,0 +1,56 @@
+[Plymouth Theme]
+Name=40C3 Model Citizens
+Description=40C3 boot splash and LUKS prompt (logo cycles through the official colour variants)
+ModuleName=two-step
+
+[two-step]
+Font=DejaVu Sans Mono 12
+TitleFont=DejaVu Sans Mono Bold 24
+ImageDir=/usr/share/plymouth/themes/40c3
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.62
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.382
+HorizontalAlignment=.5
+VerticalAlignment=.42
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x031202
+BackgroundEndColor=0x031202
+ProgressBarBackgroundColor=0x3B5831
+ProgressBarForegroundColor=0x75B54B
+DialogClearsFirmwareBackground=true
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[shutdown]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[reboot]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[updates]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+_Title=Installing updates…
+_SubTitle=be excellent to your computer: don't turn it off
+
+[system-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+_Title=Upgrading system…
+_SubTitle=be excellent to your computer: don't turn it off
+
+[firmware-upgrade]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+_Title=Upgrading firmware…
+_SubTitle=be excellent to your computer: don't turn it off

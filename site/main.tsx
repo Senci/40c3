@@ -6,6 +6,7 @@ import "./styles/shell.css";
 import { App } from "./app";
 import { handleInPageLinks, upgradeLegacyHash } from "./router";
 import { registerServiceWorker } from "./pwa";
+import { installConsole } from "./console";
 
 upgradeLegacyHash();
 handleInPageLinks();
@@ -15,3 +16,4 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 registerServiceWorker();
+installConsole();

@@ -1,14 +1,131 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
+  <!--
+         .-"""-.        Hello, curious citizen.
+        / .-. .-\       You found the source. Don't Panic.
+       |  (o) (o)|
+       |    ^    |      The answer is 42.
+        \  '-'  /       (The question is still being computed.)
+         '-...-'
+        /|  |  |\       Open the console and type: c40.help()
+  -->
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#031202" />
     <meta
       name="description"
-      content="An independent 40C3 React kit: build interfaces for citizens, not models."
+      content="Independent 40C3 Model Citizens kit for the 40th Chaos Communication Congress: React components, a citizen avatar generator (SVG, PNG, GIF) and a Linux desktop theme."
     />
-    <title>40C3 / Citizen Interface Kit</title>
+    <title>
+      40C3 Model Citizens – React kit, citizen generator &amp; Linux theme
+    </title>
+    <link rel="canonical" href="https://senci.github.io/40c3/" />
+    <meta name="author" content="Senad Ličina" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="40C3 Model Citizens" />
+    <meta property="og:locale" content="en_US" />
+    <meta
+      property="og:title"
+      content="40C3 Model Citizens – interface kit, citizen generator, desktop theme"
+    />
+    <meta
+      property="og:description"
+      content="Build interfaces for citizens, not models: an independent 40C3 React component kit, a citizen avatar generator and a Hyprland desktop theme. Free and open source."
+    />
+    <meta property="og:url" content="https://senci.github.io/40c3/" />
+    <meta property="og:image" content="https://senci.github.io/40c3/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The 40C3 logo, the headline Model Citizens in pixel letters on green and a green unicorn citizen on a dark grid. Don't Panic."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="40C3 Model Citizens" />
+    <meta
+      name="twitter:description"
+      content="Build interfaces for citizens, not models: an independent 40C3 React component kit, a citizen avatar generator and a Hyprland desktop theme. Free and open source."
+    />
+    <meta name="twitter:image" content="https://senci.github.io/40c3/og.png" />
+    <meta
+      name="twitter:image:alt"
+      content="The 40C3 logo, the headline Model Citizens and a green unicorn citizen."
+    />
+    <meta name="fediverse:creator" content="@senci@chaos.social" />
+    <link rel="me" href="https://chaos.social/@senci" />
+    <link rel="sitemap" type="application/xml" href="./sitemap.xml" />
+    <script type="application/ld+json">
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "@id": "https://senci.github.io/40c3/#website",
+          "name": "40C3 Model Citizens",
+          "alternateName": "40C3 Citizen Interface Kit",
+          "url": "https://senci.github.io/40c3/",
+          "description": "Independent 40C3 Model Citizens kit for the 40th Chaos Communication Congress: React components, a citizen avatar generator (SVG, PNG, GIF) and a Linux desktop theme.",
+          "inLanguage": "en",
+          "author": {
+            "@id": "https://senci.github.io/40c3/#author"
+          }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "@id": "https://senci.github.io/40c3/#generator",
+          "name": "40C3 Citizen Generator",
+          "url": "https://senci.github.io/40c3/#/generator",
+          "description": "Assemble your own 40C3 Model Citizen from the official parts and export it as SVG, PNG or an animated GIF avatar.",
+          "applicationCategory": "DesignApplication",
+          "operatingSystem": "Any (web browser)",
+          "browserRequirements": "Requires JavaScript",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "EUR"
+          },
+          "image": "https://senci.github.io/40c3/og.png",
+          "inLanguage": "en",
+          "isPartOf": {
+            "@id": "https://senci.github.io/40c3/#website"
+          },
+          "author": {
+            "@type": "Person",
+            "@id": "https://senci.github.io/40c3/#author",
+            "name": "Senad Ličina",
+            "alternateName": "Senci",
+            "url": "https://github.com/Senci",
+            "sameAs": [
+              "https://github.com/Senci",
+              "https://chaos.social/@senci"
+            ],
+            "affiliation": {
+              "@type": "Organization",
+              "name": "Computerfreunde Barmbek",
+              "url": "https://computerfreunde-barmbek.de/"
+            }
+          }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareSourceCode",
+          "@id": "https://senci.github.io/40c3/#kit",
+          "name": "@40c3/react – 40C3 Citizen Interface Kit",
+          "description": "An independent React component kit in the 40C3 Model Citizens style: components, official artwork, citizen composer and themes.",
+          "codeRepository": "https://github.com/Senci/40c3",
+          "programmingLanguage": "TypeScript",
+          "runtimePlatform": "React 19",
+          "url": "https://senci.github.io/40c3/",
+          "author": {
+            "@id": "https://senci.github.io/40c3/#author"
+          }
+        }
+      ]
+    </script>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -35,6 +152,44 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <header>
+        <h1>40C3 Model Citizens</h1>
+        <p>
+          An independent community kit in the style of the 40th Chaos
+          Communication Congress (40C3, December 2026, Hamburg): build
+          interfaces for citizens, not models. This site needs JavaScript for
+          its interactive parts; the links below work without it.
+        </p>
+      </header>
+      <main>
+        <h2>What is here</h2>
+        <ul>
+          <li>
+            <a href="./#/">Interface kit</a>: React components, official 40C3
+            artwork, foundations and themes.
+          </li>
+          <li>
+            <a href="./#/generator">Citizen generator</a>: make your own 40C3
+            citizen avatar and export it as SVG, PNG or GIF.
+          </li>
+          <li>
+            <a href="./#/desktop">Linux desktop theme</a>: Hyprland, terminals,
+            boot and login screens in 40C3 colors.
+          </li>
+          <li><a href="./example.html">Plain HTML example</a></li>
+          <li>
+            <a href="https://github.com/Senci/40c3">Source code on GitHub</a>
+          </li>
+        </ul>
+        <p>
+          Made by Senad Ličina (<a href="https://chaos.social/@senci"
+            >@senci@chaos.social</a
+          >) at Computerfreunde Barmbek, Hamburg. Artwork from the official 40C3
+          styleguide (CC0). Don't Panic.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/site/main.tsx"></script>
   </body>
 </html>

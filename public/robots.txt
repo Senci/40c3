@@ -1,0 +1,5 @@
+# 40C3 Model Citizens. Crawlers welcome; Vogons please use the front door.
+User-agent: *
+Allow: /
+
+Sitemap: https://senci.github.io/40c3/sitemap.xml

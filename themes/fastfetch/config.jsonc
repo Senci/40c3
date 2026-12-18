@@ -73,5 +73,10 @@
       "key": "chaos  ",
       "text": "~/.config/fastfetch/congress.sh chaos",
     },
+    {
+      "type": "command",
+      "key": "psst   ",
+      "text": "~/.config/fastfetch/congress.sh egg",
+    },
   ],
 }

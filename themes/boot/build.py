@@ -16,7 +16,6 @@ OUT = Path(__file__).resolve().parent / "plymouth/40c3"
 LOGO = ROOT / "design-assets/Assets/Logos/40C3_LogoText_0.svg"
 CYCLE = ["#75B54B", "#13AEA3", "#999FCD", "#B78FBF", "#EB5D9D", "#EB6F83", "#F28931", "#FAB93E"]
 BG, FIELD, GREEN, LIGHT, AMBER = "#031202", "#0A1F09", "#75B54B", "#A6D883", "#FAB93E"
-STEPS = 10  # frames per colour transition (~30 fps -> ~2.7 s per full cycle)
 
 
 def rgb(h):
@@ -35,17 +34,21 @@ def main():
     png = subprocess.run(["rsvg-convert", "-w", "520", str(LOGO)], check=True, capture_output=True).stdout
     mask = Image.open(io.BytesIO(png)).getchannel("A")
 
-    # boot throbber: the logo cycles through the official 40C3 colour variants
-    n = 0
-    for i, a in enumerate(CYCLE):
-        b = CYCLE[(i + 1) % len(CYCLE)]
-        for s in range(STEPS):
-            t = s / STEPS
-            c = tuple(round(x + (y - x) * t) for x, y in zip(rgb(a), rgb(b)))
-            tinted(mask, c).save(OUT / f"throbber-{n:03d}.png")
+    # static logo (also stays visible above the LUKS prompt)
+    tinted(mask, rgb(GREEN)).save(OUT / "watermark.png")
+    # boot throbber: congress pixel row, squares light up in the official 40C3 colours
+    sq, gap, n = 18, 10, 0
+    width = len(CYCLE) * (sq + gap) - gap
+    for lit in list(range(len(CYCLE) + 1)) + [len(CYCLE)] * 3:
+        for _ in range(3):
+            row = Image.new("RGBA", (width, sq), (0, 0, 0, 0))
+            d = ImageDraw.Draw(row)
+            for i, c in enumerate(CYCLE):
+                x = i * (sq + gap)
+                d.rectangle([x, 0, x + sq - 1, sq - 1], fill=c if i < lit else "#12300F")
+            row.save(OUT / f"throbber-{n:03d}.png")
             n += 1
-    # end animation: green logo fades in (kept for two-step; UseEndAnimation=false)
-    for k in range(12):
+    for k in range(12):  # end animation (unused, UseEndAnimation=false)
         tinted(mask, rgb(GREEN), (k + 1) / 12).save(OUT / f"animation-{k:03d}.png")
 
     # passphrase field, bullet, lock, caps-lock badge
@@ -53,7 +56,9 @@ def main():
     d = ImageDraw.Draw(e)
     d.rectangle([0, 0, 379, 43], fill=FIELD, outline=GREEN, width=2)
     e.save(OUT / "entry.png")
-    Image.new("RGBA", (12, 12), LIGHT).save(OUT / "bullet.png")
+    bullet = Image.new("RGBA", (18, 12), (0, 0, 0, 0))  # 12 px pixel square + 6 px gap
+    ImageDraw.Draw(bullet).rectangle([3, 0, 14, 11], fill=LIGHT)
+    bullet.save(OUT / "bullet.png")
     lock = Image.new("RGBA", (28, 36), (0, 0, 0, 0))
     d = ImageDraw.Draw(lock)
     d.rectangle([5, 0, 22, 17], outline=GREEN, width=4)
@@ -64,15 +69,11 @@ def main():
     caps = Image.new("RGBA", (96, 26), AMBER)
     ImageDraw.Draw(caps).text((48, 13), "CAPS LOCK", fill=BG, font=font, anchor="mm")
     caps.save(OUT / "capslock.png")
-    for f in ("keyboard.png", "keymap-render.png"):  # keymap indicator sprites from CachyOS theme
-        src = Path("/usr/share/plymouth/themes/cachyos-bootanimation") / f
-        if src.exists():
-            shutil.copy(src, OUT / f)
 
     (OUT / "40c3.plymouth").write_text(
         f"""[Plymouth Theme]
 Name=40C3 Model Citizens
-Description=40C3 boot splash and LUKS prompt (logo cycles through the official colour variants)
+Description=40C3 boot splash and LUKS prompt (logo + congress pixel loader)
 ModuleName=two-step
 
 [two-step]
@@ -80,11 +81,13 @@ Font=DejaVu Sans Mono 12
 TitleFont=DejaVu Sans Mono Bold 24
 ImageDir=/usr/share/plymouth/themes/40c3
 DialogHorizontalAlignment=.5
-DialogVerticalAlignment=.62
+DialogVerticalAlignment=.6
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.4
 TitleHorizontalAlignment=.5
 TitleVerticalAlignment=.382
 HorizontalAlignment=.5
-VerticalAlignment=.42
+VerticalAlignment=.56
 Transition=none
 TransitionDuration=0.0
 BackgroundStartColor=0x{BG[1:]}

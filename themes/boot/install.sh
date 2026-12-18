@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the 40C3 boot look: Plymouth splash + LUKS prompt, and Limine boot-menu colours.
 #   sudo themes/boot/install.sh          install (backs up everything it touches as *.pre-40c3)
-#   sudo themes/boot/install.sh --test   preview the splash + password prompt for ~10 s (run from a TTY: Ctrl+Alt+F3)
+#   themes/boot/preview-vm.sh             screenshot everything in a throwaway VM first (no sudo)
 #   sudo themes/boot/install.sh --undo   restore the backups and rebuild the initramfs
 set -eu
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
@@ -17,7 +17,7 @@ case "${1:-}" in
 --undo)
   [ -f /etc/plymouth/plymouthd.conf.pre-40c3 ] && cp /etc/plymouth/plymouthd.conf.pre-40c3 /etc/plymouth/plymouthd.conf
   [ -f $LIMINE.pre-40c3 ] && cp $LIMINE.pre-40c3 $LIMINE
-  mkinitcpio -P; exit 0 ;;
+  limine-mkinitcpio; exit 0 ;;
 esac
 
 # Plymouth (boot splash + LUKS passphrase prompt; the plymouth hook runs before sd-encrypt)
@@ -56,5 +56,5 @@ EOF
 } > $LIMINE.new
 mv $LIMINE.new $LIMINE
 
-mkinitcpio -P
+limine-mkinitcpio  # rebuilds initramfs and updates Limine entries (plain mkinitcpio -P prompts on CachyOS)
 echo "done: reboot to see Limine + Plymouth. undo: sudo $0 --undo"

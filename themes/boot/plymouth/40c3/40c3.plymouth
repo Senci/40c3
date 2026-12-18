@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=40C3 Model Citizens
-Description=40C3 boot splash and LUKS prompt (logo cycles through the official colour variants)
+Description=40C3 boot splash and LUKS prompt (logo + congress pixel loader)
 ModuleName=two-step
 
 [two-step]
@@ -8,11 +8,13 @@ Font=DejaVu Sans Mono 12
 TitleFont=DejaVu Sans Mono Bold 24
 ImageDir=/usr/share/plymouth/themes/40c3
 DialogHorizontalAlignment=.5
-DialogVerticalAlignment=.62
+DialogVerticalAlignment=.6
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.4
 TitleHorizontalAlignment=.5
 TitleVerticalAlignment=.382
 HorizontalAlignment=.5
-VerticalAlignment=.42
+VerticalAlignment=.56
 Transition=none
 TransitionDuration=0.0
 BackgroundStartColor=0x031202

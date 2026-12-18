@@ -185,21 +185,29 @@ async function state(page: Page): Promise<State> {
 async function settle(
   page: Page,
   check: (s: Spec) => boolean,
-  img: { prev?: string; src?: string } = {},
+  img: { prev?: string; src?: string; part?: string } = {},
 ): Promise<State> {
   await expect
     .poll(() => check(specIn(page.url())), { timeout: WAIT })
     .toBe(true);
   const el = stage(page);
-  await expect(el).not.toHaveAttribute("aria-busy", "true");
-  if (img.src !== undefined)
-    await expect
-      .poll(() => el.getAttribute("src"), { timeout: WAIT })
-      .toBe(img.src);
-  else if (img.prev !== undefined)
-    await expect
-      .poll(() => el.getAttribute("src"), { timeout: WAIT })
-      .not.toBe(img.prev);
+  // one poll for everything: under load the stage may still show the last drawable
+  // citizen (by design) before aria-busy flips on, so check busy, src and the new
+  // part together instead of one after the other
+  await expect
+    .poll(
+      async () => {
+        if ((await el.getAttribute("aria-busy")) === "true") return false;
+        const src = (await el.getAttribute("src")) ?? "";
+        if (img.src !== undefined) return src === img.src;
+        if (img.prev !== undefined && src === img.prev) return false;
+        return (
+          !img.part || decodeURIComponent(src).includes(`viewBox="${img.part}"`)
+        );
+      },
+      { timeout: WAIT },
+    )
+    .toBe(true);
   return state(page);
 }
 
@@ -422,7 +430,7 @@ test.describe("every part option", { tag: "@slow" }, () => {
             slot.kind === "multi"
               ? same(s[slot.id], [name])
               : s[slot.id] === name,
-          { prev: start.src },
+          { prev: start.src, part: viewBoxOf(name) },
         );
         const r = await inspect(page, on.src, start.src);
         healthy(r, name);

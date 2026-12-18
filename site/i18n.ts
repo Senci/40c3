@@ -53,7 +53,8 @@ const en = {
       answerTitle:
         "The Answer to the Ultimate Question of Life, the Universe, and Everything",
       question: ". Question: pending.",
-      independent: "Independent community work, not endorsed by CCC.",
+      independent:
+        "Independent community work, not endorsed by CCC. Code: MIT.",
       example: "Standalone CSS example",
       credits: {
         kit: "Official artwork CC0; fonts and Lucide glyphs retain their own licenses.",
@@ -386,6 +387,7 @@ const en = {
       tools: "Tools",
       face: "Avatars",
       walls: "Wallpapers",
+      downloads: "Downloads",
       install: "Install",
     },
     pictures: (n: number) => `${n} pictures`,
@@ -421,8 +423,44 @@ const en = {
         lead: "The profile picture is a citizen made in the 40C3 Citizen Creator, dressed up with the official unicorn horn and blush parts and a laptop covered in deco-icon stickers. Sixteen more citizens come from the same parts.",
       },
       walls: { index: "06 / BACKDROP", title: "Wallpapers." },
+      downloads: {
+        index: "07 / DOWNLOAD",
+        title: "Ready-made. No clone.",
+        badge: "GitHub release",
+        lead: "Every part that doesn\u2019t need building comes packed in a release: download, extract, set. Each archive brings its own README with the steps; the checksums ride along.",
+        size: "Size",
+        license: "License",
+        download: (file: string) => `Download ${file}`,
+        checksums: "Check them against SHA256SUMS",
+        release: "All files and release notes",
+        usage: "cursor install",
+        icons:
+          "Icons aren\u2019t in the box: dux-icons builds them from your own palette and borrows app glyphs from the icon themes on your machine, so run icons/build.sh.",
+        assets: {
+          cursor: [
+            "Cursor",
+            "Bibata Modern in 40C3 green: XCursor and Hyprcursor, with LICENSE and NOTICE",
+            "GPL-3.0 (Bibata)",
+          ],
+          wallpapers: [
+            "Wallpapers",
+            "Four 1920 \u00d7 1200 wallpapers, the login/lock panel and the profile picture as PNG and looping GIF",
+            "CC0 artwork",
+          ],
+          terminals: [
+            "Terminals + apps",
+            "ghostty, kitty, alacritty, fish + fzf, the greeting, btop, bat, micro, ranger, LazyVim, Qt, Zen, Dux and Hermes",
+            "MIT",
+          ],
+          bootLock: [
+            "Boot + lock",
+            "Plymouth splash and LUKS prompt, Limine colours, login and lock layout; install.sh and apply.py with --undo",
+            "MIT \u00b7 CC0 artwork",
+          ],
+        },
+      },
       install: {
-        index: "07 / INSTALL",
+        index: "08 / INSTALL",
         title: "Take it home.",
         lead: [
           "Every target has its own folder with the file to copy or a script to run. Edited configs are backed up with a",
@@ -576,7 +614,8 @@ const de: SiteMessages = {
       answerTitle:
         "Die Antwort auf die Frage nach dem Leben, dem Universum und dem ganzen Rest",
       question: ". Frage: wird noch berechnet.",
-      independent: "Unabhängige Community-Arbeit, nicht vom CCC abgesegnet.",
+      independent:
+        "Unabhängige Community-Arbeit, nicht vom CCC abgesegnet. Code: MIT.",
       example: "Standalone-CSS-Beispiel",
       credits: {
         kit: "Offizielles Artwork CC0; Fonts und Lucide-Glyphen behalten ihre eigenen Lizenzen.",
@@ -917,6 +956,7 @@ const de: SiteMessages = {
       tools: "Tools",
       face: "Avatare",
       walls: "Hintergründe",
+      downloads: "Downloads",
       install: "Installation",
     },
     pictures: (n: number) => `${n} Bilder`,
@@ -952,8 +992,44 @@ const de: SiteMessages = {
         lead: "Das Profilbild ist ein Citizen aus dem 40C3 Citizen Creator, aufgehübscht mit dem offiziellen Einhorn-Horn, roten Bäckchen und einem Laptop voller Deko-Icon-Sticker. Sechzehn weitere Citizens stammen aus denselben Teilen.",
       },
       walls: { index: "06 / HINTERGRUND", title: "Hintergrundbilder." },
+      downloads: {
+        index: "07 / DOWNLOAD",
+        title: "Fertig gepackt. Ohne Klonen.",
+        badge: "GitHub-Release",
+        lead: "Alles, was nicht gebaut werden muss, liegt fertig gepackt im Release: herunterladen, entpacken, einstellen. Jedes Archiv bringt eine README mit den Schritten mit; die Prüfsummen liegen daneben.",
+        size: "Größe",
+        license: "Lizenz",
+        download: (file: string) => `${file} herunterladen`,
+        checksums: "Mit SHA256SUMS prüfen",
+        release: "Alle Dateien und Release-Notes",
+        usage: "Cursor-Installation",
+        icons:
+          "Icons sind nicht dabei: dux-icons baut sie aus deiner eigenen Palette und leiht sich App-Glyphen aus den Icon-Themes auf deinem Rechner, also icons/build.sh ausführen.",
+        assets: {
+          cursor: [
+            "Cursor",
+            "Bibata Modern in 40C3-Grün: XCursor und Hyprcursor, mit LICENSE und NOTICE",
+            "GPL-3.0 (Bibata)",
+          ],
+          wallpapers: [
+            "Hintergrundbilder",
+            "Vier Hintergründe in 1920 \u00d7 1200, das Login-/Sperr-Panel und das Profilbild als PNG und Endlos-GIF",
+            "Artwork CC0",
+          ],
+          terminals: [
+            "Terminals + Apps",
+            "ghostty, kitty, alacritty, fish + fzf, die Begrüßung, btop, bat, micro, ranger, LazyVim, Qt, Zen, Dux und Hermes",
+            "MIT",
+          ],
+          bootLock: [
+            "Boot + Sperre",
+            "Plymouth-Splash und LUKS-Abfrage, Limine-Farben, Login- und Sperr-Layout; install.sh und apply.py mit --undo",
+            "MIT \u00b7 Artwork CC0",
+          ],
+        },
+      },
       install: {
-        index: "07 / INSTALLATION",
+        index: "08 / INSTALLATION",
         title: "Nimm's mit nach Hause.",
         lead: [
           "Jedes Ziel hat einen eigenen Ordner mit der Datei zum Kopieren oder einem Skript zum Ausführen. Geänderte Configs werden mit der Endung",

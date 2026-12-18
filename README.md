@@ -245,6 +245,8 @@ Copy the two folders inside `skills/` into your agent's active skills directory,
 
 ## Sources, licensing and scope
 
+The code is [MIT](LICENSE). Everything below keeps its own terms.
+
 The real [PDF v1.4](design-assets/Styleguide.pdf), exact hashes, source and licence context, physical-versus-printed page references and the runtime mapping are documented in [design-assets/README.md](design-assets/README.md). The repo tracks **all 177 archive SVGs**: 100 finished assets and banner variants, plus the 77 Citizen Creator parts that the `Citizen` component and the generator compose. Both JPG references are tracked; `inventory.json` lists 182 upstream files. The PDF, palettes and print references are never shipped to browsers.
 
 Official design assets are provided in the guide's CC0 context. Fonts are **not CC0**: keep the included [Hack](skills/40c3-design/assets/fonts/Hack-License.txt) and [Jersey 10](skills/40c3-design/assets/fonts/jersey-10_License.txt) terms. The 35 offline Lucide/Iconify glyphs carry separate [ISC and Feather MIT notices](licenses/lucide.txt); [glyph provenance](licenses/README.md) keeps them apart from the official Icons_Deco. The generator's GIF encoder is [gifenc](https://github.com/mattdesl/gifenc) (MIT, site only — not part of the package). Don't imply CCC endorsement, and don't relabel third-party fonts or profile content as CC0.

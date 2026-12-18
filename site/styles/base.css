@@ -14,6 +14,16 @@
   --gutter-start: max(var(--gutter), env(safe-area-inset-left, 0px));
   --gutter-end: max(var(--gutter), env(safe-area-inset-right, 0px));
   --page-max: 100rem;
+  /* full-bleed bars (header, footer, crowd) run edge to edge; their content lines
+     up with the centred page container. % resolves against the bar's own width. */
+  --bleed-start: max(
+    var(--gutter-start),
+    calc((100% - var(--page-max)) / 2 + var(--gutter))
+  );
+  --bleed-end: max(
+    var(--gutter-end),
+    calc((100% - var(--page-max)) / 2 + var(--gutter))
+  );
   /* type: 12px is the floor for labels, 14px for body copy */
   --step-label: 0.75rem;
   --step-body: clamp(0.8125rem, 0.79rem + 0.12vw, 0.875rem);

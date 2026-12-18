@@ -84,6 +84,12 @@ export type CitizenSpec = {
    * around 500,845; `sparkles` around the canvas centre.
    */
   transforms?: Partial<Record<CitizenLayer, LayerTransform>>;
+  /**
+   * Per-decoration placement, keyed by part name: applied around that item's
+   * own (auto-laid-out) centre, inside the shared `decoHead`/`decoBody` slot
+   * transform. Entries for parts that are not picked are ignored.
+   */
+  decoTransforms?: Partial<Record<CitizenPartName, LayerTransform>>;
   /** Transforms the whole citizen (all but background and pattern) around 500,500. */
   frame?: LayerTransform;
   /**
@@ -264,6 +270,176 @@ const PLACE: Record<string, Place> = {
   DecoBody_Telephone: { x: 790, y: 810, h: 320 },
 };
 
+/**
+ * Decoration auto layout, so several decorations never pile up on one spot.
+ *
+ * Body decorations are either worn or held:
+ * - Worn (`wornBodyDecos`: collar, bell, keyboard) keep their fixed spot.
+ * - Held (everything else, including parts added later) fill hand slots in pick
+ *   order, counting held items only: slot 0 is the right hand (the part's own
+ *   placement, so a lone held item renders exactly as before), slot 1 the left
+ *   hand (mirrored around x = 500 and flipped). Further items alternate right
+ *   and left (mirrored) up an arc around the citizen (centre 500,560, radius
+ *   360): row 1 at 10° above horizontal (shoulder height, clear of tall
+ *   items in the hands), row 2 at 42°, row 3+ another 32° up each (at most
+ *   85°). Each row is a bit
+ *   smaller and tilted further outwards. Those boxes are kept on the canvas and
+ *   pulled inwards until they fit the avatar circle (radius 500), so the
+ *   round crop never cuts them off.
+ *
+ * Head decorations sit in spots (face: glasses/eyepatch; top: horn/lemon/
+ * catears; ears: earrings/headset; chin: beards/mask/meow/blush). Pieces that
+ * are drawn to combine (moustache over beard, mask over beard, blush under
+ * whiskers) stay layered. Pairs that would cover each other get a fixed nudge
+ * (`HEAD_NUDGES`): the glasses go up on the forehead under an eyepatch, the
+ * lemon tilts off the horn tip or the cat ear, the second pair of earrings
+ * hangs lower. A decoration picked alone, or without its partner, keeps its
+ * default placement.
+ *
+ * `spec.decoTransforms[name]` then moves one item around its laid-out centre,
+ * and `spec.transforms.decoHead/decoBody` moves every item of the slot.
+ */
+export const wornBodyDecos: readonly CitizenPartName[] = [
+  "Deco_Body/DecoBody_Bell",
+  "Deco_Body/DecoBody_Collar",
+  "Deco_Body/DecoBody_Keyboard",
+];
+/** Row ≥ 1 of the held-item arc: angle (degrees below horizontal), size, tilt. */
+const heldSlot = (row: number) => ({
+  angle: Math.max(-85, -10 - 32 * (row - 1)),
+  k: Math.max(0.5, 0.82 - 0.1 * row),
+  r: Math.min(40, 6 + 10 * row),
+});
+const ARC = { x: 500, y: 560, radius: 360 };
+type Nudge = {
+  when: readonly string[];
+  dx: number;
+  dy: number;
+  k?: number;
+  r?: number;
+};
+const HEAD_NUDGES: Record<string, Nudge> = {
+  DecoHead_Glasses: { when: ["DecoHead_Eyepatch"], dx: 0, dy: -140, k: 0.85 },
+  DecoHead_Lemon: {
+    when: ["DecoHead_Catears"],
+    dx: -10,
+    dy: 70,
+    k: 0.85,
+    r: -15,
+  },
+  DecoHead_Earrings1: { when: ["DecoHead_Earrings0"], dx: 0, dy: -50, k: 0.85 },
+};
+
+const placeOf = (name: string): Place => {
+  const [folder = "", file = ""] = name.split("/");
+  return PLACE[file] ?? SLOT_PLACE[folder] ?? { x: 500, y: 500, s: 0.5 };
+};
+const viewBoxSize = (svg: string) => {
+  const [, , vw = 100, vh = 100] = (
+    /viewBox=["']([^"']+)["']/.exec(svg)?.[1] ?? "0 0 100 100"
+  )
+    .split(/[\s,]+/)
+    .map(Number);
+  return { vw, vh };
+};
+/**
+ * `p` moved to x/y and resized by `k`, its box kept on the 1000 canvas and, with
+ * `round`, pulled towards the centre until its corners fit the avatar circle.
+ */
+function moved(
+  p: Place,
+  x: number,
+  y: number,
+  k: number,
+  svg = "",
+  round = false,
+): Place {
+  const out: Place = { ...p };
+  if (p.w) out.w = p.w * k;
+  if (p.h) out.h = p.h * k;
+  if (p.s) out.s = p.s * k;
+  const { vw, vh } = viewBoxSize(svg);
+  const s = out.s ?? (out.w ? out.w / vw : out.h ? out.h / vh : 1);
+  const w = vw * s;
+  const h = vh * s;
+  if (round)
+    // pull the farthest corner inside the avatar circle (radius 500)
+    for (let i = 0; i < 4; i++) {
+      const d = Math.hypot(x - 500, y - 500);
+      const over =
+        Math.hypot(Math.abs(x - 500) + w / 2, Math.abs(y - 500) + h / 2) - 500;
+      if (over <= 0 || d === 0) break;
+      const t = Math.max(0, d - over) / d;
+      x = 500 + (x - 500) * t;
+      y = 500 + (y - 500) * t;
+    }
+  const fit = (c: number, size: number) =>
+    size >= 1000 ? 500 : Math.min(1000 - size / 2, Math.max(size / 2, c));
+  out.x = Math.round(fit(x, w));
+  out.y = Math.round(fit(y, h));
+  return out;
+}
+type Laid = { place: Place; rotate: number; flip: boolean };
+/** Where each picked decoration goes; parts missing from the map keep their default. */
+function decoLayout(
+  spec: CitizenSpec,
+  sources: Readonly<Record<string, string>>,
+): Map<string, Laid> {
+  const out = new Map<string, Laid>();
+  let held = 0;
+  for (const name of spec.decoBody ?? []) {
+    if (wornBodyDecos.includes(name)) continue;
+    const i = held++;
+    if (i === 0) continue;
+    const left = i % 2 === 1;
+    const row = Math.floor(i / 2);
+    const base = placeOf(name);
+    if (row === 0) {
+      out.set(name, {
+        place: { ...base, x: 1000 - base.x },
+        rotate: 0,
+        flip: true,
+      });
+      continue;
+    }
+    const slot = heldSlot(row);
+    const a = (slot.angle * Math.PI) / 180;
+    const x = ARC.x + ARC.radius * Math.cos(a);
+    out.set(name, {
+      place: moved(
+        base,
+        left ? 1000 - x : x,
+        ARC.y + ARC.radius * Math.sin(a),
+        slot.k,
+        sources[name],
+        true,
+      ),
+      rotate: left ? -slot.r : slot.r,
+      flip: left,
+    });
+  }
+  const files = new Set(
+    (spec.decoHead ?? []).map((n) => n.split("/")[1] ?? ""),
+  );
+  for (const name of spec.decoHead ?? []) {
+    const nudge = HEAD_NUDGES[name.split("/")[1] ?? ""];
+    if (!nudge?.when.some((w) => files.has(w))) continue;
+    const base = placeOf(name);
+    out.set(name, {
+      place: moved(
+        base,
+        base.x + nudge.dx,
+        base.y + nudge.dy,
+        nudge.k ?? 1,
+        sources[name],
+      ),
+      rotate: nudge.r ?? 0,
+      flip: false,
+    });
+  }
+  return out;
+}
+
 type Sticker = {
   asset: AssetName;
   x: number;
@@ -404,6 +580,7 @@ export function composeCitizen(
   };
   const tints = spec.tint ?? {};
   const tf = spec.transforms ?? {};
+  const layout = decoLayout(spec, sources);
   const colorsFor = (layer: CitizenLayer) =>
     tints[layer] ? { ...colors, "#75b54b": safe(tints[layer]) } : colors;
   let uid = 0;
@@ -415,13 +592,17 @@ export function composeCitizen(
     if (!name) return "";
     const svg = sources[name];
     if (!svg) throw new Error(`Missing source for ${name}`);
-    const [folder = "", file = ""] = name.split("/");
-    const place = PLACE[file] ??
-      SLOT_PLACE[folder] ?? { x: 500, y: 500, s: 0.5 };
-    return wrapIn(
-      transformAt(tf[layer], place.x, place.y),
-      wrap(nest(svg, `c${uid++}`, place, colorsFor(layer))),
-    );
+    const deco = layer === "decoHead" || layer === "decoBody";
+    const laid = deco ? layout.get(name) : undefined;
+    const place = laid?.place ?? placeOf(name);
+    let inner = wrap(nest(svg, `c${uid++}`, place, colorsFor(layer)));
+    if (deco) {
+      const at = (t: LayerTransform | undefined) =>
+        transformAt(t, place.x, place.y);
+      inner = wrapIn(at(laid), inner);
+      inner = wrapIn(at(spec.decoTransforms?.[name as CitizenPartName]), inner);
+    }
+    return wrapIn(transformAt(tf[layer], place.x, place.y), inner);
   };
   const isBack = (name: string) => PLACE[name.split("/")[1] ?? ""]?.back;
   const decoHead = spec.decoHead ?? [];

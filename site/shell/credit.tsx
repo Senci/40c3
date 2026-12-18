@@ -37,3 +37,10 @@ export function SourceLink() {
 
 /** Shell command to get the desktop theme files. */
 export const cloneCommand = `git clone ${repo} && cd 40c3/themes`;
+
+/** Ready-made desktop theme archive from the newest GitHub release (desktop-theme-v1 …). */
+export const releaseAsset = (file: string) =>
+  `${repo}/releases/latest/download/${encodeURIComponent(file)}`;
+
+/** The newest release page (notes, every asset, checksums). */
+export const releasePage = `${repo}/releases/latest`;

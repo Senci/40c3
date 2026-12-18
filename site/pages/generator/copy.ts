@@ -133,6 +133,12 @@ export const copy = {
     rotate: "Rotate",
     mirror: "Mirror",
     resetPlacement: "Reset placement",
+    decoItems: (label: string) => `${label} to place`,
+    decoAll: "All",
+    decoAllNote:
+      "All moves every item together. Pick one to place it on its own; the drag on the picture follows.",
+    decoAuto:
+      "Held things go into both hands first, then fan out around the shoulders and head, inside the round crop. Worn ones (collar, bell, keyboard) stay put.",
     fit: "Fit to frame",
     absent: (label: string) =>
       `${label} is empty right now. Placement waits for when you pick something.`,
@@ -352,6 +358,12 @@ export const copyDe: GeneratorCopy = {
     rotate: "Drehung",
     mirror: "Spiegeln",
     resetPlacement: "Platzierung zurücksetzen",
+    decoItems: (label: string) => `${label} platzieren`,
+    decoAll: "Alle",
+    decoAllNote:
+      "Alle verschiebt alles gemeinsam. Wähl ein Teil, um es einzeln zu platzieren; das Ziehen im Bild folgt.",
+    decoAuto:
+      "Gehaltenes kommt zuerst in beide Hände, dann fächert es sich um Schultern und Kopf auf, innerhalb des runden Zuschnitts. Getragenes (Halsband, Glocke, Tastatur) bleibt, wo es ist.",
     fit: "In den Rahmen einpassen",
     absent: (label: string) =>
       `${label} ist gerade leer. Die Platzierung wartet, bis du etwas auswählst.`,

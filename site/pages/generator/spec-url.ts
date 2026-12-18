@@ -108,6 +108,18 @@ export function sanitizeSpec(raw: Record<string, unknown>): CitizenSpec {
       }),
     );
   }
+  if ("decoTransforms" in s) {
+    const all = isObject(s.decoTransforms) ? s.decoTransforms : {};
+    s.decoTransforms = Object.fromEntries(
+      Object.entries(all).flatMap(([name, t]) => {
+        const clean = cleanTransform(t);
+        return (inFolder(name, "Deco_Head") || inFolder(name, "Deco_Body")) &&
+          clean
+          ? [[name, clean]]
+          : [];
+      }),
+    );
+  }
   if ("frame" in s) {
     const frame = cleanTransform(s.frame);
     if (frame) s.frame = frame;

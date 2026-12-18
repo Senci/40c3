@@ -20,6 +20,7 @@ type Spec = Record<string, unknown> & {
   decoHead?: string[];
   decoBody?: string[];
   transforms?: Record<string, Record<string, unknown>>;
+  decoTransforms?: Record<string, Record<string, unknown>>;
   tint?: Record<string, string>;
   frame?: Record<string, unknown>;
 };
@@ -47,6 +48,8 @@ const test = base.extend<{ problems: string[] }>({
 });
 // The generator speaks the site language: pin English so the names below hold.
 test.use({ locale: "en-US" });
+// long walks through many states, each waiting for a stable stage
+test.describe.configure({ timeout: process.env.CI ? 240_000 : 120_000 });
 
 test.skip(
   ({ isMobile }) => isMobile,
@@ -171,7 +174,11 @@ async function flip(page: Page, name: string, on: boolean) {
 }
 
 type State = { spec: Spec; src: string };
+/** The link and the stage, once the stage is stable (see `rolled`). */
 async function state(page: Page): Promise<State> {
+  return rolled(page);
+}
+async function rawState(page: Page): Promise<State> {
   return {
     spec: specIn(page.url()),
     src: (await stage(page).getAttribute("src")) ?? "",
@@ -185,7 +192,7 @@ async function state(page: Page): Promise<State> {
 async function settle(
   page: Page,
   check: (s: Spec) => boolean,
-  img: { prev?: string; src?: string; part?: string } = {},
+  img: { prev?: string; src?: string; parts?: string[] } = {},
 ): Promise<State> {
   await expect
     .poll(() => check(specIn(page.url())), { timeout: WAIT })
@@ -201,8 +208,9 @@ async function settle(
         const src = (await el.getAttribute("src")) ?? "";
         if (img.src !== undefined) return src === img.src;
         if (img.prev !== undefined && src === img.prev) return false;
-        return (
-          !img.part || decodeURIComponent(src).includes(`viewBox="${img.part}"`)
+        const text = decodeURIComponent(src);
+        return (img.parts ?? []).every((vb) =>
+          text.includes(`viewBox="${vb}"`),
         );
       },
       { timeout: WAIT },
@@ -357,8 +365,10 @@ function placed(r: Report, slot: string, name: string) {
   const cx = a.x + a.w / 2;
   const cy = a.y + a.h / 2;
   const reg = REGION[slot]!;
-  expect(cx, `${name}: centre x`).toBeGreaterThanOrEqual(reg.x[0]);
-  expect(cx, `${name}: centre x`).toBeLessThanOrEqual(reg.x[1]);
+  // a second held body decoration goes into the left hand (mirrored)
+  const mirrored = slot === "decoBody" && cx < 500 ? 1000 - cx : cx;
+  expect(mirrored, `${name}: centre x`).toBeGreaterThanOrEqual(reg.x[0]);
+  expect(mirrored, `${name}: centre x`).toBeLessThanOrEqual(reg.x[1]);
   expect(cy, `${name}: centre y`).toBeGreaterThanOrEqual(reg.y[0]);
   expect(cy, `${name}: centre y`).toBeLessThanOrEqual(reg.y[1]);
   expect(a.onCanvas, `${name}: mostly on the canvas`).toBeGreaterThan(0.6);
@@ -430,7 +440,7 @@ test.describe("every part option", { tag: "@slow" }, () => {
             slot.kind === "multi"
               ? same(s[slot.id], [name])
               : s[slot.id] === name,
-          { prev: start.src, part: viewBoxOf(name) },
+          { prev: start.src, parts: [viewBoxOf(name)] },
         );
         const r = await inspect(page, on.src, start.src);
         healthy(r, name);
@@ -469,6 +479,7 @@ test.describe("every part option", { tag: "@slow" }, () => {
               .check();
           const both = await settle(page, (s) => same(s[slot.id], pair), {
             prev: start.src,
+            parts: pair.map(viewBoxOf),
           });
           const r = await inspect(page, both.src, start.src);
           healthy(r, pair.join("+"));
@@ -501,6 +512,46 @@ const PALETTE: [string, string][] = [
 ];
 const swatch = (scope: Locator, [name, hex]: [string, string]) =>
   scope.getByRole("radio", { name: `${name} (${hex})`, exact: true });
+
+/**
+ * The stage after a roll: wait until it is not busy, its image matches the link
+ * (all parts present) and two reads in a row agree. Under CPU load the status
+ * line can update before the last parts have loaded.
+ */
+async function rolled(page: Page): Promise<State> {
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const el = stage(page);
+        if ((await el.getAttribute("aria-busy")) === "true") return false;
+        const src = (await el.getAttribute("src")) ?? "";
+        const text = decodeURIComponent(src);
+        const spec = specIn(page.url());
+        const parts = [
+          spec.body,
+          spec.head,
+          spec.eyes,
+          spec.nose,
+          spec.mouth,
+          spec.hair,
+          spec.hat,
+          ...(spec.decoHead ?? []),
+          ...(spec.decoBody ?? []),
+        ].filter(
+          (n): n is string => typeof n === "string" && partNames.includes(n),
+        );
+        const ok =
+          parts.every((n) => text.includes(`viewBox="${viewBoxOf(n)}"`)) &&
+          src === last;
+        last = src;
+        return ok;
+      },
+      { timeout: WAIT, intervals: [250] },
+    )
+    .toBe(true);
+  return rawState(page);
+}
 
 /** Undo returns to `before`, redo to `after`, both on the link and the stage. */
 async function undoRedo(page: Page, before: State, after: State) {
@@ -1043,6 +1094,7 @@ test.describe("locks and randomness", { tag: "@slow" }, () => {
       const next = await settle(page, (s) => !same(s, prev.spec), {
         prev: prev.src,
       });
+      Object.assign(next, await rolled(page));
       expect(held(next.spec), "dice keep the locks").toBe(true);
       healthy(await inspect(page, next.src, prev.src), "dice");
       prev = next;
@@ -1051,6 +1103,7 @@ test.describe("locks and randomness", { tag: "@slow" }, () => {
     for (let i = 0; i < 4; i++) {
       await page.getByRole("button", { name: "Mutate" }).click();
       const next = await settle(page, (s) => !same(s, prev.spec));
+      Object.assign(next, await rolled(page));
       expect(held(next.spec), "Mutate keeps the locks").toBe(true);
       await expect(status(page)).toContainText("Mutated:");
       healthy(await inspect(page, next.src, prev.src), "mutate");
@@ -1064,7 +1117,7 @@ test.describe("locks and randomness", { tag: "@slow" }, () => {
       await expect(roll).toBeEnabled();
       await roll.click();
       await expect(status(page)).toHaveText(`New ${row}.`);
-      const after = await state(page);
+      const after = await rolled(page);
       expect(held(after.spec), `Roll ${row} keeps the locks`).toBe(true);
       // per-row dice never touch placement, the scene's frame included
       expect(after.spec.frame, `Roll ${row} keeps the frame`).toEqual(
@@ -1123,6 +1176,113 @@ test.describe("locks and randomness", { tag: "@slow" }, () => {
     await drag(30, 30);
     await page.waitForTimeout(200);
     expect(page.url()).toBe(frozen);
+  });
+});
+
+/* ------------------------------------------------- decoration layout */
+
+test.describe("decoration layout", { tag: "@slow" }, () => {
+  const held = ["MagicWand", "Mate", "Music", "Paw"].map(
+    (n) => `Deco_Body/DecoBody_${n}`,
+  );
+  const [wand, mate] = held as [string, string];
+  /** Centre (canvas units) of each part's nested <svg> on the stage. */
+  const centres = (page: Page, src: string, names: string[]) =>
+    page.evaluate(
+      ({ src, vbs }) => {
+        const svg = decodeURIComponent(src.slice(src.indexOf(",") + 1));
+        const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+        return vbs.map((vb) => {
+          const e = [...doc.documentElement.querySelectorAll("svg")].find(
+            (n) => n.getAttribute("viewBox") === vb,
+          );
+          const n = (a: string) => Number(e?.getAttribute(a));
+          return { x: n("x") + n("width") / 2, y: n("y") + n("height") / 2 };
+        });
+      },
+      { src, vbs: names.map(viewBoxOf) },
+    );
+
+  test("held body decos spread over the hands; Place and Move edit one item", async ({
+    page,
+  }) => {
+    const start = await open(page, { ...full, decoBody: held });
+    const c = await centres(page, start.src, held);
+    for (let i = 0; i < c.length; i++)
+      for (let j = i + 1; j < c.length; j++)
+        expect(
+          Math.hypot(c[i]!.x - c[j]!.x, c[i]!.y - c[j]!.y),
+          `${held[i]} vs ${held[j]}`,
+        ).toBeGreaterThan(80);
+    expect(c[0]!.x).toBeGreaterThan(500); // right hand
+    expect(c[1]!.x).toBeLessThan(500); // left hand
+
+    await select(page, "Body deco", "Place");
+    const chooser = page.getByRole("group", { name: "Body deco to place" });
+    await expect(chooser.getByRole("radio", { name: "All" })).toBeChecked();
+    await chooser.getByRole("radio", { name: "Mate", exact: true }).check();
+    const pad = page.getByRole("group", { name: "Mate position" });
+    await pad.getByRole("slider", { name: "X" }).focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+    const moved = await settle(
+      page,
+      (s) => same(s.decoTransforms, { [mate]: { x: 3 } }) && !s.transforms,
+      { prev: start.src },
+    );
+    // only the mate moved: around its own left-hand centre
+    const svg = decodeURIComponent(moved.src);
+    expect(svg).toContain("translate(223 810) translate(-220 -810)");
+    expect(await centres(page, moved.src, held)).toEqual(c);
+    healthy(await inspect(page, moved.src, start.src), "deco item move");
+
+    // the link round-trips the per-item placement
+    await page.reload();
+    await expect(stage(page)).toHaveAttribute("src", moved.src);
+    expect(specIn(page.url()).decoTransforms).toEqual({ [mate]: { x: 3 } });
+
+    // Move drag follows the chosen item
+    await select(page, "Body deco", "Place");
+    await page
+      .getByRole("group", { name: "Body deco to place" })
+      .getByRole("radio", { name: "MagicWand", exact: true })
+      .check();
+    const box = (await stage(page).boundingBox())!;
+    const k = 1000 / box.width;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 5; i++)
+      await page.mouse.move(
+        box.x + box.width / 2 + 8 * i,
+        box.y + box.height / 2 - 4 * i,
+      );
+    await page.mouse.up();
+    const dragged = await settle(page, (s) => !!s.decoTransforms?.[wand], {
+      prev: moved.src,
+    });
+    const t = dragged.spec.decoTransforms![wand]!;
+    expect(Math.abs(Number(t.x) - 40 * k)).toBeLessThanOrEqual(2);
+    expect(Math.abs(Number(t.y) + 20 * k)).toBeLessThanOrEqual(2);
+    expect(dragged.spec.decoTransforms![mate]).toEqual({ x: 3 });
+    expect(dragged.spec.transforms).toBeUndefined();
+
+    // Reset placement resets the chosen item only; "All" edits the slot
+    await page.getByRole("button", { name: "Reset placement" }).click();
+    await settle(page, (s) => same(s.decoTransforms, { [mate]: { x: 3 } }));
+    await page
+      .getByRole("group", { name: "Body deco to place" })
+      .getByRole("radio", { name: "All" })
+      .check();
+    await page
+      .getByRole("group", { name: "Body deco position" })
+      .getByRole("slider", { name: "Y" })
+      .focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(
+      page,
+      (s) =>
+        same(s.transforms?.decoBody, { y: 1 }) &&
+        same(s.decoTransforms, { [mate]: { x: 3 } }),
+    );
   });
 });
 

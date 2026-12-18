@@ -14,12 +14,12 @@ import {
   Panel,
   type LightboxItem,
 } from "../../../src";
-import { cloneCommand } from "../../shell/credit";
+import { cloneCommand, releaseAsset, releasePage } from "../../shell/credit";
 import { MotionSlot } from "../../shell/motion-slot";
 import { HeroCitizen } from "../../shell/hero-citizen";
 import { PageTitle } from "../../shell/page-title";
 import { CopyUsage } from "../../shared/copy-usage";
-import { useSiteCopy, type SiteMessages } from "../../i18n";
+import { useLang, useSiteCopy, type SiteMessages } from "../../i18n";
 import "./desktop.css";
 
 // Only these images are bundled (avatar/options/anon-* sources stay out of the site).
@@ -272,6 +272,79 @@ function useLightboxItems(): LightboxItem[] {
 }
 const avatarName = (name: string) => name.slice(3).replaceAll("-", " ");
 
+type AssetKey =
+  keyof SiteMessages["desktop"]["sections"]["downloads"]["assets"];
+// Release assets built by scripts/release-themes.sh (sizes of desktop-theme-v1, in bytes).
+const downloads: { key: AssetKey; file: string; bytes: number }[] = [
+  { key: "cursor", file: "40C3-Cursor.tar.gz", bytes: 10_440_413 },
+  { key: "wallpapers", file: "40C3-wallpapers.zip", bytes: 1_313_677 },
+  { key: "terminals", file: "40C3-terminals.zip", bytes: 16_041 },
+  { key: "bootLock", file: "40C3-boot-lock.zip", bytes: 268_307 },
+];
+const cursorInstall = `tar -xzf 40C3-Cursor.tar.gz -C ~/.local/share/icons
+hyprctl setcursor 40C3-Cursor 24`;
+
+/** 10440419 → "10.4 MB" / "10,4 MB" (decimal units, like GitHub shows them). */
+function useFileSize() {
+  const lang = useLang();
+  return (bytes: number) => {
+    const [value, unit] =
+      bytes >= 1e6 ? [bytes / 1e6, "MB"] : [bytes / 1e3, "KB"];
+    const digits = value < 100 ? 1 : 0;
+    return `${value.toLocaleString(lang, { maximumFractionDigits: digits })} ${unit}`;
+  };
+}
+
+function Downloads() {
+  const t = useSiteCopy().desktop.sections.downloads;
+  const size = useFileSize();
+  return (
+    <>
+      <ul className="download-list">
+        {downloads.map(({ key, file, bytes }) => {
+          const [title = "", inside = "", license = ""] = t.assets[key];
+          return (
+            <li key={key} className="download">
+              <h3>{title}</h3>
+              <p>{inside}</p>
+              <dl>
+                <div>
+                  <dt>{t.size}</dt>
+                  <dd>{size(bytes)}</dd>
+                </div>
+                <div>
+                  <dt>{t.license}</dt>
+                  <dd>{license}</dd>
+                </div>
+              </dl>
+              <a
+                className="c40-button c40-button--outline download-link"
+                href={releaseAsset(file)}
+                aria-label={t.download(file)}
+                download
+              >
+                <Icon name="download" />
+                <code>{file}</code>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="download-meta">
+        <a href={releaseAsset("SHA256SUMS")} download>
+          {t.checksums}
+        </a>
+        <a href={releasePage}>
+          {t.release}
+          <Icon name="arrow-up-right" />
+        </a>
+      </p>
+      <CopyUsage label={t.usage} code={cursorInstall} />
+      <p className="lead download-note">{t.icons}</p>
+    </>
+  );
+}
+
 type JumpId = keyof SiteMessages["desktop"]["jumps"];
 // The jump list: every section with its number of pictures.
 const jumps: { id: JumpId; count?: number }[] = [
@@ -281,6 +354,7 @@ const jumps: { id: JumpId; count?: number }[] = [
   { id: "tools", count: tools.length },
   { id: "face", count: avatars.length + 1 },
   { id: "walls", count: wallpapers.length },
+  { id: "downloads" },
   { id: "install" },
 ];
 
@@ -482,6 +556,16 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
             badge="1920 × 1200"
           >
             <Figures shots={wallpapers} />
+          </Section>
+
+          <Section
+            id="downloads"
+            index={copy.sections.downloads.index}
+            title={copy.sections.downloads.title}
+            badge={copy.sections.downloads.badge}
+          >
+            <p className="lead">{copy.sections.downloads.lead}</p>
+            <Downloads />
           </Section>
 
           <MotionSlot name="chaospost">

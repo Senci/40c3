@@ -31,6 +31,7 @@ import {
   OFFICIAL,
   backgroundMode,
   changed,
+  decoTarget,
   itemLabel,
   layerInfo,
   lockName,
@@ -39,6 +40,8 @@ import {
   summary,
   withFrame,
   withTint,
+  pruneDecoTransforms,
+  withDecoTransform,
   withTransform,
   type BackgroundMode,
   type ItemId,
@@ -177,7 +180,9 @@ function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
           options={options}
           value={value}
           onChange={(v) =>
-            push((s) => ({ ...s, [key]: v as CitizenPartName[] }))
+            push((s) =>
+              pruneDecoTransforms({ ...s, [key]: v as CitizenPartName[] }),
+            )
           }
         />
         <Note>
@@ -265,6 +270,7 @@ function Placement({
   apply,
   resetLabel,
   lockKey,
+  chooser,
 }: {
   name: string;
   value: LayerTransform | undefined;
@@ -272,6 +278,8 @@ function Placement({
   apply: (s: CitizenSpec, patch: LayerTransform | null) => CitizenSpec;
   resetLabel: string;
   lockKey: LockKey;
+  /** Shown under the lock: picks what the controls below edit. */
+  chooser?: ReactNode;
 }) {
   const t = useT();
   const { live, end, push } = edit;
@@ -279,6 +287,7 @@ function Placement({
   return (
     <div className="gen-stack gen-place">
       <LockLine edit={edit} k={lockKey} />
+      {chooser}
       <XYPad
         label={t.position(name)}
         value={{ x: v.x ?? 0, y: v.y ?? 0 }}
@@ -332,6 +341,60 @@ function Placement({
         </Button>
       </div>
     </div>
+  );
+}
+
+const ALL = "all";
+/** Which decoration the Place tab edits: "All" (the slot transform) or one item. */
+function DecoChooser({
+  edit,
+  layer,
+  value,
+  onChange,
+}: {
+  edit: Edit;
+  layer: "decoHead" | "decoBody";
+  value: CitizenPartName | null;
+  onChange: (name: CitizenPartName | null) => void;
+}) {
+  const t = useT();
+  const { spec } = edit;
+  const list = spec[layer] ?? [];
+  const thumbs = useThumbs(list, {
+    "#75b54b": spec.tint?.[layer] ?? spec.main ?? OFFICIAL.main,
+    "#dfeed5": spec.accent ?? OFFICIAL.accent,
+    "#031202": spec.outline ?? OFFICIAL.outline,
+  });
+  const bg = backdrop(spec);
+  return (
+    <OptionGrid
+      label={t.decoItems(itemLabel(layer))}
+      layout="row"
+      tile={56}
+      className="gen-deco-items"
+      value={value ?? ALL}
+      options={[
+        {
+          value: ALL,
+          label: t.decoAll,
+          thumb: (
+            <span className="gen-thumb gen-thumb--all" style={bg}>
+              {list
+                .slice(0, 4)
+                .map(
+                  (n) => thumbs[n] && <img key={n} src={thumbs[n]} alt="" />,
+                )}
+            </span>
+          ),
+        },
+        ...list.map((n) => ({
+          value: n,
+          label: partLabel(n),
+          thumb: <Thumb src={thumbs[n]} style={bg} />,
+        })),
+      ]}
+      onChange={(v) => onChange(v === ALL ? null : (v as CitizenPartName))}
+    />
   );
 }
 
@@ -554,6 +617,9 @@ function Pattern({ edit }: { edit: Edit }) {
 export type InspectorProps = {
   item: ItemId;
   edit: Edit;
+  /** The decoration chosen in the Place tab (`null` = all of the slot). */
+  decoItem?: CitizenPartName | null;
+  onDecoItem?: (name: CitizenPartName | null) => void;
   onRoll: () => void;
   onPreset: () => void;
   headingId: string;
@@ -562,6 +628,8 @@ export type InspectorProps = {
 export function Inspector({
   item,
   edit,
+  decoItem,
+  onDecoItem,
   onRoll,
   onPreset,
   headingId,
@@ -608,6 +676,8 @@ export function Inspector({
     );
   else if (info) {
     const layer = info.id;
+    const deco = layer === "decoHead" || layer === "decoBody" ? layer : null;
+    const one = decoTarget(spec, layer, decoItem);
     const absent =
       (layer === "laptop" && !spec.laptop) ||
       (layer === "sparkles" && !spec.sparkles) ||
@@ -633,13 +703,34 @@ export function Inspector({
               <div className="gen-stack">
                 {absent && <Note>{t.absent(label)}</Note>}
                 <Placement
-                  name={label}
-                  value={spec.transforms?.[layer]}
+                  name={one ? partLabel(one) : label}
+                  value={
+                    one ? spec.decoTransforms?.[one] : spec.transforms?.[layer]
+                  }
                   edit={edit}
-                  apply={(s, patch) => withTransform(s, layer, patch)}
+                  apply={(s, patch) =>
+                    one
+                      ? withDecoTransform(s, one, patch)
+                      : withTransform(s, layer, patch)
+                  }
                   resetLabel={t.resetPlacement}
                   lockKey={`place.${layer}`}
+                  chooser={
+                    deco &&
+                    (spec[deco] ?? []).length > 1 && (
+                      <>
+                        <DecoChooser
+                          edit={edit}
+                          layer={deco}
+                          value={one}
+                          onChange={(n) => onDecoItem?.(n)}
+                        />
+                        <Note>{t.decoAllNote}</Note>
+                      </>
+                    )
+                  }
                 />
+                {deco === "decoBody" && !absent && <Note>{t.decoAuto}</Note>}
               </div>
             ),
           },

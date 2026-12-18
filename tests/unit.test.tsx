@@ -1,6 +1,6 @@
 import { Window } from "happy-dom";
 import { beforeEach, expect, test } from "bun:test";
-import type { CitizenSpec, UseShuffle } from "../src/index";
+import type { CitizenPartName, CitizenSpec, UseShuffle } from "../src/index";
 const window = new Window();
 Object.assign(globalThis, {
   window,
@@ -258,6 +258,212 @@ test("citizen layer transforms, frame, tint, gradient and pattern options", asyn
   const pat = composeCitizen(tiled, sourcesFor(tiled));
   expect(pat).toContain('width="250"');
   expect(pat).toContain('patternTransform="rotate(45 500 500)"');
+});
+test("decorations: held items fill hand slots, worn keep spots, head pairs de-overlap", () => {
+  const B = (n: string) => `Deco_Body/DecoBody_${n}` as CitizenPartName;
+  const H = (n: string) => `Deco_Head/DecoHead_${n}` as CitizenPartName;
+  const vb = (name: string) =>
+    /viewBox="([^"]+)"/.exec(
+      sourcesFor({
+        ...defaultCitizen,
+        decoHead: [],
+        decoBody: [name as never],
+      })[name] ?? "",
+    )?.[1];
+  /** Nested part box (canvas units) for a part, found by its own viewBox. */
+  const box = (svg: string, name: string) => {
+    const m = new RegExp(
+      `<svg x="([-\\d.]+)" y="([-\\d.]+)" width="([\\d.]+)" height="([\\d.]+)" viewBox="${vb(name)}"`,
+    ).exec(svg);
+    if (!m) throw new Error(`no box for ${name}`);
+    const [x, y, w, h] = m.slice(1).map(Number) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+  };
+  const compose = (spec: Parameters<typeof composeCitizen>[0]) =>
+    composeCitizen(spec, sourcesFor(spec));
+  const held = [
+    "Agent_DECKT",
+    "MagicWand",
+    "Mate",
+    "Music",
+    "Paw",
+    "Telephone",
+  ].map(B);
+  const six = { ...defaultCitizen, decoBody: held };
+  const svg = compose(six);
+  const boxes = held.map((n) => box(svg, n));
+  for (let i = 0; i < boxes.length; i++) {
+    const a = boxes[i]!;
+    // on the canvas
+    expect(a.x).toBeGreaterThanOrEqual(0);
+    expect(a.y).toBeGreaterThanOrEqual(0);
+    expect(a.x + a.w).toBeLessThanOrEqual(1000.01);
+    expect(a.y + a.h).toBeLessThanOrEqual(1000.01);
+    for (const b of boxes.slice(i + 1))
+      expect(Math.hypot(a.cx - b.cx, a.cy - b.cy)).toBeGreaterThan(80);
+  }
+  // slot 0 = the right hand, exactly where a lone item goes; slot 1 = mirrored left hand
+  const alone = compose({ ...defaultCitizen, decoBody: [held[0]!] });
+  expect(boxes[0]).toEqual(box(alone, held[0]!));
+  expect(boxes[0]!.cx).toBeGreaterThan(500);
+  expect(boxes[1]!.cx).toBeLessThan(500);
+  // items beyond the two hands stay inside the round avatar crop
+  for (const b of boxes.slice(2))
+    expect(
+      Math.hypot(
+        Math.abs(b.cx - 500) + b.w / 2,
+        Math.abs(b.cy - 500) + b.h / 2,
+      ),
+    ).toBeLessThanOrEqual(501);
+  expect(svg).toContain(
+    `translate(${1000 - 780} 780) scale(-1 1) translate(-${1000 - 780} -780)`,
+  );
+  // worn items keep their spot among held ones and don't take a hand slot
+  const worn = ["Collar", "Bell", "Keyboard"].map(B);
+  const mixed = compose({
+    ...defaultCitizen,
+    decoBody: [worn[0]!, held[1]!, worn[1]!, held[2]!, worn[2]!],
+  });
+  for (const n of worn)
+    expect(box(mixed, n)).toEqual(
+      box(compose({ ...defaultCitizen, decoBody: [n] }), n),
+    );
+  expect(box(mixed, held[1]!)).toEqual(
+    box(compose({ ...defaultCitizen, decoBody: [held[1]!] }), held[1]!),
+  );
+  expect(box(mixed, held[2]!).cx).toBeLessThan(500);
+  // head: glasses go up on the forehead under an eyepatch; alone they stay put
+  const face = { ...defaultCitizen, decoHead: [H("Glasses"), H("Eyepatch")] };
+  const glasses = box(compose(face), H("Glasses"));
+  const glassesAlone = box(
+    compose({ ...defaultCitizen, decoHead: [H("Glasses")] }),
+    H("Glasses"),
+  );
+  expect(glassesAlone.cy).toBeCloseTo(465, 0);
+  expect(glasses.cy).toBeLessThan(glassesAlone.cy - 100);
+  expect(box(compose(face), H("Eyepatch"))).toEqual(
+    box(
+      compose({ ...defaultCitizen, decoHead: [H("Eyepatch")] }),
+      H("Eyepatch"),
+    ),
+  );
+});
+test("decoTransforms move one decoration around its own centre, clamped", () => {
+  const wand = "Deco_Body/DecoBody_MagicWand" as const;
+  const mate = "Deco_Body/DecoBody_Mate" as const;
+  const spec = { ...defaultCitizen, decoBody: [wand, mate] };
+  const src = sourcesFor(spec);
+  const plain = composeCitizen(spec, src);
+  const moved = composeCitizen(
+    { ...spec, decoTransforms: { [wand]: { x: 40, rotate: 10 } } },
+    src,
+  );
+  // the wand (right hand, 780,780) moves; the mate (left hand) is untouched
+  const wrapper =
+    '<g transform="translate(820 780) rotate(10) translate(-780 -780)">';
+  expect(moved).toContain(wrapper);
+  expect(moved.length - plain.length).toBe(`${wrapper}</g>`.length);
+  expect(moved).toContain(
+    "translate(220 810) scale(-1 1) translate(-220 -810)",
+  );
+  // values clamp like layer transforms; unpicked and identity entries do nothing
+  const wild = composeCitizen(
+    { ...spec, decoTransforms: { [mate]: { x: 9999, scale: 99 } } },
+    src,
+  );
+  expect(wild).toContain(
+    `translate(${220 + 500} 810) scale(3 3) translate(-220 -810)`,
+  );
+  expect(
+    composeCitizen(
+      {
+        ...spec,
+        decoTransforms: {
+          "Deco_Body/DecoBody_Paw": { x: 50 },
+          [wand]: { x: 0, scale: 1 },
+        },
+      },
+      src,
+    ),
+  ).toBe(plain);
+  // the slot transform still moves every item, outside the per-item one
+  const both = composeCitizen(
+    {
+      ...spec,
+      transforms: { decoBody: { y: 5 } },
+      decoTransforms: { [wand]: { x: 40 } },
+    },
+    src,
+  );
+  expect(both).toContain(
+    '<g transform="translate(780 785) translate(-780 -780)"><g transform="translate(820 780) translate(-780 -780)">',
+  );
+});
+test("generator: per-item deco placement edits, locks, prunes and survives links", async () => {
+  const { decodeSpec, encodeSpec } =
+    await import("../site/pages/generator/spec-url");
+  const {
+    applyLocks,
+    changed,
+    decoTarget,
+    pruneDecoTransforms,
+    withDecoTransform,
+  } = await import("../site/pages/generator/model");
+  const wand = "Deco_Body/DecoBody_MagicWand" as const;
+  const mate = "Deco_Body/DecoBody_Mate" as const;
+  const horn = "Deco_Head/DecoHead_Horn" as const;
+  const spec = { ...defaultCitizen, decoBody: [wand, mate] };
+  const one = withDecoTransform(spec, wand, { x: 12.4 });
+  expect(one.decoTransforms).toEqual({ [wand]: { x: 12 } });
+  expect(changed(one, "decoBody")).toBe(true);
+  expect(changed(one, "decoHead")).toBe(false);
+  expect(withDecoTransform(one, wand, null)).not.toHaveProperty(
+    "decoTransforms",
+  );
+  // the chooser falls back to "all" for a lone or unpicked item
+  expect(decoTarget(one, "decoBody", wand)).toBe(wand);
+  expect(decoTarget({ ...one, decoBody: [wand] }, "decoBody", wand)).toBeNull();
+  expect(decoTarget(one, "decoBody", horn)).toBeNull();
+  expect(decoTarget(one, "head", wand)).toBeNull();
+  // dice: an unlocked slot loses its per-item placement, a locked one keeps it
+  const both = withDecoTransform(one, horn, { y: -9 });
+  const rolled = { ...defaultCitizen, decoBody: [wand, mate] };
+  expect(applyLocks(rolled, both, new Set())).not.toHaveProperty(
+    "decoTransforms",
+  );
+  expect(
+    applyLocks(rolled, both, new Set(["place.decoBody"] as const))
+      .decoTransforms,
+  ).toEqual({ [wand]: { x: 12 } });
+  // unpicking an item drops its entry
+  expect(
+    pruneDecoTransforms({ ...both, decoBody: [mate] }).decoTransforms,
+  ).toEqual({ [horn]: { y: -9 } });
+  // links: valid entries round-trip, junk is dropped
+  expect(decodeSpec(encodeSpec(both))).toEqual(both);
+  const fixed = decodeSpec(
+    btoa(
+      JSON.stringify({
+        ...spec,
+        decoTransforms: {
+          [wand]: { x: "far", y: 4, flip: "yes" },
+          "Head/Head_Cat": { x: 1 },
+          "Deco_Body/Nope": { x: 1 },
+          [mate]: 7,
+        },
+      }),
+    ),
+  )!;
+  expect(fixed.decoTransforms).toEqual({ [wand]: { y: 4 } });
+  expect(
+    decodeSpec(btoa(JSON.stringify({ ...spec, decoTransforms: [1] })))!
+      .decoTransforms,
+  ).toEqual({});
 });
 test("Citizen renders an image only, never inline markup", () => {
   const { getByRole } = render(

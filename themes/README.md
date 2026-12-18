@@ -16,6 +16,36 @@ Ground rules for every target:
 - **Screenshots are real.** Boot and unlock come from a throwaway VM, the login screen from the real greeter, apps from real windows — nothing is mocked up.
 - **No secrets in the pictures.** btop runs without its process list; prompts and paths show the generic `citizen@kgb`.
 
+## Download
+
+No clone needed for the parts that don't need building: the [latest release](https://github.com/Senci/40c3/releases/latest) carries them ready-made, each archive with its own README, plus `SHA256SUMS`. `scripts/release-themes.sh` rebuilds them from this folder (reproducibly: fixed timestamps, sorted entries).
+
+| File                                                                                                | Size    | What's inside                                                                                                                                | License           |
+| --------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| [`40C3-Cursor.tar.gz`](https://github.com/Senci/40c3/releases/latest/download/40C3-Cursor.tar.gz)   | 10.4 MB | `cursor/build.sh` output: XCursor `cursors/` + Hyprcursor `hyprcursors/`, `index.theme`, `LICENSE`, `NOTICE`                                 | GPL-3.0 (Bibata)  |
+| [`40C3-wallpapers.zip`](https://github.com/Senci/40c3/releases/latest/download/40C3-wallpapers.zip) | 1.3 MB  | `wallpapers/*.png`, the lock panel `lock/40c3-lock-1920x1200.png`, `avatar/40c3-avatar.{png,gif}`                                            | CC0 artwork       |
+| [`40C3-terminals.zip`](https://github.com/Senci/40c3/releases/latest/download/40C3-terminals.zip)   | 16 KB   | `terminals/`, `fish/`, `fastfetch/`, `btop/`, `bat/`, `micro/`, `ranger/`, `nvim/`, `qt/`, `zen/`, `dux/`, `hermes/`                         | MIT               |
+| [`40C3-boot-lock.zip`](https://github.com/Senci/40c3/releases/latest/download/40C3-boot-lock.zip)   | 268 KB  | `boot/install.sh`, `boot/plymouth/40c3/`, `boot/limine-40c3.png`, `lock/apply.py`, `lock/layout.py`, `lock/dms-greeter-40c3`, the lock panel | MIT · CC0 artwork |
+| [`SHA256SUMS`](https://github.com/Senci/40c3/releases/latest/download/SHA256SUMS)                   | —       | `sha256sum -c SHA256SUMS --ignore-missing`                                                                                                   | —                 |
+
+```sh
+# cursor: user install (extract to /usr/share/icons with sudo so the greeter finds it too)
+tar -xzf 40C3-Cursor.tar.gz -C ~/.local/share/icons && hyprctl setcursor 40C3-Cursor 24
+
+# wallpapers
+unzip 40C3-wallpapers.zip && dms ipc call wallpaper set "$PWD/40C3-wallpapers/40c3-citizens-1920x1200.png"
+
+# terminals and apps: same files and steps as the install reference below, e.g. ghostty + fish
+unzip 40C3-terminals.zip && cd 40C3-terminals
+cp terminals/ghostty ~/.config/ghostty/themes/40c3 && cp fish/40c3.fish ~/.config/fish/conf.d/
+
+# boot splash, LUKS prompt, login + lock (keep boot/ and lock/ side by side; --undo restores)
+unzip 40C3-boot-lock.zip && cd 40C3-boot-lock
+sudo boot/install.sh && python3 lock/apply.py
+```
+
+The icon theme isn't packaged: `dux-icons` generates it from your palette and takes app glyphs from the icon themes installed on your machine (Papirus, Breeze, Adwaita), which keep their own licenses. Run `icons/build.sh`. The cursor tarball is a modified Bibata Modern under GPL-3.0; its complete source is [upstream](https://github.com/ful1e5/Bibata_Cursor) plus `cursor/build.sh`, and `NOTICE` lists the recolour.
+
 ## Screenshots
 
 ### Boot menu, splash and disk unlock — `boot/`

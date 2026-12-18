@@ -243,7 +243,8 @@ export function copyKey(
     return withTint(out, layer, from.tint?.[layer] ?? null);
   } else if (kind === "place") {
     const layer = what as CitizenLayer;
-    return withTransform(out, layer, from.transforms?.[layer] ?? null);
+    const placed = withTransform(out, layer, from.transforms?.[layer] ?? null);
+    return isDeco(layer) ? copyDecoSlot(placed, from, layer) : placed;
   } else
     for (const f of SCENE_FIELDS[what as SceneKey] ?? [])
       copyField(out, from, f);
@@ -306,7 +307,12 @@ export function summary(spec: CitizenSpec, id: ItemId): string {
 /** Tweaked beyond the part choice: placement, tint, custom colours, framing. */
 export function changed(spec: CitizenSpec, id: ItemId): boolean {
   if (isLayer(id))
-    return !isIdentity(spec.transforms?.[id]) || !!spec.tint?.[id];
+    return (
+      !isIdentity(spec.transforms?.[id]) ||
+      !!spec.tint?.[id] ||
+      (isDeco(id) &&
+        (spec[id] ?? []).some((n) => !isIdentity(spec.decoTransforms?.[n])))
+    );
   if (id === "colours")
     return (
       (spec.main ?? OFFICIAL.main) !== OFFICIAL.main ||
@@ -377,6 +383,76 @@ export function withFrame(
   return out;
 }
 
+/* ------------------------------------------------- per-item decorations */
+
+type DecoTransforms = NonNullable<CitizenSpec["decoTransforms"]>;
+/** The decoration slot a part belongs to. */
+export const decoSlotOf = (name: string): DecoSlot =>
+  name.startsWith("Deco_Head/") ? "decoHead" : "decoBody";
+function setDecoTransforms(
+  spec: CitizenSpec,
+  entries: [string, LayerTransform][],
+): CitizenSpec {
+  const out = { ...spec };
+  if (entries.length)
+    out.decoTransforms = Object.fromEntries(entries) as DecoTransforms;
+  else delete out.decoTransforms;
+  return out;
+}
+const decoEntries = (spec: CitizenSpec) =>
+  Object.entries(spec.decoTransforms ?? {}) as [string, LayerTransform][];
+
+/** Patch (or with `null` reset) one decoration's own placement. */
+export function withDecoTransform(
+  spec: CitizenSpec,
+  name: CitizenPartName,
+  patch: LayerTransform | null,
+): CitizenSpec {
+  const t =
+    patch && cleanTransform({ ...spec.decoTransforms?.[name], ...patch });
+  const rest = decoEntries(spec).filter(([n]) => n !== name);
+  return setDecoTransforms(spec, t ? [...rest, [name, t]] : rest);
+}
+
+/** `to` with one slot's per-item placements taken from `from` (others kept). */
+function copyDecoSlot(
+  to: CitizenSpec,
+  from: CitizenSpec,
+  slot: DecoSlot,
+): CitizenSpec {
+  return setDecoTransforms(to, [
+    ...decoEntries(to).filter(([n]) => decoSlotOf(n) !== slot),
+    ...decoEntries(from).filter(([n]) => decoSlotOf(n) === slot),
+  ]);
+}
+
+/** Drops per-item placements of decorations that are no longer picked. */
+export function pruneDecoTransforms(spec: CitizenSpec): CitizenSpec {
+  if (!spec.decoTransforms) return spec;
+  const picked = new Set<string>([
+    ...(spec.decoHead ?? []),
+    ...(spec.decoBody ?? []),
+  ]);
+  const keep = decoEntries(spec).filter(([n]) => picked.has(n));
+  return keep.length === decoEntries(spec).length
+    ? spec
+    : setDecoTransforms(spec, keep);
+}
+
+/**
+ * The decoration the Place tab and Move drag edit in a slot: the chosen one while
+ * it is still picked and the slot holds more than one, else `null` (= all items).
+ */
+export function decoTarget(
+  spec: CitizenSpec,
+  id: ItemId,
+  chosen: CitizenPartName | null | undefined,
+): CitizenPartName | null {
+  if (!isDeco(id) || !chosen) return null;
+  const list = spec[id] ?? [];
+  return list.length > 1 && list.includes(chosen) ? chosen : null;
+}
+
 export function withTint(
   spec: CitizenSpec,
   layer: CitizenLayer,
@@ -418,12 +494,12 @@ function nudgePart(
   if (isDeco(slot)) {
     const now = spec[slot] ?? [];
     const item = pickFrom(random, options);
-    return {
+    return pruneDecoTransforms({
       ...spec,
       [slot]: now.includes(item)
         ? now.filter((n) => n !== item)
         : [...now, item],
-    };
+    });
   }
   return {
     ...spec,
@@ -572,7 +648,7 @@ function rerollPart(
       .sort(() => random() - 0.5)
       .slice(0, count)
       .sort();
-    if (!same(next, now)) return { ...spec, [slot]: next };
+    if (!same(next, now)) return pruneDecoTransforms({ ...spec, [slot]: next });
   }
   return spec;
 }

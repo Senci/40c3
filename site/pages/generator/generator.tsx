@@ -21,9 +21,11 @@ import {
   citizenSources,
   defaultCitizen,
   loadCitizenSources,
+  partLabel,
   shuffleCitizen,
   useHistory,
   useShuffle,
+  type CitizenPartName,
   type CitizenSpec,
   type IconName,
 } from "../../../src";
@@ -37,6 +39,7 @@ import {
   allLockKeys,
   applyLocks,
   changed,
+  decoTarget,
   describeChange,
   hasAnswer,
   items,
@@ -140,6 +143,11 @@ export default function GeneratorPage() {
     specFromUrl() ? locksFromUrl() : new Set(remembered?.locks),
   );
   const [selected, setSelected] = useState<ItemId>("head");
+  // the decoration each deco row's Place tab (and Move drag) edits; stale picks
+  // fall back to "all" at render time via decoTarget
+  const [decoPick, setDecoPick] = useState<
+    Partial<Record<ItemId, CitizenPartName | null>>
+  >({});
   const [animate, setAnimate] = useState(true);
   const [round, setRound] = useState(true);
   const [move, setMove] = useState(
@@ -349,8 +357,13 @@ export default function GeneratorPage() {
       : (status.kind === "undo" ? copy.status.undid : copy.status.redid)(
           describeChange(status.before, spec),
         );
+  const decoItem = decoTarget(spec, selected, decoPick[selected]);
   const moveTarget =
-    selected === "scene" ? s.wholeCitizen : itemLabel(selected);
+    selected === "scene"
+      ? s.wholeCitizen
+      : decoItem
+        ? partLabel(decoItem)
+        : itemLabel(selected);
   const canMove = selected !== "colours";
   const allLocked = locks.size >= allLockKeys.length;
   const thumbs = (
@@ -482,6 +495,7 @@ export default function GeneratorPage() {
             <DragSurface
               enabled={move}
               target={selected}
+              decoItem={decoItem}
               spec={spec}
               live={live}
               end={end}
@@ -662,6 +676,8 @@ export default function GeneratorPage() {
             <Inspector
               item={selected}
               edit={edit}
+              decoItem={decoItem}
+              onDecoItem={(n) => setDecoPick((p) => ({ ...p, [selected]: n }))}
               headingId={headingId}
               onRoll={() => {
                 push((x) => rollRow(x, selected, shuffleCitizen(), locks));

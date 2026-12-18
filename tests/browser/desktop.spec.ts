@@ -29,6 +29,7 @@ for (const mode of ["dark", "light"])
       "Green where it counts.",
       "Pick a citizen.",
       "Wallpapers.",
+      "Ready-made. No clone.",
       "Take it home.",
     ])
       await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -128,7 +129,7 @@ test("jump list: every section one tap away, images reserve their space", async 
 }) => {
   await page.goto("/#/desktop");
   const jump = page.getByRole("navigation", { name: "On this page" });
-  await expect(jump.getByRole("link")).toHaveCount(7);
+  await expect(jump.getByRole("link")).toHaveCount(8);
   // every screenshot has its size up front (no layout shift) and decodes off-thread
   const images = await page.locator("main img").evaluateAll((imgs) =>
     imgs.map((img) => ({
@@ -170,4 +171,59 @@ test("jump list: every section one tap away, images reserve their space", async 
     page.getByRole("heading", { name: "Take it home." }),
   ).toBeInViewport();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("downloads link the latest release assets, in English and German", async ({
+  page,
+}) => {
+  // network-free: only the hrefs are checked, nothing is downloaded
+  const assets = [
+    "40C3-Cursor.tar.gz",
+    "40C3-wallpapers.zip",
+    "40C3-terminals.zip",
+    "40C3-boot-lock.zip",
+  ];
+  const latest = "https://github.com/Senci/40c3/releases/latest/download/";
+  for (const [path, label, heading] of [
+    ["/#/desktop", (f: string) => `Download ${f}`, "Ready-made. No clone."],
+    [
+      "/?lang=de#/desktop",
+      (f: string) => `${f} herunterladen`,
+      "Fertig gepackt. Ohne Klonen.",
+    ],
+  ] as const) {
+    await page.goto(path);
+    const section = page.locator("#downloads");
+    await page
+      .getByRole("navigation", { name: /On this page|Auf dieser Seite/ })
+      .getByRole("link", { name: "Downloads" })
+      .click();
+    await expect(page.getByRole("heading", { name: heading })).toBeInViewport();
+    const links = section.locator('a[href*="/releases/latest/download/40C3-"]');
+    await expect(links).toHaveCount(assets.length);
+    for (const file of assets) {
+      const link = section.getByRole("link", {
+        name: label(file),
+        exact: true,
+      });
+      await expect(link).toHaveAttribute("href", latest + file);
+      await expect(link).toHaveAttribute("download", "");
+    }
+    // every card names its size and license
+    const cards = section.locator(".download");
+    await expect(cards).toHaveCount(assets.length);
+    for (const card of await cards.all()) {
+      await expect(card.locator("dd").first()).toHaveText(
+        /^\d+([.,]\d)? (KB|MB)$/,
+      );
+      await expect(card.locator("dd").nth(1)).toHaveText(/GPL-3\.0|MIT|CC0/);
+    }
+    await expect(
+      section.getByRole("link", { name: /SHA256SUMS/ }),
+    ).toHaveAttribute("href", `${latest}SHA256SUMS`);
+    expect(
+      (await new AxeBuilder({ page }).include("#downloads").analyze())
+        .violations,
+    ).toEqual([]);
+  }
 });

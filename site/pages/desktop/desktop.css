@@ -161,6 +161,74 @@
   aspect-ratio: 1;
   display: block;
 }
+.download-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-m);
+  margin: 0 0 var(--space-m);
+  padding: 0;
+  list-style: none;
+}
+.download {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  min-inline-size: 0;
+  padding: var(--space-m);
+  border: 1px solid var(--c40-line);
+  background: var(--c40-surface);
+}
+.download h3 {
+  margin: 0;
+  font-size: var(--step-body);
+}
+.download p {
+  margin: 0;
+  font-size: var(--step-label);
+  line-height: 1.6;
+  color: var(--c40-muted);
+  flex: 1;
+}
+.download dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-m);
+  margin: 0;
+  font-size: var(--step-label);
+}
+.download dl div {
+  display: flex;
+  gap: 6px;
+}
+.download dt {
+  color: var(--c40-muted);
+}
+.download dd {
+  margin: 0;
+}
+.download-link {
+  justify-content: flex-start;
+  min-inline-size: 0;
+}
+.download-link code {
+  overflow-wrap: anywhere;
+}
+.download-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s) var(--space-l);
+  margin: 0 0 var(--space-m);
+  font-size: var(--step-label);
+}
+.download-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+}
+.desk-section .download-note {
+  margin-block-start: var(--space-m);
+}
 .install-table {
   overflow-x: auto;
   margin-block-start: var(--space-m);

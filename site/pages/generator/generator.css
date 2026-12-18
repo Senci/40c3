@@ -478,6 +478,15 @@
   padding: 4px;
   box-sizing: border-box;
 }
+.gen-thumb--all {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+}
+.gen-thumb--all img {
+  min-height: 0;
+  padding: 2px;
+}
 .gen-thumb--none {
   background: repeating-linear-gradient(
     45deg,

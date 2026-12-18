@@ -73,6 +73,20 @@ Every image on the pages opens in `Lightbox` — a viewer for people who never t
 
 ![LUKS2 unlock](themes/boot/screenshots/3-luks.png)
 
+### Download
+
+Ready-made archives live in the [latest release](https://github.com/Senci/40c3/releases/latest) (also linked from the Desktop tab's Downloads section, via `releaseAsset()` in `site/shell/credit.tsx`). `scripts/release-themes.sh` builds them into `dist-themes/` (gitignored); `gh release upload <tag> dist-themes/* --clobber` publishes them.
+
+| File                                                                                                | Size    | Install                                                                                    | License           |
+| --------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------ | ----------------- |
+| [`40C3-Cursor.tar.gz`](https://github.com/Senci/40c3/releases/latest/download/40C3-Cursor.tar.gz)   | 10.4 MB | `tar -xzf 40C3-Cursor.tar.gz -C ~/.local/share/icons && hyprctl setcursor 40C3-Cursor 24`  | GPL-3.0 (Bibata)  |
+| [`40C3-wallpapers.zip`](https://github.com/Senci/40c3/releases/latest/download/40C3-wallpapers.zip) | 1.3 MB  | unzip, then `dms ipc call wallpaper set <png>`; `avatar/40c3-avatar.png` → `~/.face`       | CC0 artwork       |
+| [`40C3-terminals.zip`](https://github.com/Senci/40c3/releases/latest/download/40C3-terminals.zip)   | 16 KB   | terminals, fish, fastfetch, TUI tools, LazyVim, Qt, Zen, Dux, Hermes — table in its README | MIT               |
+| [`40C3-boot-lock.zip`](https://github.com/Senci/40c3/releases/latest/download/40C3-boot-lock.zip)   | 268 KB  | `sudo boot/install.sh` (`--undo`), `python3 lock/apply.py` (`--undo`)                      | MIT · CC0 artwork |
+| [`SHA256SUMS`](https://github.com/Senci/40c3/releases/latest/download/SHA256SUMS)                   | —       | `sha256sum -c SHA256SUMS --ignore-missing`                                                 | —                 |
+
+The icon theme is built locally with `themes/icons/build.sh` (it borrows glyphs from your installed icon themes, so it isn't redistributed). The cursor is a modified [Bibata Modern](https://github.com/ful1e5/Bibata_Cursor) (GPL-3.0); `themes/cursor/build.sh` reproduces it from upstream source.
+
 ## Run locally
 
 Requires **Bun 1.4.5**, Python 3 + `uv`, and Playwright's Chromium. Dependencies are exact-versioned in `bun.lock`.

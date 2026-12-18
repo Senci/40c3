@@ -69,7 +69,111 @@ export type CitizenSpec = {
   /** Pattern line colour (default: `main`) and opacity (default 0.35). */
   patternColor?: string;
   patternOpacity?: number;
+  /** Pattern tile size multiplier (default 1 = 500 px tiles). */
+  patternScale?: number;
+  /** Pattern rotation in degrees around the canvas centre (default 0). */
+  patternRotate?: number;
+  /**
+   * Per-layer offset/scale/rotation/mirror, applied around each part's own
+   * placement centre after placement and inside the animation, so the head bob
+   * still moves every head-side layer and blinking eyes squash in place.
+   * Layers are independent: `head` moves only the head shape, not the face
+   * parts or hair/hat on it (use `frame` to move the whole citizen).
+   * `decoHead`/`decoBody` share one transform per slot, applied to each
+   * decoration around its own centre. `laptop` (base, lid, stickers) pivots
+   * around 500,845; `sparkles` around the canvas centre.
+   */
+  transforms?: Partial<Record<CitizenLayer, LayerTransform>>;
+  /** Transforms the whole citizen (all but background and pattern) around 500,500. */
+  frame?: LayerTransform;
+  /**
+   * Replaces the official primary green inside one layer only (overrides `main`
+   * there). `laptop` tints the base and lid outline; `sparkles` tints every star.
+   */
+  tint?: Partial<Record<CitizenLayer, string>>;
+  /** With `background` set: linear gradient from `background` to this colour. */
+  backgroundTo?: string | null;
+  /** Gradient direction in degrees, CSS-style (default 180 = top to bottom). */
+  backgroundAngle?: number;
 };
+
+/** Offset (canvas units), scale, rotation (degrees) and horizontal mirror of a layer. */
+export type LayerTransform = {
+  x?: number;
+  y?: number;
+  scale?: number;
+  rotate?: number;
+  flip?: boolean;
+};
+export type CitizenLayer =
+  | "body"
+  | "head"
+  | "eyes"
+  | "nose"
+  | "mouth"
+  | "hair"
+  | "hat"
+  | "decoHead"
+  | "decoBody"
+  | "laptop"
+  | "sparkles";
+export const citizenLayers: readonly CitizenLayer[] = [
+  "body",
+  "head",
+  "eyes",
+  "nose",
+  "mouth",
+  "hair",
+  "hat",
+  "decoHead",
+  "decoBody",
+  "laptop",
+  "sparkles",
+];
+/** Slider ranges for `LayerTransform` fields; values outside are clamped. */
+export const transformLimits = {
+  x: { min: -500, max: 500, step: 1 },
+  y: { min: -500, max: 500, step: 1 },
+  scale: { min: 0.25, max: 3, step: 0.01 },
+  rotate: { min: -180, max: 180, step: 1 },
+} as const;
+
+const clamp = (
+  v: unknown,
+  { min, max }: { min: number; max: number },
+  fallback: number,
+) =>
+  typeof v === "number" && Number.isFinite(v)
+    ? Math.min(max, Math.max(min, v))
+    : fallback;
+const normal = (t?: LayerTransform) => ({
+  x: clamp(t?.x, transformLimits.x, 0),
+  y: clamp(t?.y, transformLimits.y, 0),
+  scale: clamp(t?.scale, transformLimits.scale, 1),
+  rotate: clamp(t?.rotate, transformLimits.rotate, 0),
+  flip: t?.flip === true,
+});
+/** True when the transform (after clamping) leaves a layer unchanged. */
+export function isIdentity(t?: LayerTransform): boolean {
+  const n = normal(t);
+  return n.x === 0 && n.y === 0 && n.scale === 1 && n.rotate === 0 && !n.flip;
+}
+const num = (n: number) => String(+n.toFixed(3));
+/** SVG transform for `t` around the pivot cx,cy; empty for the identity. */
+function transformAt(t: LayerTransform | undefined, cx: number, cy: number) {
+  if (isIdentity(t)) return "";
+  const n = normal(t);
+  const ops = [`translate(${num(cx + n.x)} ${num(cy + n.y)})`];
+  if (n.rotate) ops.push(`rotate(${num(n.rotate)})`);
+  if (n.scale !== 1 || n.flip)
+    ops.push(`scale(${num(n.flip ? -n.scale : n.scale)} ${num(n.scale)})`);
+  ops.push(`translate(${num(-cx)} ${num(-cy)})`);
+  return ops.join(" ");
+}
+const wrapIn = (transform: string, inner: string) =>
+  transform && inner ? `<g transform="${transform}">${inner}</g>` : inner;
+/** Keeps user colour strings from breaking out of an attribute. */
+const safe = (c: string) => c.replace(/["<>&]/g, "");
 export const citizenPatterns = [
   "Assets/Patterns/Pattern0.svg",
   "Assets/Patterns/Pattern1.svg",
@@ -297,15 +401,26 @@ export function composeCitizen(
     "#dfeed5": spec.accent ?? "#dfeed5",
     "#031202": spec.outline ?? "#031202",
   };
+  const tints = spec.tint ?? {};
+  const tf = spec.transforms ?? {};
+  const colorsFor = (layer: CitizenLayer) =>
+    tints[layer] ? { ...colors, "#75b54b": safe(tints[layer]) } : colors;
   let uid = 0;
-  const part = (name: string | null | undefined) => {
+  const part = (
+    name: string | null | undefined,
+    layer: CitizenLayer,
+    wrap = (inner: string) => inner,
+  ) => {
     if (!name) return "";
     const svg = sources[name];
     if (!svg) throw new Error(`Missing source for ${name}`);
     const [folder = "", file = ""] = name.split("/");
     const place = PLACE[file] ??
       SLOT_PLACE[folder] ?? { x: 500, y: 500, s: 0.5 };
-    return nest(svg, `c${uid++}`, place, colors);
+    return wrapIn(
+      transformAt(tf[layer], place.x, place.y),
+      wrap(nest(svg, `c${uid++}`, place, colorsFor(layer))),
+    );
   };
   const isBack = (name: string) => PLACE[name.split("/")[1] ?? ""]?.back;
   const decoHead = spec.decoHead ?? [];
@@ -319,14 +434,29 @@ export function composeCitizen(
   const out: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">`,
   ];
-  if (spec.background)
+  if (spec.background && spec.backgroundTo) {
+    const a =
+      ((clamp(spec.backgroundAngle, { min: -1e6, max: 1e6 }, 180) % 360) *
+        Math.PI) /
+      180;
+    const dx = Math.sin(a);
+    const dy = -Math.cos(a);
+    const half = 500 * (Math.abs(dx) + Math.abs(dy));
+    out.push(
+      `<defs><linearGradient id="c40-citizen-background" gradientUnits="userSpaceOnUse" x1="${num(500 - dx * half)}" y1="${num(500 - dy * half)}" x2="${num(500 + dx * half)}" y2="${num(500 + dy * half)}">`,
+      `<stop offset="0" stop-color="${safe(spec.background)}"/><stop offset="1" stop-color="${safe(spec.backgroundTo)}"/>`,
+      `</linearGradient></defs>`,
+      `<rect width="1000" height="1000" fill="url(#c40-citizen-background)"/>`,
+    );
+  } else if (spec.background)
     out.push(`<rect width="1000" height="1000" fill="${spec.background}"/>`);
   if (spec.pattern) {
     const tile = sources[spec.pattern] ?? "";
     const [, , vw = 1, vh = 1] = (/viewBox="([^"]+)"/.exec(tile)?.[1] ?? "")
       .split(/[\s,]+/)
       .map(Number);
-    const w = 500;
+    const w = 500 * clamp(spec.patternScale, { min: 0.05, max: 20 }, 1);
+    const turn = clamp(spec.patternRotate, { min: -360, max: 360 }, 0);
     const h = (w * vh) / vw;
     const recolor = Object.fromEntries(
       (tile.match(/#[0-9a-f]{6}/gi) ?? []).map((c) => [
@@ -335,53 +465,78 @@ export function composeCitizen(
       ]),
     );
     out.push(
-      `<defs><pattern id="c40-citizen-pattern" patternUnits="userSpaceOnUse" width="${w}" height="${h.toFixed(2)}">`,
+      `<defs><pattern id="c40-citizen-pattern" patternUnits="userSpaceOnUse" width="${num(w)}" height="${h.toFixed(2)}"${turn ? ` patternTransform="rotate(${num(turn)} 500 500)"` : ""}>`,
       nest(tile, `c${uid++}`, { x: w / 2, y: h / 2, w }, recolor),
       `</pattern></defs>`,
       `<rect width="1000" height="1000" fill="url(#c40-citizen-pattern)" opacity="${spec.patternOpacity ?? 0.35}"/>`,
     );
   }
+  const frame = transformAt(spec.frame, 500, 500);
+  if (frame) out.push(`<g transform="${frame}">`);
   if (spec.sparkles) {
+    const stars: string[] = [];
     for (const sp of SPARKS) {
       const k = Math.max(0, Math.sin(2 * Math.PI * (t + sp.phase)));
       if (k < 0.05) continue;
-      out.push(
-        `<g transform="${around(sp.x, sp.y, k, k)}">${nest(sources[STAR] ?? "", `c${uid++}`, { x: sp.x, y: sp.y, w: sp.w }, { "#75b54b": sp.light ? "#dfeed5" : "#fab93e" })}</g>`,
+      const star = tints.sparkles
+        ? safe(tints.sparkles)
+        : sp.light
+          ? "#dfeed5"
+          : "#fab93e";
+      stars.push(
+        `<g transform="${around(sp.x, sp.y, k, k)}">${nest(sources[STAR] ?? "", `c${uid++}`, { x: sp.x, y: sp.y, w: sp.w }, { "#75b54b": star })}</g>`,
       );
     }
+    out.push(wrapIn(transformAt(tf.sparkles, 500, 500), stars.join("")));
   }
+  const back = (n: CitizenPartName) =>
+    part(n, n === spec.hair ? "hair" : "decoHead");
   out.push(`<g transform="translate(0 ${(bob / 3).toFixed(2)})">`);
-  out.push(part(spec.body), ...(spec.decoBody ?? []).map(part), "</g>");
+  out.push(
+    part(spec.body, "body"),
+    ...(spec.decoBody ?? []).map((n) => part(n, "decoBody")),
+    "</g>",
+  );
   out.push(`<g transform="translate(0 ${bob.toFixed(2)})">`);
   out.push(
-    ...backs.map(part),
-    part(spec.head),
-    part(spec.mouth),
-    part(spec.nose),
+    ...backs.map(back),
+    part(spec.head, "head"),
+    part(spec.mouth, "mouth"),
+    part(spec.nose, "nose"),
   );
   if (spec.eyes)
     out.push(
-      `<g transform="${around(500, 460, 1, blink)}">${part(spec.eyes)}</g>`,
+      part(
+        spec.eyes,
+        "eyes",
+        (inner) => `<g transform="${around(500, 460, 1, blink)}">${inner}</g>`,
+      ),
     );
-  out.push(...decoHead.filter((n) => !isBack(n)).map(part));
-  if (spec.hair && !isBack(spec.hair)) out.push(part(spec.hair));
-  out.push(part(spec.hat), "</g>");
+  out.push(
+    ...decoHead.filter((n) => !isBack(n)).map((n) => part(n, "decoHead")),
+  );
+  if (spec.hair && !isBack(spec.hair)) out.push(part(spec.hair, "hair"));
+  out.push(part(spec.hat, "hat"), "</g>");
   if (spec.laptop) {
+    const laptop: string[] = [];
+    const edge = tints.laptop ? safe(tints.laptop) : main;
     const p = (t * 2) % 1;
     const beat =
       Math.exp(-((p - 0.1) ** 2) / 0.002) +
       0.6 * Math.exp(-((p - 0.25) ** 2) / 0.002);
-    out.push(
-      `<path d="M150 965 H850 L895 1000 H105 Z" fill="${main}" opacity=".55" stroke="${main}" stroke-width="10"/>`,
-      `<rect x="185" y="690" width="630" height="285" rx="22" fill="${spec.laptop}" stroke="${main}" stroke-width="10"/>`,
+    laptop.push(
+      `<path d="M150 965 H850 L895 1000 H105 Z" fill="${edge}" opacity=".55" stroke="${edge}" stroke-width="10"/>`,
+      `<rect x="185" y="690" width="630" height="285" rx="22" fill="${spec.laptop}" stroke="${edge}" stroke-width="10"/>`,
     );
     for (const st of STICKERS) {
       const k = st.asset.includes("Blinkenheart") ? 1 + 0.18 * beat : 1;
-      out.push(
+      laptop.push(
         `<g transform="${around(st.x, st.y, k, k)}">${nest(sources[st.asset] ?? "", `c${uid++}`, st, { "#75b54b": st.color })}</g>`,
       );
     }
+    out.push(wrapIn(transformAt(tf.laptop, 500, 845), laptop.join("")));
   }
+  if (frame) out.push("</g>");
   out.push("</svg>");
   return out.join("");
 }

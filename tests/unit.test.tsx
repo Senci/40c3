@@ -125,6 +125,139 @@ test("composeCitizen builds one self-contained, recoloured SVG", () => {
     expect(composeCitizen(r, sourcesFor(r))).toContain("</svg>");
   }
 });
+test("composeCitizen output for old specs is byte-identical to before transforms", async () => {
+  const { createHash } = await import("node:crypto");
+  const hash = (svg: string) => createHash("sha256").update(svg).digest("hex");
+  const busy = {
+    ...defaultCitizen,
+    pattern: "Assets/Patterns/Pattern2.svg",
+    patternColor: "#eb5d9d",
+    hair: "Hair/Hair_Punk",
+    hat: "Hat/Hat_Cap",
+    decoBody: ["Deco_Body/DecoBody_Mate"],
+  } as const;
+  const expected = {
+    default: [
+      "f5a537ca0d6d3a65344e4f2a70e44a34044bc47b941619c28ed86da2226899ed",
+      "7c867194dc81fb2b593b794b6790d0dc5bcd4873a18b33c93b7322d0dfec5d28",
+      "3b4d51bc9d52d32f1ba29cb6635924fa3d365a2ee78bfe4ec16ba92267c46fd2",
+    ],
+    busy: [
+      "0d24f1a1ef86438b2d28e84ac1b9a2c62f9b24ea0c15385f01d84b902828c360",
+      "2b11232bb81b371c87dda019e31a0d64c6ce1dec5c07975fb5a9da0f276d216f",
+      "a5bd102706984cdcce8c56010b70165cf7a7369f64b420e20a50557d3507166c",
+    ],
+  };
+  const ts = [0, 0.3, 0.75];
+  for (const [name, spec] of [
+    ["default", defaultCitizen],
+    ["busy", busy],
+  ] as const)
+    expect(
+      ts.map((t) => hash(composeCitizen(spec, sourcesFor(spec), t))),
+    ).toEqual(expected[name]);
+  // identity transforms, empty tints and a lone backgroundTo change nothing
+  const noop = {
+    ...defaultCitizen,
+    transforms: { head: {}, eyes: { x: 0, scale: 1, flip: false } },
+    frame: { rotate: 0 },
+    tint: {},
+    backgroundTo: null,
+  };
+  expect(hash(composeCitizen(noop, sourcesFor(noop)))).toBe(
+    expected.default[0]!,
+  );
+  let seed = 1;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const all: string[] = [];
+  for (let i = 0; i < 25; i++) {
+    const r = randomCitizen(random);
+    all.push(composeCitizen(r, sourcesFor(r), i / 25));
+  }
+  expect(hash(all.join(""))).toBe(
+    "2993e305f920822d28f133ce28b0bef2f5dc5fe99f3462ecabd86bdbfee7d233",
+  );
+});
+test("citizen layer transforms, frame, tint, gradient and pattern options", async () => {
+  const { citizenLayers, isIdentity, transformLimits } =
+    await import("../src/index");
+  expect(citizenLayers).toHaveLength(11);
+  expect(transformLimits.scale).toEqual({ min: 0.25, max: 3, step: 0.01 });
+  expect(isIdentity()).toBe(true);
+  expect(isIdentity({ x: 0, y: 0, scale: 1, rotate: 0, flip: false })).toBe(
+    true,
+  );
+  expect(isIdentity({ x: Number.NaN })).toBe(true);
+  expect(isIdentity({ flip: true })).toBe(false);
+  expect(isIdentity({ scale: 1.5 })).toBe(false);
+
+  const spec = {
+    ...defaultCitizen,
+    transforms: {
+      head: { x: 10, flip: true },
+      eyes: { y: -20, scale: 10 },
+      laptop: { rotate: -400 },
+      decoHead: { y: 5 },
+    },
+    frame: { rotate: 10 },
+    tint: { head: "#eb5d9d", sparkles: "#13aea3", laptop: "#f28931" },
+    backgroundTo: "#031202",
+    backgroundAngle: 90,
+  };
+  const svg = composeCitizen(spec, sourcesFor(spec), 0.75);
+  // head pivots on its placement centre (500,500); mirrored and offset
+  expect(svg).toContain(
+    '<g transform="translate(510 500) scale(-1 1) translate(-500 -500)">',
+  );
+  // eyes: scale clamped to 3, blink still squashes around the eye line inside
+  expect(svg).toContain(
+    '<g transform="translate(500 440) scale(3 3) translate(-500 -460)"><g transform="translate(500 460) scale(1.000 ',
+  );
+  // decorations share one transform, each around its own centre
+  expect(svg).toContain("translate(500 195) translate(-500 -190)");
+  expect(svg).toContain("translate(500 565) translate(-500 -560)");
+  // laptop rotation clamped to -180 around 500,845
+  expect(svg).toContain("translate(500 845) rotate(-180) translate(-500 -845)");
+  // frame wraps everything but background, closing before </svg>
+  expect(svg).toContain(
+    '<rect width="1000" height="1000" fill="url(#c40-citizen-background)"/><g transform="translate(500 500) rotate(10) translate(-500 -500)">',
+  );
+  expect(svg.endsWith("</g></g></svg>")).toBe(true);
+  // gradient: unique id, 90° runs left to right
+  expect(svg.match(/id="c40-citizen-background"/g)).toHaveLength(1);
+  expect(svg).toContain('x1="0" y1="500" x2="1000" y2="500"');
+  expect(svg).toContain('stop-color="#b78fbf"');
+  // tints: head only, sparkles and laptop edge, body stays green
+  expect(svg).toContain("#eb5d9d");
+  expect(svg).toContain('stroke="#f28931"');
+  expect(svg).toContain("#13aea3");
+  // sparkles come before the body group; the amber laptop star sticker stays
+  expect(svg.split('<g transform="translate(0 ')[0]).not.toContain("#fab93e");
+  expect(svg).toContain("#75b54b");
+  const plain = composeCitizen(defaultCitizen, sourcesFor(defaultCitizen));
+  expect(plain).not.toContain("#eb5d9d");
+
+  const down = composeCitizen(
+    { ...defaultCitizen, backgroundTo: "#000000" },
+    sourcesFor(defaultCitizen),
+  );
+  expect(down).toContain('x1="500" y1="0" x2="500" y2="1000"');
+  const none = composeCitizen(
+    { ...defaultCitizen, background: null, backgroundTo: "#000000" },
+    sourcesFor(defaultCitizen),
+  );
+  expect(none).not.toContain("linearGradient");
+
+  const tiled = {
+    ...defaultCitizen,
+    pattern: "Assets/Patterns/Pattern1.svg",
+    patternScale: 0.5,
+    patternRotate: 45,
+  } as const;
+  const pat = composeCitizen(tiled, sourcesFor(tiled));
+  expect(pat).toContain('width="250"');
+  expect(pat).toContain('patternTransform="rotate(45 500 500)"');
+});
 test("Citizen renders an image only, never inline markup", () => {
   const { getByRole } = render(
     <Citizen

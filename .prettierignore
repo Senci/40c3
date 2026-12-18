@@ -9,3 +9,4 @@ bun.lock
 test-results
 playwright-report
 themes/avatar/options/
+themes/avatar/character/

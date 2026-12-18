@@ -268,11 +268,11 @@ function App() {
             </div>
           </div>
           <div className="hero-art">
-            <div className="art-coordinate">FIG. 00 / A CITIZEN, MASKED</div>
+            <div className="art-coordinate">FIG. 00 / A CITIZEN, HORNED</div>
             <img
               className="hero-avatar"
               src={img("avatar/40c3-avatar.png")}
-              alt="Profile picture: a masked hacker citizen in a pink beanie behind a sticker-covered laptop, with a Club-Mate bottle"
+              alt="Profile picture: a green cat-eared unicorn citizen with blushing cheeks on a purple tile, behind a dark laptop covered in 40C3 stickers"
             />
             <span className="art-tag">FNORD.</span>
           </div>
@@ -374,10 +374,10 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
             badge="Citizen Creator parts · CC0"
           >
             <p className="lead">
-              The profile picture is assembled from the official Citizen Creator
-              parts, with shading, knit texture, laptop stickers from the deco
-              icons and a hand-drawn Club-Mate. Sixteen alternatives come from
-              the same parts.
+              The profile picture is a citizen made in the 40C3 Citizen Creator,
+              dressed up with the official unicorn horn and blush parts and a
+              laptop covered in deco-icon stickers. Sixteen more citizens come
+              from the same parts.
             </p>
             <div className="avatar-grid">
               {avatars.map((name) => (

@@ -1527,7 +1527,9 @@
   inset: 0;
   pointer-events: none;
 }
-.c40-shuffle-reel img {
+.c40-shuffle .c40-shuffle-reel img {
+  /* doubled class: page rules like `.hero img { position: relative }` must not
+     pull the stacked frames into the flow (they'd show up under the citizen) */
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1541,8 +1543,13 @@
   :is(.c40-shuffle-stage, .c40-shuffle-reel img) {
   will-change: transform, opacity;
 }
-.c40-shuffle-stage::after {
-  /* the scanline bar: exists only while the reel spins, swept with translateY */
+.c40-shuffle-reel:has(.c40-citizen--round) {
+  border-radius: 50%;
+  overflow: hidden;
+}
+.c40-shuffle-reel::after {
+  /* the scanline bar: exists only while the reel spins, swept with translateY,
+     clipped to the citizen (round or square) by the reel box */
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -1556,7 +1563,7 @@
   pointer-events: none;
   display: none;
 }
-.c40-shuffle[data-phase="spin"]:not([data-reduced]) .c40-shuffle-stage::after {
+.c40-shuffle[data-phase="spin"]:not([data-reduced]) .c40-shuffle-reel::after {
   display: block;
   will-change: transform;
   animation: c40-scan-sweep 0.36s linear infinite;

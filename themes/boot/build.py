@@ -28,6 +28,93 @@ def tinted(mask, colour, alpha=1.0):
     return img
 
 
+def svg(path, height):
+    png = subprocess.run(["rsvg-convert", "-h", str(height), str(path)], check=True, capture_output=True).stdout
+    return Image.open(io.BytesIO(png)).convert("RGBA")
+
+
+def prompt_images():
+    """LUKS prompt: terminal-style panel (box.png) around a pixel padlock + passphrase field."""
+    hack = ROOT / "src/assets/fonts/Hack-Bold.woff2"
+    hack_r = ROOT / "src/assets/fonts/Hack-Regular.woff2"
+    jersey = ROOT / "skills/40c3-design/assets/fonts/jersey-10-latin-400-normal.woff2"
+    W, H, HEAD, NOTCH = 780, 300, 44, 10
+
+    # panel: notched corners, green frame, header bar, CRT scanlines
+    box = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(box)
+    notched = [(NOTCH, 0), (W - 1 - NOTCH, 0), (W - 1, NOTCH), (W - 1, H - 1 - NOTCH), (W - 1 - NOTCH, H - 1),
+               (NOTCH, H - 1), (0, H - 1 - NOTCH), (0, NOTCH)]
+    d.polygon(notched, fill=FIELD + "F2", outline=GREEN, width=3)
+    for y in range(HEAD + 4, H - 6, 4):
+        d.line([(6, y), (W - 7, y)], fill="#0D260B")
+    d.polygon([(NOTCH, 0), (W - 1 - NOTCH, 0), (W - 1, NOTCH), (W - 1, HEAD), (0, HEAD), (0, NOTCH)], fill=GREEN)
+    d.text((22, HEAD // 2 + 1), "LUKS2 :: ENCRYPTED_VOLUME", fill=BG, font=ImageFont.truetype(jersey, 34), anchor="lm")
+    eyes = svg(ROOT / "design-assets/Assets/Boxes/Box_Eyes.svg", 26)
+    eyes = tinted(eyes.getchannel("A"), rgb(BG))
+    box.alpha_composite(eyes, (W - eyes.width - 18, (HEAD - eyes.height) // 2))
+    small = ImageFont.truetype(hack_r, 14)
+    d.text((W // 2, HEAD + 38), "> a citizen is knocking. prove you are one_", fill=LIGHT, font=ImageFont.truetype(hack_r, 16), anchor="mm")
+    d.text((W // 2, H // 2 + 58), "no brute force please. hacker ethics apply.", fill="#5E7F52", font=small, anchor="mm")
+    # footer: colour pixels left, key hints right
+    fy = H - 34
+    for i, c in enumerate(CYCLE):
+        d.rectangle([24 + i * 18, fy - 6, 24 + i * 18 + 11, fy + 5], fill=c)
+    d.text((W - 24, fy), "[ENTER] decrypt  [ESC] boot log", fill="#7EAE83", font=small, anchor="rm")
+    # soft CRT glow around the panel, then two citizens standing guard on either side
+    SIDE, GLOW = 150, 8
+    full = Image.new("RGBA", (W + 2 * SIDE, H + 2 * GLOW), (0, 0, 0, 0))
+    g = ImageDraw.Draw(full)
+    for k in range(GLOW, 0, -1):
+        g.rounded_rectangle([SIDE - k, GLOW - k, SIDE + W - 1 + k, GLOW + H - 1 + k], radius=NOTCH + k,
+                            outline=GREEN + format(int(70 * (1 - k / (GLOW + 1)) ** 2), "02X"), width=1)
+    full.alpha_composite(box, (SIDE, GLOW))
+    size = 112
+    for name, x in (("Luckycat", SIDE - size - 18), ("Blahaj", SIDE + W + 18)):
+        cit = svg(ROOT / f"design-assets/Assets/Citizens/{name}.svg", size)
+        full.alpha_composite(cit, (x, GLOW + H - size))
+    full.save(OUT / "box.png")
+
+    # passphrase field: deep well with double frame
+    e = Image.new("RGBA", (460, 54), BG)
+    d = ImageDraw.Draw(e)
+    d.rectangle([0, 0, 459, 53], fill=BG, outline=GREEN, width=2)
+    d.rectangle([4, 4, 455, 49], outline="#1F3A1A", width=1)
+    e.save(OUT / "entry.png")
+    # bullets: pixel squares with built-in spacing
+    bullet = Image.new("RGBA", (22, 14), (0, 0, 0, 0))
+    ImageDraw.Draw(bullet).rectangle([4, 0, 17, 13], fill=LIGHT)
+    bullet.save(OUT / "bullet.png")
+
+    # pixel padlock on a 4 px grid + 22 px transparent gap before the field
+    px, gap = 4, 22
+    art = [
+        "..XXXXXX..",
+        ".XX....XX.",
+        ".X......X.",
+        ".X......X.",
+        "XXXXXXXXXX",
+        "XXXXXXXXXX",
+        "XXXX..XXXX",
+        "XXXX..XXXX",
+        "XXXXX.XXXX",
+        "XXXXX.XXXX",
+        "XXXXXXXXXX",
+        "XXXXXXXXXX",
+    ]
+    lock = Image.new("RGBA", (len(art[0]) * px + gap, len(art) * px), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lock)
+    for r, row in enumerate(art):
+        for c, ch in enumerate(row):
+            if ch == "X":
+                d.rectangle([c * px, r * px, c * px + px - 1, r * px + px - 1], fill=GREEN if r < 4 else LIGHT)
+    lock.save(OUT / "lock.png")
+
+    caps = Image.new("RGBA", (128, 28), AMBER)
+    ImageDraw.Draw(caps).text((64, 14), "CAPS LOCK ON", fill=BG, font=ImageFont.truetype(hack, 13), anchor="mm")
+    caps.save(OUT / "capslock.png")
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
@@ -51,24 +138,11 @@ def main():
     for k in range(12):  # end animation (unused, UseEndAnimation=false)
         tinted(mask, rgb(GREEN), (k + 1) / 12).save(OUT / f"animation-{k:03d}.png")
 
-    # passphrase field, bullet, lock, caps-lock badge
-    e = Image.new("RGBA", (380, 44), BG)
-    d = ImageDraw.Draw(e)
-    d.rectangle([0, 0, 379, 43], fill=FIELD, outline=GREEN, width=2)
-    e.save(OUT / "entry.png")
-    bullet = Image.new("RGBA", (18, 12), (0, 0, 0, 0))  # 12 px pixel square + 6 px gap
-    ImageDraw.Draw(bullet).rectangle([3, 0, 14, 11], fill=LIGHT)
-    bullet.save(OUT / "bullet.png")
-    lock = Image.new("RGBA", (28, 36), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lock)
-    d.rectangle([5, 0, 22, 17], outline=GREEN, width=4)
-    d.rectangle([0, 14, 27, 35], fill=GREEN)
-    d.rectangle([12, 20, 15, 29], fill=BG)
-    lock.save(OUT / "lock.png")
-    font = ImageFont.truetype("/usr/share/fonts/TTF/DejaVuSansMono-Bold.ttf", 14)
-    caps = Image.new("RGBA", (96, 26), AMBER)
-    ImageDraw.Draw(caps).text((48, 13), "CAPS LOCK", fill=BG, font=font, anchor="mm")
-    caps.save(OUT / "capslock.png")
+    prompt_images()
+    # subtle pixel-grid background (two-step tiles this behind everything)
+    tile = Image.new("RGBA", (24, 24), BG)
+    ImageDraw.Draw(tile).rectangle([0, 0, 1, 1], fill="#0B2709")
+    tile.save(OUT / "background-tile.png")
 
     (OUT / "40c3.plymouth").write_text(
         f"""[Plymouth Theme]
@@ -81,13 +155,13 @@ Font=DejaVu Sans Mono 12
 TitleFont=DejaVu Sans Mono Bold 24
 ImageDir=/usr/share/plymouth/themes/40c3
 DialogHorizontalAlignment=.5
-DialogVerticalAlignment=.6
+DialogVerticalAlignment=.66
 WatermarkHorizontalAlignment=.5
-WatermarkVerticalAlignment=.4
+WatermarkVerticalAlignment=.3
 TitleHorizontalAlignment=.5
 TitleVerticalAlignment=.382
 HorizontalAlignment=.5
-VerticalAlignment=.56
+VerticalAlignment=.5
 Transition=none
 TransitionDuration=0.0
 BackgroundStartColor=0x{BG[1:]}

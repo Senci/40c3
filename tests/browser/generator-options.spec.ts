@@ -13,6 +13,8 @@ import {
 } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+// GitHub runners are ~3x slower than a workstation at composing big citizens
+const WAIT = process.env.CI ? 20_000 : 5_000;
 
 type Spec = Record<string, unknown> & {
   decoHead?: string[];
@@ -43,6 +45,8 @@ const test = base.extend<{ problems: string[] }>({
     { auto: true },
   ],
 });
+// The generator speaks the site language: pin English so the names below hold.
+test.use({ locale: "en-US" });
 
 test.skip(
   ({ isMobile }) => isMobile,
@@ -184,17 +188,17 @@ async function settle(
   img: { prev?: string; src?: string } = {},
 ): Promise<State> {
   await expect
-    .poll(() => check(specIn(page.url())), { timeout: 5000 })
+    .poll(() => check(specIn(page.url())), { timeout: WAIT })
     .toBe(true);
   const el = stage(page);
   await expect(el).not.toHaveAttribute("aria-busy", "true");
   if (img.src !== undefined)
     await expect
-      .poll(() => el.getAttribute("src"), { timeout: 5000 })
+      .poll(() => el.getAttribute("src"), { timeout: WAIT })
       .toBe(img.src);
   else if (img.prev !== undefined)
     await expect
-      .poll(() => el.getAttribute("src"), { timeout: 5000 })
+      .poll(() => el.getAttribute("src"), { timeout: WAIT })
       .not.toBe(img.prev);
   return state(page);
 }

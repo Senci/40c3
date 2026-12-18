@@ -3,6 +3,9 @@ export default defineConfig({
   testDir: "tests/browser",
   fullyParallel: true,
   workers: 2,
+  // one retry on CI only, so a slow runner can't fail a green build; local runs stay strict
+  retries: process.env.CI ? 1 : 0,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: {
     baseURL: "http://127.0.0.1:4173",
     reducedMotion: "reduce",

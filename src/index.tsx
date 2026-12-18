@@ -7,6 +7,8 @@ export * from "./components/citizen-ui";
 export * from "./components/lightbox";
 export * from "./components/corner";
 export * from "./components/shuffle-citizen";
+export * from "./components/tooltip";
+export * from "./components/lock-toggle";
 export * from "./components/inputs/slider";
 export * from "./components/inputs/number-field";
 export * from "./components/inputs/color-picker";
@@ -44,3 +46,4 @@ export {
   snapToStep,
   type Bounds,
 } from "./lib/values";
+export * from "./components/motion";

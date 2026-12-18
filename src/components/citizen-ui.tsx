@@ -47,17 +47,23 @@ export function Citizen({
     io.observe(el);
     return () => io.disconnect();
   }, [seen]);
+  // `sources` may be partial (e.g. a shuffle reel's parts while the spec has since been
+  // edited): load only what it lacks instead of rendering an empty image
+  const missing = keys
+    .split("|")
+    .filter((key) => !sources || !(key in sources))
+    .join("|");
   useEffect(() => {
-    if (sources || !seen) return;
+    if (!missing || !seen) return;
     let live = true;
-    loadCitizenSources(keys.split("|")).then(
+    loadCitizenSources(missing.split("|")).then(
       (next) => live && setLoaded((prev) => ({ ...prev, ...next })),
       () => undefined,
     );
     return () => {
       live = false;
     };
-  }, [keys, sources, seen]);
+  }, [missing, seen]);
   useEffect(() => {
     if (
       !animate ||
@@ -70,20 +76,29 @@ export function Citizen({
     );
     return () => window.clearInterval(timer);
   }, [animate]);
-  const all = sources ?? loaded;
+  const all = sources ? { ...loaded, ...sources } : loaded;
   const ready = keys.split("|").every((key) => key in all);
   const t = animate ? frame / FRAMES : 0;
+  // While new parts load, keep showing the last citizen that could be drawn instead
+  // of going blank (React's "state from the previous render" pattern, no refs).
+  const [shown, setShown] = useState<CitizenSpec | null>(null);
+  if (ready && shown !== spec) setShown(spec);
+  const fallback =
+    !ready && shown && citizenSources(shown).every((key) => key in all)
+      ? shown
+      : null;
+  const drawn = ready ? spec : fallback;
   return (
     <img
       {...props}
       ref={ref}
       loading={loading}
       className={`c40-citizen${round ? " c40-citizen--round" : ""} ${className}`}
-      src={ready ? citizenDataUrl(composeCitizen(spec, all, t)) : undefined}
+      src={drawn ? citizenDataUrl(composeCitizen(drawn, all, t)) : undefined}
       alt={alt}
       width={props.width ?? 1000}
       height={props.height ?? 1000}
-      aria-busy={ready ? undefined : true}
+      aria-busy={!ready && alt ? true : undefined}
     />
   );
 }

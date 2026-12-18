@@ -1,13 +1,22 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Badge,
+  Chaospost,
+  CircuitPulse,
   Icon,
   Lightbox,
   Panel,
-  ShuffleCitizen,
   type LightboxItem,
 } from "../../../src";
 import { cloneCommand } from "../../shell/credit";
+import { MotionSlot } from "../../shell/motion-slot";
+import { HeroCitizen } from "../../shell/hero-citizen";
 import { PageTitle } from "../../shell/page-title";
 import { CopyUsage } from "../../shared/copy-usage";
 import "./desktop.css";
@@ -29,7 +38,15 @@ const img = (path: string) => {
   return url;
 };
 
-type Shot = { src: string; title: string; alt: string; wide?: boolean };
+type Shot = {
+  src: string;
+  title: string;
+  alt: string;
+  wide?: boolean;
+  /** Intrinsic size: reserves the box before the PNG arrives (no layout shift). */
+  w?: number;
+  h?: number;
+};
 
 // Every image on the page opens in one shared lightbox.
 const OpenImage = createContext<(src: string) => void>(() => undefined);
@@ -37,10 +54,16 @@ function Zoomable({
   src,
   alt,
   title,
+  w = 1920,
+  h = 1200,
+  sizes = "(min-width: 1024px) 50vw, 100vw",
 }: {
   src: string;
   alt: string;
   title: string;
+  w?: number | undefined;
+  h?: number | undefined;
+  sizes?: string;
 }) {
   const open = useContext(OpenImage);
   return (
@@ -51,7 +74,15 @@ function Zoomable({
       aria-label={`Zoom: ${title}`}
       onClick={() => open(src)}
     >
-      <img src={src} alt={alt} loading="lazy" />
+      <img
+        src={src}
+        alt={alt}
+        width={w}
+        height={h}
+        sizes={sizes}
+        loading="lazy"
+        decoding="async"
+      />
     </button>
   );
 }
@@ -61,7 +92,14 @@ function Figures({ shots }: { shots: Shot[] }) {
     <div className="shot-grid">
       {shots.map((shot, i) => (
         <figure key={shot.src} className={shot.wide ? "shot wide" : "shot"}>
-          <Zoomable src={shot.src} alt={shot.alt} title={shot.title} />
+          <Zoomable
+            src={shot.src}
+            alt={shot.alt}
+            title={shot.title}
+            w={shot.w}
+            h={shot.h}
+            sizes={shot.wide ? "100vw" : "(min-width: 760px) 50vw, 100vw"}
+          />
           <figcaption>
             <span className="fig">FIG. {String(i + 1).padStart(2, "0")}</span>{" "}
             {shot.title}
@@ -137,12 +175,16 @@ const shell: Shot[] = [
   {
     src: img("screenshots/greeting.png"),
     title: "fish greeting: hardware + congress gimmicks",
+    w: 1240,
+    h: 340,
     alt: "Terminal greeting: pixel 40C3 logo, hardware facts, countdown bar to doors open, hacker ethic of the day, a random citizen, an easter egg line, then a green fish prompt",
     wide: true,
   },
   {
     src: img("screenshots/fzf.png"),
     title: "fzf picker",
+    w: 1240,
+    h: 330,
     alt: "fzf fuzzy finder with green prompt, teal match count and highlighted matches",
     wide: true,
   },
@@ -244,14 +286,70 @@ const lightboxItems: LightboxItem[] = [
   ...wallpapers,
 ].map(({ src, title, alt }) => ({ src, title, alt, caption: alt }));
 
+// New strings on this page (one place, ready for DE/EN).
+const copy = {
+  jumpList: "On this page",
+  jumps: {
+    boot: "Boot",
+    session: "Login",
+    shell: "Shell",
+    tools: "Tools",
+    face: "Avatars",
+    walls: "Wallpapers",
+    install: "Install",
+  },
+  pictures: (n: number) => `${n} pictures`,
+} as const;
+
+// The jump list: every section with its number of pictures.
+const jumps: { id: keyof typeof copy.jumps; count?: number }[] = [
+  { id: "boot", count: boot.length },
+  { id: "session", count: session.length },
+  { id: "shell", count: shell.length },
+  { id: "tools", count: tools.length },
+  { id: "face", count: avatars.length + 1 },
+  { id: "walls", count: wallpapers.length },
+  { id: "install" },
+];
+
+/** The section currently under the sticky jump list. */
+function useCurrentSection(ids: readonly string[]) {
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const seen = new Map<string, boolean>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          seen.set(entry.target.id, entry.isIntersecting);
+        setCurrent(ids.find((id) => seen.get(id)) ?? null);
+      },
+      { rootMargin: "-80px 0px -55% 0px" },
+    );
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, [ids]);
+  return current;
+}
+const jumpIds = jumps.map((jump) => jump.id);
+
 export default function DesktopPage() {
   const [shown, setShown] = useState<number | null>(null);
+  const current = useCurrentSection(jumpIds);
   const openImage = (src: string) =>
     setShown(lightboxItems.findIndex((item) => item.src === src));
   return (
     <OpenImage.Provider value={openImage}>
       <div className="desk-page">
-        <div className="hero">
+        <div className="hero desk-hero">
+          <MotionSlot name="circuit" className="desk-hero-bg">
+            {({ paused }) => (
+              <CircuitPulse pattern={2} height={320} paused={paused} />
+            )}
+          </MotionSlot>
           <div className="hero-copy">
             <p className="eyebrow">
               <span className="signal-dot" />
@@ -286,13 +384,7 @@ export default function DesktopPage() {
             <div className="art-coordinate">
               FIG. 00 / A CITIZEN, ANY CITIZEN
             </div>
-            <ShuffleCitizen
-              className="hero-shuffle"
-              size={320}
-              round
-              animate
-              alt="A random Model Citizen, new on every visit"
-            />
+            <HeroCitizen />
             <span className="art-tag">FNORD.</span>
           </div>
         </div>
@@ -310,6 +402,25 @@ export default function DesktopPage() {
             <b>04</b> APPS + FACE
           </span>
         </div>
+        <nav className="jump-list" aria-label={copy.jumpList}>
+          <ol>
+            {jumps.map(({ id, count }) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  aria-current={current === id ? "true" : undefined}
+                >
+                  {copy.jumps[id]}
+                  {count ? (
+                    <span className="jump-count" title={copy.pictures(count)}>
+                      {count}
+                    </span>
+                  ) : null}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
         <div className="workspace">
           <Section
             id="boot"
@@ -403,6 +514,9 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
                 src={img("avatar/40c3-avatar.png")}
                 alt="Profile picture: a green cat-eared unicorn citizen with blushing cheeks on a purple tile, behind a dark laptop covered in 40C3 stickers"
                 title="Profile picture"
+                w={1024}
+                h={1024}
+                sizes="320px"
               />
               <figcaption>
                 <span className="fig">FIG. 00</span> the profile picture: a
@@ -416,6 +530,9 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
                     src={img(`avatar/options/${name}.png`)}
                     alt={`Avatar option ${name.slice(3).replaceAll("-", " ")}`}
                     title={`Avatar #${name.slice(0, 2)} ${name.slice(3).replaceAll("-", " ")}`}
+                    w={512}
+                    h={512}
+                    sizes="(min-width: 760px) 180px, 45vw"
                   />
                   <figcaption>
                     <span className="fig">#{name.slice(0, 2)}</span>{" "}
@@ -435,6 +552,11 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
             <Figures shots={wallpapers} />
           </Section>
 
+          <MotionSlot name="chaospost">
+            {({ paused }) => (
+              <Chaospost from="REPO" to="~/.config" paused={paused} />
+            )}
+          </MotionSlot>
           <Section
             id="install"
             index="07 / INSTALL"

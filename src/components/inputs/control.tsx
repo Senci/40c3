@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
 import { IconButton } from "../primitives";
+import { Tooltip } from "../tooltip";
+
+/** Built-in strings shared by every value control (one object, so a locale layer can swap it). */
+export const controlCopy = {
+  reset: (label: string) => `Reset ${label}`,
+};
 
 export type ControlHeadProps = {
   label: string;
@@ -25,37 +31,40 @@ export function ControlHead({
   children,
 }: ControlHeadProps) {
   const className = `c40-ctl-label${hideLabel ? " c40-visually-hidden" : ""}`;
+  const labelEl = htmlFor ? (
+    <label
+      id={id}
+      htmlFor={htmlFor}
+      className={className}
+      onDoubleClick={onReset}
+    >
+      {label}
+    </label>
+  ) : (
+    <span id={id} className={className} onDoubleClick={onReset}>
+      {label}
+    </span>
+  );
+  // a hidden label with nothing beside it needs no (empty) header row
+  if (hideLabel && !onReset && children == null) return labelEl;
   return (
     <div className="c40-ctl-head">
-      {htmlFor ? (
-        <label
-          id={id}
-          htmlFor={htmlFor}
-          className={className}
-          onDoubleClick={onReset}
-        >
-          {label}
-        </label>
-      ) : (
-        <span id={id} className={className} onDoubleClick={onReset}>
-          {label}
-        </span>
-      )}
+      {labelEl}
       {onReset && (
-        <IconButton
-          variant="outline"
-          icon="rotate-ccw"
-          label={`Reset ${label}`}
-          title={`Reset ${label}`}
-          className="c40-reset"
-          onClick={onReset}
-        />
+        <Tooltip content={controlCopy.reset(label)}>
+          <IconButton
+            variant="outline"
+            icon="rotate-ccw"
+            label={controlCopy.reset(label)}
+            className="c40-reset"
+            onClick={onReset}
+          />
+        </Tooltip>
       )}
       {children}
     </div>
   );
 }
-
 /** Keys that change a range-like value (used to fire `onChangeEnd` on key-up). */
 export const VALUE_KEYS = new Set([
   "ArrowLeft",

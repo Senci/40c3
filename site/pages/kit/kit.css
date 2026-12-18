@@ -1,37 +1,53 @@
-/* Interface kit page: component demos, gallery, foundations. */
+/* Interface kit page: install, component demos, inputs bench, gallery, foundations. */
+
+/* demo cards size their insides by their own width, not the viewport */
+.component-grid > *,
+.recipe-cards > *,
+.input-bench > *,
+.graphic-card,
+.foundation-grid > * {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
 .component-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-m);
 }
 .monitor-stats {
   display: flex;
-  gap: 44px;
-  margin: 22px 0;
+  flex-wrap: wrap;
+  gap: var(--space-m) var(--space-xl);
+  margin-block: 22px;
 }
 .monitor-stats > div {
   display: grid;
 }
 .monitor-stats strong {
   font:
-    400 56px/1 "Jersey 10",
+    400 clamp(2.75rem, 2rem + 4cqi, 3.5rem) / 1 "Jersey 10",
     monospace;
 }
 .monitor-stats span {
-  font-size: 12px;
+  font-size: var(--step-label);
   color: var(--c40-muted);
 }
 .activity {
-  border-top: 1px solid var(--c40-line);
+  border-block-start: 1px solid var(--c40-line);
 }
 .activity > div {
   display: grid;
   grid-template-columns: 50px 1fr auto;
   align-items: center;
   gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--c40-line);
-  font-size: 12px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--c40-line);
+  font-size: var(--step-label);
+}
+@container (max-width: 22rem) {
+  .activity > div {
+    grid-template-columns: 44px 1fr auto;
+  }
 }
 .activity > div > span:first-child {
   color: var(--c40-muted);
@@ -41,33 +57,33 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 16px;
-  font-size: 12px;
+  margin-block-start: 16px;
+  font-size: var(--step-label);
 }
 .c40-panel form {
-  margin-top: 24px;
+  margin-block-start: 24px;
 }
 .c40-panel form > button {
-  margin-top: 20px;
+  margin-block-start: 20px;
 }
 .c40-panel form p {
-  font-size: 12px;
+  font-size: var(--step-label);
 }
 .recipe-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 24px;
-  margin: 32px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-m);
+  margin-block: var(--space-l);
 }
 .recipe-grid .muted {
-  font-size: 12px;
+  font-size: var(--step-label);
 }
 .statement {
   border: 1px solid var(--c40-line);
-  padding: 36px;
+  padding: var(--space-l);
 }
 .statement h2 {
-  font-size: 64px;
+  font-size: var(--step-statement);
   margin: 20px 0 10px;
 }
 .statement p:last-child {
@@ -78,11 +94,147 @@
   gap: 20px;
   align-content: start;
 }
+
+/* 00 / INSTALL: three numbered steps, side by side where they fit */
+.kit-install {
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding-block: var(--space-xl) 0;
+  padding-inline: var(--gutter-start) var(--gutter-end);
+  scroll-margin-block-start: 20px;
+}
+.install-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-m);
+  counter-reset: none;
+}
+.install-steps > li {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--c40-line);
+  padding: var(--space-m);
+  min-inline-size: 0;
+}
+.install-steps h3 {
+  margin: 0;
+  font-size: var(--step-h3);
+}
+.install-steps p {
+  margin-block: 8px 0;
+  font-size: var(--step-label);
+}
+.install-steps .usage {
+  margin-block-start: auto;
+  padding-block-start: 16px;
+}
+
+/* 02 / INPUTS: a live bench and copyable recipes */
+.input-bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-m);
+}
+@media (min-width: 48rem) {
+  .input-bench {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+}
+.bench-stage {
+  display: grid;
+  align-content: start;
+  gap: var(--space-s);
+}
+.bench-history {
+  display: flex;
+  gap: 8px;
+}
+.bench-citizen {
+  inline-size: min(100%, 320px);
+  block-size: auto;
+  aspect-ratio: 1;
+  justify-self: center;
+}
+.bench-readout {
+  margin: 0;
+  font-size: var(--step-label);
+  overflow-wrap: anywhere;
+}
+.bench-controls,
+.bench-wide {
+  display: grid;
+  gap: var(--space-m);
+  align-content: start;
+}
+.bench-wide {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+/* narrow bench cards (phones at 320px): segments wrap, X/Y fields stack */
+@container (max-width: 20rem) {
+  .bench-controls .c40-segmented-row {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    justify-self: stretch;
+  }
+  .bench-controls .c40-xypad-readout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.recipe-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-m);
+  margin-block-start: var(--space-xl);
+}
+.recipe-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--c40-line);
+  padding: var(--space-m);
+}
+.recipe-card h3 {
+  margin: 0 0 6px;
+  font-size: var(--step-h3);
+}
+.recipe-card p {
+  margin-block: 6px;
+  font-size: var(--step-body);
+  line-height: 1.6;
+}
+.recipe-card .recipe-keys {
+  font-size: var(--step-label);
+}
+.recipe-card .usage {
+  margin-block-start: auto;
+  padding-block-start: 12px;
+}
+.shuffle-card {
+  gap: var(--space-s);
+  align-items: stretch;
+}
+.shuffle-card .c40-shuffle {
+  align-self: center;
+}
+
+/* Towel Day (25 May) */
+.towel-badge {
+  position: absolute;
+  inset-block-start: 15px;
+  inset-inline-end: 16px;
+  z-index: 2;
+  max-inline-size: 60%;
+}
+
 .gallery-tools {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 24px;
-  margin-top: 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-m);
+  margin-block-start: var(--space-l);
 }
 .select-label {
   display: grid;
@@ -91,7 +243,7 @@
   font-weight: 700;
 }
 .select-label select {
-  min-height: 44px;
+  min-block-size: var(--tap);
   border: 1px solid var(--c40-line);
   background: var(--c40-bg);
   color: var(--c40-fg);
@@ -102,38 +254,40 @@
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: 20px;
-  font-size: 12px;
+  margin-block-start: 20px;
+  font-size: var(--step-label);
 }
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-m);
 }
 .graphic-card {
   border: 1px solid var(--c40-line);
-  min-width: 0;
 }
 .graphic-preview {
-  height: 220px;
-  padding: 24px;
+  aspect-ratio: 4 / 3;
+  max-block-size: 260px;
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: var(--space-m);
   background: var(--color-dark);
   display: grid;
   place-items: center;
-  border-bottom: 1px solid var(--c40-line);
+  border-block-end: 1px solid var(--c40-line);
 }
 .graphic-preview[data-surface="pale"] {
   background: var(--color-neutral);
 }
 .graphic-preview .c40-lightbox-trigger {
-  height: 100%;
+  block-size: 100%;
   display: grid;
   place-items: center;
 }
 .graphic-preview img {
-  max-height: 172px;
-  max-width: 100%;
-  width: auto;
+  max-block-size: 172px;
+  max-inline-size: 100%;
+  inline-size: auto;
 }
 .graphic-meta {
   padding: 18px;
@@ -143,7 +297,7 @@
   margin: 0 0 8px;
 }
 .graphic-meta > span {
-  font-size: 12px;
+  font-size: var(--step-label);
   color: var(--c40-muted);
 }
 .graphic-meta .usage {
@@ -152,22 +306,23 @@
 .graphic-meta .usage pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  margin-bottom: 12px;
+  margin-block-end: 12px;
 }
 .graphic-meta .usage [role="status"] {
   display: block;
-  margin-top: 8px;
+  margin-block-start: 8px;
 }
 .foundation-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  margin: 32px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-m);
+  margin-block: var(--space-l);
 }
 .type-specimen {
   font:
-    56px/1 "Jersey 10",
+    clamp(2.5rem, 1.5rem + 6cqi, 3.5rem) / 1 "Jersey 10",
     monospace;
+  overflow-wrap: anywhere;
 }
 .swatches {
   display: flex;
@@ -179,50 +334,18 @@
   gap: 8px;
 }
 .swatches span {
-  width: 56px;
-  height: 56px;
+  inline-size: 56px;
+  block-size: 56px;
   border: 1px solid var(--c40-line);
 }
 .swatches code {
-  font-size: 12px;
-}
-@media (max-width: 900px) {
-  .component-grid,
-  .recipe-grid {
-    grid-template-columns: 1fr;
-  }
-  .gallery-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  font-size: var(--step-label);
 }
 @media (max-width: 560px) {
-  /* four toolkit tabs as a 2 × 2 grid: nothing hides off-screen */
+  /* the toolkit tabs as a 2-column grid: nothing hides off-screen */
   .workspace > .c40-tabs > [role="tablist"] {
     display: grid;
     grid-template-columns: 1fr 1fr;
     overflow: visible;
-  }
-  .activity > div {
-    grid-template-columns: 44px 1fr auto;
-  }
-  .monitor-stats {
-    gap: 28px;
-  }
-  .gallery-tools,
-  .gallery-grid,
-  .foundation-grid {
-    grid-template-columns: 1fr;
-  }
-  .gallery-tools {
-    gap: 14px;
-  }
-  .graphic-preview {
-    height: 240px;
-  }
-  .statement {
-    padding: 24px;
-  }
-  .statement h2 {
-    font-size: 50px;
   }
 }

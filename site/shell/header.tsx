@@ -3,6 +3,15 @@ import { Artwork, IconButton } from "../../src";
 import { navigate, pages, routeHref, type PageId } from "../router";
 import type { Theme } from "../theme";
 import { SourceCorner } from "./credit";
+import { setHeartOfGold } from "./heart-of-gold";
+import { InstallButton } from "./install";
+
+const copy = {
+  heartOfGold: "Heart of Gold · improbability 2",
+  heartOfGoldOdds: "276,709",
+  heartOfGoldTail: " : 1",
+  land: "Esc to land",
+} as const;
 
 export type PageLoaders = Record<PageId, () => Promise<unknown>>;
 
@@ -25,11 +34,13 @@ export function Header({
   theme,
   onTheme,
   preload,
+  heartOfGold,
 }: {
   page: PageId;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   preload: PageLoaders;
+  heartOfGold: boolean;
 }) {
   const next = theme === "dark" ? "light" : "dark";
   return (
@@ -48,13 +59,17 @@ export function Header({
             MODEL CITIZENS<span className="muted"> / COMMUNITY EDITION</span>
           </span>
         </a>
-        <IconButton
-          className="theme-toggle"
-          variant="outline"
-          icon={theme === "dark" ? "sun" : "moon"}
-          label={`Switch to ${next} mode`}
-          onClick={() => onTheme(next)}
-        />
+        <div className="site-actions">
+          {/* TODO(i18n): the DE/EN switch goes here, before the install button */}
+          <InstallButton />
+          <IconButton
+            className="theme-toggle"
+            variant="outline"
+            icon={theme === "dark" ? "sun" : "moon"}
+            label={`Switch to ${next} mode`}
+            onClick={() => onTheme(next)}
+          />
+        </div>
       </div>
       <nav className="site-nav" aria-label="Pages">
         <ul>
@@ -74,6 +89,20 @@ export function Header({
         </ul>
       </nav>
       <SourceCorner />
+      {heartOfGold && (
+        <button
+          type="button"
+          className="hog-badge"
+          onClick={() => setHeartOfGold(false)}
+        >
+          <span>
+            {copy.heartOfGold}
+            <sup>{copy.heartOfGoldOdds}</sup>
+            {copy.heartOfGoldTail}
+          </span>
+          <span className="hog-exit">{copy.land}</span>
+        </button>
+      )}
     </header>
   );
 }

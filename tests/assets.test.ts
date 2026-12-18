@@ -95,6 +95,12 @@ test("runtime source never injects markup or requests remote services", async ()
     "site/pages/kit/foundations.tsx",
     "site/pages/generator/generator.tsx",
     "site/pages/desktop/desktop.tsx",
+    "site/pages/kit/inputs.tsx",
+    "site/pages/kit/motion.tsx",
+    "site/shell/heart-of-gold.ts",
+    "site/shell/install.tsx",
+    "site/shell/motion-slot.tsx",
+    "site/shell/hero-citizen.tsx",
   ])
     expect(await readFile(file, "utf8")).not.toMatch(
       /dangerouslySetInnerHTML|innerHTML|\bfetch\(|https?:\/\//,

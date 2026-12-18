@@ -38,7 +38,7 @@ export function Gallery() {
     <section aria-label="Official graphic gallery">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">03 / VISUAL VOCABULARY</p>
+          <p className="eyebrow">04 / VISUAL VOCABULARY</p>
           <h2>Citizens, not stock art.</h2>
         </div>
         <Badge>Official assets · CC0</Badge>

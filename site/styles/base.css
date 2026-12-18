@@ -1,4 +1,29 @@
-/* Shared page furniture: document, hero, section headings, code usage. */
+/* Shared page furniture: tokens, document, hero, section headings, code usage. */
+
+/* Fluid tokens: everything scales between a 320px phone and a 1920px desk. */
+:root {
+  --space-2xs: clamp(0.375rem, 0.33rem + 0.2vw, 0.5rem);
+  --space-xs: clamp(0.5rem, 0.43rem + 0.35vw, 0.75rem);
+  --space-s: clamp(0.75rem, 0.66rem + 0.45vw, 1rem);
+  --space-m: clamp(1rem, 0.85rem + 0.75vw, 1.5rem);
+  --space-l: clamp(1.5rem, 1.2rem + 1.5vw, 2.5rem);
+  --space-xl: clamp(2rem, 1.4rem + 3vw, 4rem);
+  --space-2xl: clamp(2.75rem, 1.9rem + 4.25vw, 5.5rem);
+  /* page gutters plus the notch on an installed, landscape phone */
+  --gutter: clamp(1rem, 4vw, 4rem);
+  --gutter-start: max(var(--gutter), env(safe-area-inset-left, 0px));
+  --gutter-end: max(var(--gutter), env(safe-area-inset-right, 0px));
+  --page-max: 100rem;
+  /* type: 12px is the floor for labels, 14px for body copy */
+  --step-label: 0.75rem;
+  --step-body: clamp(0.8125rem, 0.79rem + 0.12vw, 0.875rem);
+  --step-h3: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --step-h2: clamp(2.25rem, 1.95rem + 1.5vw, 3rem);
+  --step-statement: clamp(2.75rem, 2.2rem + 2.75vw, 4rem);
+  --step-h1: clamp(4.5rem, 2.6rem + 9.5vw, 9.625rem);
+  --tap: 44px;
+}
+
 html {
   scroll-behavior: smooth;
   /* matches the inline pre-paint script in index.html: no white overscroll */
@@ -14,7 +39,9 @@ body {
 }
 .app {
   position: relative;
-  min-height: 100vh;
+  /* dvh follows the mobile URL bar; vh is the fallback */
+  min-block-size: 100vh;
+  min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -35,7 +62,7 @@ body {
   color: var(--c40-muted);
 }
 .eyebrow {
-  font-size: 12px;
+  font-size: var(--step-label);
   letter-spacing: 0.12em;
   font-weight: 700;
   display: flex;
@@ -43,50 +70,58 @@ body {
   gap: 10px;
 }
 .signal-dot {
-  width: 7px;
-  height: 7px;
+  inline-size: 7px;
+  block-size: 7px;
   flex: none;
   background: var(--color-primary);
   display: inline-block;
 }
 .hero {
-  max-width: 1600px;
-  margin: auto;
+  position: relative;
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  min-height: 570px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
 }
 .hero-copy {
-  padding: 62px 4vw 68px;
-  min-width: 0;
+  padding-block: var(--space-xl);
+  padding-inline: var(--gutter-start) var(--gutter);
+  min-inline-size: 0;
 }
 .hero h1 {
-  font-size: clamp(90px, 9vw, 154px);
-  margin: 30px 0 24px;
+  font-size: var(--step-h1);
+  margin-block: var(--space-m);
 }
 .hero-description {
-  font-size: 14px;
+  font-size: var(--step-body);
   line-height: 1.8;
+  max-inline-size: 60ch;
 }
 .hero-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 22px;
-  margin-top: 30px;
+  gap: var(--space-s);
+  margin-block-start: var(--space-l);
 }
 .hero-actions a {
   text-decoration: none;
 }
+.hero-note {
+  font-size: var(--step-label);
+  margin-block-start: var(--space-s);
+}
 .hero-actions > span {
-  font-size: 12px;
+  font-size: var(--step-label);
 }
 .hero-art {
   position: relative;
   display: grid;
   place-items: center;
-  min-width: 0;
+  min-inline-size: 0;
   overflow: hidden;
-  margin: 32px 4vw 32px 0;
+  margin-block: var(--space-l);
+  margin-inline: var(--gutter-start) var(--gutter-end);
   border: 1px solid var(--c40-line);
   background-image:
     linear-gradient(var(--c40-line) 1px, transparent 1px),
@@ -105,98 +140,131 @@ body {
 }
 .hero-art img {
   position: relative;
-  width: 65%;
-  max-height: 350px;
+  inline-size: 65%;
+  max-block-size: 350px;
   z-index: 1;
   filter: drop-shadow(12px 12px 0 var(--c40-bg));
 }
 /* the hero citizen is a ShuffleCitizen: new on each visit, rerolled by its button */
+.hero-shuffle-wrap {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 100%;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-s);
+  margin-block: 56px 80px;
+}
 .hero-art .hero-shuffle {
   position: relative;
   z-index: 1;
-  margin: 56px 0 72px;
+}
+.hero-edit {
+  position: relative;
+  z-index: 2;
+  min-block-size: var(--tap);
+  background: var(--c40-bg);
+  text-decoration: none;
+}
+.hero-edit svg {
+  inline-size: 16px;
+  block-size: 16px;
 }
 .hero-art .hero-shuffle .c40-shuffle-stage {
   /* room for the drop shadow; the glitch uses clip-path, not overflow */
   overflow: visible;
+  inline-size: min(320px, 62vw);
+  block-size: auto;
+  aspect-ratio: 1;
 }
 .hero-art .hero-shuffle img {
-  width: 100%;
-  height: auto;
-  max-height: none;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: none;
   filter: drop-shadow(10px 10px 0 var(--color-primary));
 }
 .art-coordinate {
   position: absolute;
-  top: 15px;
-  left: 16px;
-  font-size: 12px;
+  inset-block-start: 15px;
+  inset-inline-start: 16px;
+  font-size: var(--step-label);
   z-index: 1;
   background: var(--c40-bg);
   padding: 3px 6px;
 }
 .art-tag {
   position: absolute;
-  bottom: 30px;
-  left: 24px;
+  inset-block-end: 30px;
+  inset-inline-start: 24px;
   transform: rotate(-5deg);
   background: var(--color-additional-04);
   color: var(--color-dark);
   padding: 7px 12px;
   z-index: 2;
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--step-label);
 }
 .art-cross {
   position: absolute;
-  bottom: 12px;
-  right: 15px;
+  inset-block-end: 12px;
+  inset-inline-end: 15px;
   z-index: 1;
   font-size: 25px;
 }
 .spec-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(50%, 12rem), 1fr));
   border-block: 1px solid var(--c40-line);
-  max-width: 1600px;
-  margin: auto;
-  padding: 0 4vw;
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter-start) var(--gutter-end);
 }
 .spec-strip span {
-  font-size: 12px;
-  padding: 20px 12px;
+  font-size: var(--step-label);
+  padding: var(--space-m) var(--space-xs);
   letter-spacing: 0.05em;
-  border-right: 1px solid var(--c40-line);
+  border-inline-end: 1px solid var(--c40-line);
+  /* every cell draws its own top rule; the strip's border hides the first row's */
+  margin-block-start: -1px;
+  border-block-start: 1px solid var(--c40-line);
 }
 .spec-strip b {
-  margin-right: 12px;
+  margin-inline-end: 12px;
   color: var(--c40-muted);
 }
 .spec-strip span:first-child {
-  border-left: 1px solid var(--c40-line);
+  border-inline-start: 1px solid var(--c40-line);
 }
 .workspace {
-  padding: 48px 4vw 64px;
-  max-width: 1600px;
-  margin: auto;
-  scroll-margin-top: 20px;
+  padding-block: var(--space-xl);
+  padding-inline: var(--gutter-start) var(--gutter-end);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  scroll-margin-block-start: 20px;
 }
 .section-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: 24px;
-  margin: 12px 0 28px;
+  gap: var(--space-xs) var(--space-m);
+  margin-block: 12px var(--space-l);
 }
 .section-heading h2 {
-  font-size: 48px;
+  font-size: var(--step-h2);
   margin: 10px 0 0;
+  overflow-wrap: anywhere;
 }
 .section-heading > span {
-  font-size: 12px;
+  font-size: var(--step-label);
+}
+.section-lead {
+  max-inline-size: 72ch;
+  line-height: 1.7;
 }
 .panel-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -205,7 +273,7 @@ body {
   margin: 0;
 }
 .c40-panel > .muted {
-  font-size: 12px;
+  font-size: var(--step-label);
 }
 .button-row {
   display: flex;
@@ -217,146 +285,63 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
+  margin-block-start: 16px;
 }
 .usage pre {
-  flex: 1;
-  min-width: 0;
-  max-width: 100%;
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   margin: 0;
   padding: 12px;
   border: 1px solid var(--c40-line);
-  font-size: 12px;
+  font-size: var(--step-label);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--c40-bg);
 }
 .usage button {
   padding: 10px;
-  min-height: 44px;
-  font-size: 12px;
+  min-block-size: var(--tap);
+  font-size: var(--step-label);
 }
 .usage button svg {
-  width: 16px;
-  height: 16px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 .usage [role="status"] {
   flex-basis: 100%;
-  font-size: 12px;
+  font-size: var(--step-label);
+}
+.usage [role="status"]:empty {
+  display: none;
 }
 .fig {
   font-weight: 700;
   color: var(--c40-muted);
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 }
-@media (max-width: 900px) {
-  .hero {
-    min-height: 0;
-  }
-  .hero-copy {
-    padding-top: 40px;
-  }
-  .hero h1 {
-    font-size: 100px;
-  }
-  .hero-actions {
-    align-items: start;
-    flex-direction: column;
-  }
-  .hero-art {
-    margin-left: 0;
-  }
-  .hero-art img {
-    width: 80%;
-  }
-  .spec-strip span {
-    padding: 16px 8px;
-  }
-  .spec-strip b {
-    display: block;
-  }
-  .section-heading {
-    align-items: start;
-  }
-  .section-heading > span {
-    max-width: 160px;
-  }
-}
 /* Phones: tighter spacing, never smaller text (12px floor for labels). */
 @media (max-width: 560px) {
-  .hero {
-    grid-template-columns: 1fr;
-  }
-  .hero-copy {
-    padding: 34px 5vw;
-  }
-  .hero h1 {
-    font-size: clamp(72px, 23vw, 100px);
-    margin: 22px 0;
-  }
   .hero .eyebrow {
     letter-spacing: 0.05em;
   }
-  .hero-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 14px;
-  }
-  .hero-actions > span {
-    max-width: 180px;
-  }
-  .hero-art {
-    height: 290px;
-    margin: 0 5vw 28px;
-  }
-  .hero-art img {
-    height: 220px;
-    width: auto;
-  }
-  .hero-art:has(.hero-shuffle) {
-    height: auto;
-  }
-  .hero-art .hero-shuffle {
-    margin: 48px 0 92px;
+  .hero-shuffle-wrap {
+    margin-block: 48px 84px;
   }
   .hero-art .hero-shuffle .c40-shuffle-stage {
-    width: min(220px, 62vw);
-  }
-  .spec-strip {
-    grid-template-columns: 1fr 1fr;
-    padding: 0 5vw;
-  }
-  .spec-strip span:nth-child(3) {
-    border-left: 1px solid var(--c40-line);
-  }
-  .spec-strip span {
-    border-bottom: 1px solid var(--c40-line);
-  }
-  .spec-strip b {
-    display: inline;
-  }
-  .workspace {
-    padding: 28px 5vw 40px;
+    inline-size: min(220px, 62vw);
   }
   .c40 [role="tab"] {
     padding: 12px 16px;
-    font-size: 12px;
+    font-size: var(--step-label);
   }
   .c40 [role="tabpanel"] {
-    padding-top: 22px;
-  }
-  .section-heading {
-    display: block;
-  }
-  .section-heading h2 {
-    font-size: 42px;
-    margin-bottom: 14px;
+    padding-block-start: 22px;
   }
   .c40-panel {
     padding: 18px;
@@ -365,6 +350,6 @@ body {
     font-size: 14px;
   }
   .c40-badge {
-    font-size: 12px;
+    font-size: var(--step-label);
   }
 }

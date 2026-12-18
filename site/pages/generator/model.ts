@@ -1,0 +1,545 @@
+// Pure generator logic: rail items, lock keys, dice merging, Mutate, change descriptions.
+import {
+  citizenOptions,
+  hexToHsv,
+  hsvToHex,
+  isIdentity,
+  palette,
+  partLabel,
+  transformLimits,
+  type CitizenLayer,
+  type CitizenPartName,
+  type CitizenSpec,
+  type LayerTransform,
+} from "../../../src";
+import { copy } from "./copy";
+
+/** What the rail can select: every citizen layer, plus global colours and the scene. */
+export type ItemId = CitizenLayer | "colours" | "scene";
+
+type PartSlot = "body" | "head" | "eyes" | "nose" | "mouth" | "hair" | "hat";
+type DecoSlot = "decoHead" | "decoBody";
+export type LayerInfo = {
+  id: CitizenLayer;
+  label: string;
+  /** Catalogue folder for part layers. */
+  folder?: string;
+  optional?: boolean;
+  multiple?: boolean;
+};
+
+export const layers: readonly LayerInfo[] = [
+  { id: "body", label: copy.items.body, folder: "Body" },
+  { id: "head", label: copy.items.head, folder: "Head" },
+  { id: "eyes", label: copy.items.eyes, folder: "Eyes", optional: true },
+  { id: "nose", label: copy.items.nose, folder: "Nose", optional: true },
+  { id: "mouth", label: copy.items.mouth, folder: "Mouth", optional: true },
+  { id: "hair", label: copy.items.hair, folder: "Hair", optional: true },
+  { id: "hat", label: copy.items.hat, folder: "Hat", optional: true },
+  {
+    id: "decoHead",
+    label: copy.items.decoHead,
+    folder: "Deco_Head",
+    multiple: true,
+  },
+  {
+    id: "decoBody",
+    label: copy.items.decoBody,
+    folder: "Deco_Body",
+    multiple: true,
+  },
+  { id: "laptop", label: copy.items.laptop },
+  { id: "sparkles", label: copy.items.sparkles },
+];
+export const items: readonly { id: ItemId; label: string }[] = [
+  ...layers,
+  { id: "colours", label: copy.items.colours },
+  { id: "scene", label: copy.items.scene },
+];
+export const itemLabel = (id: ItemId) =>
+  items.find((i) => i.id === id)?.label ?? id;
+export const layerInfo = (id: ItemId) => layers.find((l) => l.id === id);
+export const isLayer = (id: ItemId): id is CitizenLayer =>
+  id !== "colours" && id !== "scene";
+
+export const OFFICIAL = {
+  main: "#75b54b",
+  accent: "#dfeed5",
+  outline: "#031202",
+} as const;
+export const NONE = "none";
+
+const PART_SLOTS: readonly string[] = [
+  "body",
+  "head",
+  "eyes",
+  "nose",
+  "mouth",
+  "hair",
+  "hat",
+];
+const isPartSlot = (id: string): id is PartSlot => PART_SLOTS.includes(id);
+const isDeco = (id: string): id is DecoSlot =>
+  id === "decoHead" || id === "decoBody";
+
+/* ----------------------------------------------------------------- locks */
+
+export type ColourKey = "main" | "accent" | "outline";
+export type SceneKey =
+  "background" | "pattern" | "laptop" | "sparkles" | "frame";
+/**
+ * One lockable option. Dice, Mutate and per-row dice leave locked options alone.
+ * `part.*` = the part choice, `tint.*` / `place.*` = a layer's tint / placement.
+ */
+export type LockKey =
+  | `part.${PartSlot | DecoSlot}`
+  | `color.${ColourKey}`
+  | `tint.${CitizenLayer}`
+  | `place.${CitizenLayer}`
+  | `scene.${SceneKey}`;
+
+/** The keys behind one rail row, in display order. */
+export function rowKeys(id: ItemId): LockKey[] {
+  if (id === "colours") return ["color.main", "color.accent", "color.outline"];
+  if (id === "scene")
+    return ["scene.background", "scene.pattern", "scene.frame"];
+  const own: LockKey =
+    id === "laptop" || id === "sparkles" ? `scene.${id}` : `part.${id}`;
+  return [own, `tint.${id}`, `place.${id}`];
+}
+export const allLockKeys: readonly LockKey[] = items.flatMap((i) =>
+  rowKeys(i.id),
+);
+const lockKeySet = new Set<string>(allLockKeys);
+export const isLockKey = (s: string): s is LockKey => lockKeySet.has(s);
+
+/** Human name of a lock key, e.g. "Head part", "Skin colour", "Head placement". */
+export function lockName(key: LockKey): string {
+  const [kind = "", what = ""] = key.split(".");
+  if (kind === "color")
+    return copy.lockName.colour(copy.colourNames[what as ColourKey]);
+  if (kind === "scene")
+    return what === "laptop" || what === "sparkles"
+      ? itemLabel(what)
+      : copy.sceneNames[what as "background" | "pattern" | "frame"];
+  const label = itemLabel(what as ItemId);
+  return kind === "part"
+    ? copy.lockName.part(label)
+    : kind === "tint"
+      ? copy.lockName.tint(label)
+      : copy.lockName.place(label);
+}
+
+type Mutable = { -readonly [K in keyof CitizenSpec]: CitizenSpec[K] };
+function copyField<K extends keyof CitizenSpec>(
+  to: Mutable,
+  from: CitizenSpec,
+  key: K,
+) {
+  if (from[key] !== undefined) to[key] = from[key];
+  else delete to[key];
+}
+const SCENE_FIELDS: Record<SceneKey, readonly (keyof CitizenSpec)[]> = {
+  background: ["background", "backgroundTo", "backgroundAngle"],
+  pattern: [
+    "pattern",
+    "patternColor",
+    "patternOpacity",
+    "patternScale",
+    "patternRotate",
+  ],
+  laptop: ["laptop"],
+  sparkles: ["sparkles"],
+  frame: ["frame"],
+};
+
+/** Copy the fields behind one lock key from `from` into a copy of `to`. */
+export function copyKey(
+  to: CitizenSpec,
+  from: CitizenSpec,
+  key: LockKey,
+): CitizenSpec {
+  const out: Mutable = { ...to };
+  const [kind = "", what = ""] = key.split(".");
+  if (kind === "part" || kind === "color")
+    copyField(out, from, what as keyof CitizenSpec);
+  else if (kind === "tint") {
+    const layer = what as CitizenLayer;
+    return withTint(out, layer, from.tint?.[layer] ?? null);
+  } else if (kind === "place") {
+    const layer = what as CitizenLayer;
+    return withTransform(out, layer, from.transforms?.[layer] ?? null);
+  } else
+    for (const f of SCENE_FIELDS[what as SceneKey] ?? [])
+      copyField(out, from, f);
+  return out;
+}
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const fieldsOf = (spec: CitizenSpec, key: LockKey) =>
+  copyKey({} as CitizenSpec, spec, key);
+/** The lock keys whose options differ between two specs. */
+export const changedKeys = (a: CitizenSpec, b: CitizenSpec) =>
+  allLockKeys.filter((k) => !same(fieldsOf(a, k), fieldsOf(b, k)));
+
+/** `rolled` with every locked option taken back from `current`. */
+export function applyLocks(
+  rolled: CitizenSpec,
+  current: CitizenSpec,
+  locks: ReadonlySet<LockKey>,
+): CitizenSpec {
+  let out = rolled;
+  for (const key of locks) out = copyKey(out, current, key);
+  return out;
+}
+
+// Locks travel in the link as `&l=part.head,color.main`; unknown names are ignored.
+export const encodeLocks = (locks: ReadonlySet<LockKey>) =>
+  allLockKeys.filter((k) => locks.has(k)).join(",");
+export const decodeLocks = (raw: string | null): Set<LockKey> =>
+  new Set(
+    (raw ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(isLockKey),
+  );
+
+/* ------------------------------------------------------------- summaries */
+
+/** Short "what is there" text for a rail row, e.g. "Cat" or "2 picked". */
+export function summary(spec: CitizenSpec, id: ItemId): string {
+  if (isPartSlot(id)) {
+    const part = spec[id];
+    return part ? partLabel(part) : copy.summary.none;
+  }
+  if (isDeco(id)) {
+    const list = spec[id] ?? [];
+    if (list.length === 0) return copy.summary.none;
+    return list.length === 1
+      ? partLabel(list[0]!)
+      : copy.summary.picked(list.length);
+  }
+  const { on, off } = copy.summary;
+  if (id === "laptop") return spec.laptop ? on : off;
+  if (id === "sparkles") return spec.sparkles ? on : off;
+  if (id === "colours") return spec.main ?? OFFICIAL.main;
+  if (!spec.background) return copy.summary.transparent;
+  return spec.backgroundTo ? copy.summary.gradient : copy.summary.solid;
+}
+
+/** Tweaked beyond the part choice: placement, tint, custom colours, framing. */
+export function changed(spec: CitizenSpec, id: ItemId): boolean {
+  if (isLayer(id))
+    return !isIdentity(spec.transforms?.[id]) || !!spec.tint?.[id];
+  if (id === "colours")
+    return (
+      (spec.main ?? OFFICIAL.main) !== OFFICIAL.main ||
+      (spec.accent ?? OFFICIAL.accent) !== OFFICIAL.accent ||
+      (spec.outline ?? OFFICIAL.outline) !== OFFICIAL.outline
+    );
+  return !isIdentity(spec.frame);
+}
+
+/** "Head", "Head and Eyes" or "4 things" — for undo/redo announcements. */
+export function describeChange(a: CitizenSpec, b: CitizenSpec): string {
+  const keys = changedKeys(a, b);
+  const rows = items.filter((i) => rowKeys(i.id).some((k) => keys.includes(k)));
+  if (rows.length === 0) return "nothing";
+  if (rows.length === 1) return rows[0]!.label;
+  if (rows.length === 2) return `${rows[0]!.label} and ${rows[1]!.label}`;
+  return `${rows.length} things`;
+}
+
+/** True if any value is exactly 42 (or 0.42, shown as 42 %), or a colour is #424242. */
+export function hasAnswer(spec: CitizenSpec): boolean {
+  let hit = false;
+  JSON.stringify(spec, (_key, v: unknown) => {
+    if (typeof v === "number" && (v === 42 || v === 0.42)) hit = true;
+    if (typeof v === "string" && v.toLowerCase() === "#424242") hit = true;
+    return v;
+  });
+  return hit;
+}
+
+/* ------------------------------------------------------------ transforms */
+
+/** Drop default fields so links stay short and "changed" stays honest. */
+export function cleanTransform(t: LayerTransform): LayerTransform | undefined {
+  const out: LayerTransform = {};
+  if (t.x) out.x = Math.round(t.x);
+  if (t.y) out.y = Math.round(t.y);
+  if (t.scale !== undefined && t.scale !== 1)
+    out.scale = Math.round(t.scale * 100) / 100;
+  if (t.rotate) out.rotate = Math.round(t.rotate);
+  if (t.flip) out.flip = true;
+  return isIdentity(out) ? undefined : out;
+}
+
+export function withTransform(
+  spec: CitizenSpec,
+  layer: CitizenLayer,
+  patch: LayerTransform | null,
+): CitizenSpec {
+  const next = { ...(spec.transforms ?? {}) };
+  const t = patch && cleanTransform({ ...next[layer], ...patch });
+  if (t) next[layer] = t;
+  else delete next[layer];
+  const out: CitizenSpec = { ...spec, transforms: next };
+  if (Object.keys(next).length === 0) delete out.transforms;
+  return out;
+}
+
+export function withFrame(
+  spec: CitizenSpec,
+  patch: LayerTransform | null,
+): CitizenSpec {
+  const t = patch && cleanTransform({ ...spec.frame, ...patch });
+  const out = { ...spec };
+  if (t) out.frame = t;
+  else delete out.frame;
+  return out;
+}
+
+export function withTint(
+  spec: CitizenSpec,
+  layer: CitizenLayer,
+  hex: string | null,
+): CitizenSpec {
+  const next = { ...(spec.tint ?? {}) };
+  if (hex) next[layer] = hex;
+  else delete next[layer];
+  const out: CitizenSpec = { ...spec, tint: next };
+  if (Object.keys(next).length === 0) delete out.tint;
+  return out;
+}
+
+export type BackgroundMode = "none" | "solid" | "gradient";
+export const backgroundMode = (spec: CitizenSpec): BackgroundMode =>
+  !spec.background ? "none" : spec.backgroundTo ? "gradient" : "solid";
+
+/* ------------------------------------------------------- dice and Mutate */
+
+type Random = () => number;
+const pickFrom = <T>(random: Random, list: readonly T[]) =>
+  list[Math.min(list.length - 1, Math.floor(random() * list.length))] as T;
+const signed = (random: Random, min: number, max: number) =>
+  (random() < 0.5 ? -1 : 1) * Math.round(min + random() * (max - min));
+const within = (v: number, l: { min: number; max: number }) =>
+  Math.min(l.max, Math.max(l.min, v));
+const wrapDeg = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
+
+const optionsOf = (slot: PartSlot | DecoSlot) =>
+  citizenOptions(layerInfo(slot)?.folder ?? "") as CitizenPartName[];
+
+/** A different part for a slot (decorations: one item on or off). */
+function nudgePart(
+  spec: CitizenSpec,
+  slot: PartSlot | DecoSlot,
+  random: Random,
+): CitizenSpec {
+  const options = optionsOf(slot);
+  if (isDeco(slot)) {
+    const now = spec[slot] ?? [];
+    const item = pickFrom(random, options);
+    return {
+      ...spec,
+      [slot]: now.includes(item)
+        ? now.filter((n) => n !== item)
+        : [...now, item],
+    };
+  }
+  return {
+    ...spec,
+    [slot]: pickFrom(
+      random,
+      options.filter((o) => o !== spec[slot]),
+    ),
+  };
+}
+
+/** Nudge a colour's hue (or lightness, for greys) by a small, visible amount. */
+export function nudgeColour(hex: string, random: Random): string {
+  const from = hex.toLowerCase();
+  const hsv = hexToHsv(from) ?? { h: 0, s: 0, v: 50 };
+  if (hsv.s > 8 && random() < 0.6) {
+    const out = hsvToHex({
+      ...hsv,
+      h: (hsv.h + signed(random, 12, 30) + 360) % 360,
+    });
+    if (out !== from) return out;
+  }
+  const d = signed(random, 10, 18);
+  const v = hsv.v + d > 100 || hsv.v + d < 0 ? hsv.v - d : hsv.v + d;
+  const out = hsvToHex({ ...hsv, v });
+  return out !== from
+    ? out
+    : hsvToHex({ ...hsv, v: hsv.v > 50 ? hsv.v - 25 : hsv.v + 25 });
+}
+
+const present = (spec: CitizenSpec, layer: CitizenLayer) =>
+  layer === "laptop"
+    ? !!spec.laptop
+    : layer === "sparkles"
+      ? !!spec.sparkles
+      : isDeco(layer)
+        ? (spec[layer] ?? []).length > 0
+        : !!spec[layer as PartSlot];
+
+/** A small change to the option behind one key, or null if it doesn't apply. */
+function mutateKey(
+  spec: CitizenSpec,
+  key: LockKey,
+  random: Random,
+): CitizenSpec | null {
+  const [kind = "", what = ""] = key.split(".");
+  if (kind === "part") return nudgePart(spec, what as PartSlot, random);
+  if (kind === "color") {
+    const k = what as ColourKey;
+    return { ...spec, [k]: nudgeColour(spec[k] ?? OFFICIAL[k], random) };
+  }
+  if (kind === "tint") {
+    const layer = what as CitizenLayer;
+    const tint = spec.tint?.[layer];
+    return tint && present(spec, layer)
+      ? withTint(spec, layer, nudgeColour(tint, random))
+      : null;
+  }
+  if (kind === "place") {
+    const layer = what as CitizenLayer;
+    if (!present(spec, layer)) return null;
+    const t = spec.transforms?.[layer] ?? {};
+    const lim = transformLimits;
+    const r = random();
+    return withTransform(
+      spec,
+      layer,
+      r < 0.4
+        ? { x: within((t.x ?? 0) + signed(random, 15, 40), lim.x) }
+        : r < 0.8
+          ? { y: within((t.y ?? 0) + signed(random, 15, 40), lim.y) }
+          : {
+              rotate: within(
+                (t.rotate ?? 0) + signed(random, 4, 12),
+                lim.rotate,
+              ),
+            },
+    );
+  }
+  switch (what as SceneKey) {
+    case "sparkles":
+      return { ...spec, sparkles: !spec.sparkles };
+    case "background":
+      return spec.background
+        ? { ...spec, background: nudgeColour(spec.background, random) }
+        : null;
+    case "pattern":
+      return spec.pattern
+        ? {
+            ...spec,
+            patternRotate: wrapDeg(
+              (spec.patternRotate ?? 0) + signed(random, 10, 30),
+            ),
+          }
+        : null;
+    case "laptop":
+      return spec.laptop
+        ? { ...spec, laptop: nudgeColour(spec.laptop, random) }
+        : null;
+    case "frame":
+      return withFrame(spec, {
+        rotate: within(
+          (spec.frame?.rotate ?? 0) + signed(random, 3, 8),
+          transformLimits.rotate,
+        ),
+      });
+  }
+  return null;
+}
+
+/**
+ * Mutate: 1–3 random unlocked options change a little (a part swap, a colour nudge,
+ * a placement shift, sparkles on/off). `changed` lists the keys that moved.
+ */
+export function mutate(
+  spec: CitizenSpec,
+  locks: ReadonlySet<LockKey>,
+  random: Random = Math.random,
+): { spec: CitizenSpec; changed: LockKey[] } {
+  const pool = allLockKeys.filter((k) => !locks.has(k));
+  const want = 1 + Math.floor(random() * 3);
+  let out = spec;
+  const done: LockKey[] = [];
+  while (done.length < want && pool.length) {
+    const [key] = pool.splice(Math.floor(random() * pool.length), 1);
+    if (!key) break;
+    const next = mutateKey(out, key, random);
+    if (next && changedKeys(out, next).length > 0) {
+      out = next;
+      done.push(key);
+    }
+  }
+  return { spec: out, changed: done };
+}
+
+/** A fresh, different pick for a part row (decorations: a new set of one or two). */
+function rerollPart(
+  spec: CitizenSpec,
+  slot: PartSlot | DecoSlot,
+  random: Random,
+): CitizenSpec {
+  if (!isDeco(slot)) return nudgePart(spec, slot, random);
+  const now = [...(spec[slot] ?? [])].sort();
+  for (let i = 0; i < 6; i++) {
+    const count = random() < 0.6 ? 1 : 2;
+    const next = [...optionsOf(slot)]
+      .sort(() => random() - 0.5)
+      .slice(0, count)
+      .sort();
+    if (!same(next, now)) return { ...spec, [slot]: next };
+  }
+  return spec;
+}
+
+/**
+ * Per-row dice: a new part (or lid colour), maybe a palette tint; the colour and
+ * scene rows reroll from `fresh`. Locked options stay, and so does placement.
+ */
+export function rollRow(
+  spec: CitizenSpec,
+  id: ItemId,
+  fresh: CitizenSpec,
+  locks: ReadonlySet<LockKey>,
+  random: Random = Math.random,
+): CitizenSpec {
+  let out = spec;
+  for (const key of rowKeys(id)) {
+    if (locks.has(key) || key.startsWith("place.")) continue;
+    if (key.startsWith("part."))
+      out = rerollPart(out, key.slice(5) as PartSlot | DecoSlot, random);
+    else if (key === "scene.laptop")
+      out = {
+        ...out,
+        laptop: pickFrom(
+          random,
+          palette.filter((c) => c.hex !== out.laptop),
+        ).hex,
+      };
+    else if (key === "scene.sparkles") out = { ...out, sparkles: true };
+    else if (key.startsWith("tint.")) {
+      const layer = key.slice(5) as CitizenLayer;
+      out = withTint(
+        out,
+        layer,
+        random() < (layer === "sparkles" ? 0.8 : 0.3)
+          ? pickFrom(random, palette).hex
+          : null,
+      );
+    } else out = copyKey(out, fresh, key);
+  }
+  return out;
+}
+
+/** Rollable options left in a row (placement never rolls). */
+export const rollable = (id: ItemId, locks: ReadonlySet<LockKey>) =>
+  rowKeys(id).filter((k) => !k.startsWith("place.") && !locks.has(k));

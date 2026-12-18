@@ -354,7 +354,8 @@ function nest(
   box: { x: number; y: number; w?: number; h?: number; s?: number },
   colors: Record<string, string>,
 ) {
-  const vb = /viewBox="([^"]+)"/.exec(svg)?.[1] ?? "0 0 100 100";
+  // bundlers that inline small SVGs as data URLs (Vite's default) rewrite `"` to `'`
+  const vb = /viewBox=["']([^"']+)["']/.exec(svg)?.[1] ?? "0 0 100 100";
   const [, , vw = 100, vh = 100] = vb.split(/[\s,]+/).map(Number);
   const s = box.s ?? (box.w ? box.w / vw : box.h ? box.h / vh : 1);
   const w = vw * s;
@@ -363,16 +364,16 @@ function nest(
   const inner = svg
     .slice(start, svg.lastIndexOf("</svg>"))
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/\sid="[^"]*"/g, "")
+    .replace(/\sid=("[^"]*"|'[^']*')/g, "")
     .replace(
       /<style[^>]*>([\s\S]*?)<\/style>/g,
       (_, css: string) =>
         `<style>${css.replace(/\.([A-Za-z_][\w-]*)/g, `.${uid}-$1`)}</style>`,
     )
     .replace(
-      /\sclass="([^"]*)"/g,
-      (_, cls: string) =>
-        ` class="${cls
+      /\sclass=(?:"([^"]*)"|'([^']*)')/g,
+      (_, dq: string | undefined, sq: string | undefined) =>
+        ` class="${(dq ?? sq ?? "")
           .split(/\s+/)
           .filter(Boolean)
           .map((c) => `${uid}-${c}`)
@@ -452,7 +453,9 @@ export function composeCitizen(
     out.push(`<rect width="1000" height="1000" fill="${spec.background}"/>`);
   if (spec.pattern) {
     const tile = sources[spec.pattern] ?? "";
-    const [, , vw = 1, vh = 1] = (/viewBox="([^"]+)"/.exec(tile)?.[1] ?? "")
+    const [, , vw = 1, vh = 1] = (
+      /viewBox=["']([^"']+)["']/.exec(tile)?.[1] ?? ""
+    )
       .split(/[\s,]+/)
       .map(Number);
     const w = 500 * clamp(spec.patternScale, { min: 0.05, max: 20 }, 1);

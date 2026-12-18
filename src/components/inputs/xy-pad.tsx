@@ -15,6 +15,11 @@ import {
   fraction,
 } from "../../lib/values";
 
+/** Built-in strings of XYPad (one object, so a locale layer can swap it). */
+export const xyPadCopy = {
+  hint: "Arrow keys move, Shift moves faster",
+};
+
 export type XY = { x: number; y: number };
 export type XYAxis = {
   min: number;
@@ -205,7 +210,7 @@ export function Pad({
         />
       </div>
       <span id={`${id}-hint`} className="c40-visually-hidden">
-        Arrow keys move, Shift moves faster
+        {xyPadCopy.hint}
       </span>
       {(["x", "y"] as const).map((axis) => {
         const a = axis === "x" ? x : y;
@@ -223,7 +228,12 @@ export function Pad({
             value={v}
             disabled={disabled}
             aria-label={a.label ?? axis.toUpperCase()}
-            aria-valuetext={text(v, axis)}
+            // the focused x input also moves y (Up/Down): announce both
+            aria-valuetext={
+              axis === "x"
+                ? `${text(v, "x")}, ${text(value.y, "y")}`
+                : text(v, "y")
+            }
             aria-describedby={`${labelId} ${id}-hint`}
             onChange={(e) =>
               emit(fit({ ...value, [axis]: Number(e.target.value) }))

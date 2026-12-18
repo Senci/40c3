@@ -22,6 +22,29 @@ import {
   type HSV,
 } from "../../lib/color";
 
+/** Built-in strings of ColorPicker; swap the object or pass `copy` per instance. */
+export const colorPickerCopy = {
+  none: "None",
+  noneReadout: "none",
+  recent: "Recent",
+  recentSwatch: (hex: string) => `Recent ${hex}`,
+  custom: "Custom colour",
+  editor: (label: string) => `${label}: custom colour`,
+  area: "Saturation and brightness",
+  saturation: "Saturation",
+  brightness: "Brightness",
+  hue: "Hue",
+  hueText: (h: number) => `${h}° ${hueName(h)}`,
+  hex: "Hex",
+  hexError: "Use 3 or 6 hex digits, e.g. #75b54b",
+  dropper: "Pick colour from screen",
+  copyHex: "Copy hex",
+  copied: "Copied",
+  versus: "vs",
+  lowContrast: "low contrast",
+};
+export type ColorPickerCopy = typeof colorPickerCopy;
+
 /** The value the "none" swatch emits. */
 export const NO_COLOR = "transparent";
 
@@ -82,6 +105,8 @@ export type ColorPickerProps = {
   /** Name for `contrastWith` in the readout, e.g. "Outline". */
   contrastLabel?: string;
   hideLabel?: boolean;
+  /** Override built-in strings (see `colorPickerCopy`). */
+  copy?: Partial<ColorPickerCopy>;
   className?: string;
 };
 
@@ -104,8 +129,10 @@ export function ColorPicker({
   contrastWith,
   contrastLabel,
   hideLabel = false,
+  copy,
   className = "",
 }: ColorPickerProps) {
+  const t = { ...colorPickerCopy, ...copy };
   const id = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const current = parseHex(value) ?? value.toLowerCase();
@@ -115,6 +142,7 @@ export function ColorPicker({
   );
   const [draft, setDraft] = useState<string | null>(null);
   const [hexError, setHexError] = useState(false);
+  const [copied, setCopied] = useState(false);
   const recentAll = useSyncExternalStore(
     subscribe,
     getRecentColors,
@@ -133,7 +161,7 @@ export function ColorPicker({
     ? [
         {
           id: "none",
-          name: typeof allowNone === "string" ? allowNone : "None",
+          name: typeof allowNone === "string" ? allowNone : t.none,
           hex: NO_COLOR,
         },
         ...swatches,
@@ -201,7 +229,11 @@ export function ColorPicker({
           value={hex}
           checked={current === hex}
           onChange={() => pick(hex)}
-          aria-label={hex === NO_COLOR ? c.name : `${c.name} (${hex})`}
+          aria-label={
+            hex === NO_COLOR || kind === "recent"
+              ? c.name
+              : `${c.name} (${hex})`
+          }
         />
         <span
           style={{ background: hex === NO_COLOR ? undefined : hex }}
@@ -224,7 +256,7 @@ export function ColorPicker({
         onReset={reset}
       >
         <output className="c40-readout" aria-live="off">
-          {current === NO_COLOR ? "none" : current}
+          {current === NO_COLOR ? t.noneReadout : current}
         </output>
       </ControlHead>
       <div className="c40-colorpicker-swatches">
@@ -233,10 +265,10 @@ export function ColorPicker({
       {recents.length > 0 && (
         <div className="c40-colorpicker-recent">
           <span className="c40-colorpicker-sub" aria-hidden="true">
-            Recent
+            {t.recent}
           </span>
           {recents.map((hex) =>
-            swatch({ id: hex, name: `Recent ${hex}`, hex }, "recent"),
+            swatch({ id: hex, name: t.recentSwatch(hex), hex }, "recent"),
           )}
         </div>
       )}
@@ -245,8 +277,8 @@ export function ColorPicker({
           className="c40-colorpicker-contrast"
           tone={ratio < 3 ? "neutral" : "accent"}
         >
-          vs {contrastLabel ?? contrastWith} {ratio.toFixed(1)}:1
-          {ratio < 3 ? " · low contrast" : ""}
+          {t.versus} {contrastLabel ?? contrastWith} {ratio.toFixed(1)}:1
+          {ratio < 3 ? ` · ${t.lowContrast}` : ""}
         </Badge>
       )}
       {custom && (
@@ -264,14 +296,14 @@ export function ColorPicker({
             aria-hidden="true"
             style={offPalette ? { background: current } : undefined}
           />
-          Custom colour
+          {t.custom}
         </button>
       )}
       {custom && open && (
         <div
           id={`${id}-editor`}
           role="group"
-          aria-label={`${label}: custom colour`}
+          aria-label={t.editor(label)}
           className="c40-colorpicker-editor"
           onKeyDownCapture={(e) => {
             if (e.key !== "Escape" || draft !== null) return;
@@ -281,18 +313,20 @@ export function ColorPicker({
           }}
         >
           <span id={`${id}-area`} className="c40-visually-hidden">
-            Saturation and brightness
+            {t.area}
           </span>
           <Pad
             labelId={`${id}-area`}
             className="c40-colorpicker-area"
             value={{ x: Math.round(shown.s), y: Math.round(shown.v) }}
-            x={{ min: 0, max: 100, label: "Saturation" }}
-            y={{ min: 0, max: 100, label: "Brightness" }}
+            x={{ min: 0, max: 100, label: t.saturation }}
+            y={{ min: 0, max: 100, label: t.brightness }}
             invertY
             snap={false}
             aspect={4 / 3}
-            format={(v) => `${Math.round(v)} %`}
+            format={(v, axis) =>
+              `${axis === "x" ? t.saturation : t.brightness} ${Math.round(v)} %`
+            }
             areaStyle={
               {
                 "--hue": `hsl(${Math.round(shown.h)} 100% 50%)`,
@@ -304,19 +338,19 @@ export function ColorPicker({
             }
           />
           <Slider
-            label="Hue"
+            label={t.hue}
             className="c40-colorpicker-hue"
             min={0}
             max={359}
             value={Math.round(shown.h)}
             track={HUE_TRACK}
-            format={(h) => `${h}° ${hueName(h)}`}
+            format={t.hueText}
             onChange={(h) => live({ ...shown, h })}
             onChangeEnd={(h) => commitCustom(hsvToHex({ ...shown, h }))}
           />
           <div className="c40-colorpicker-hex">
             <label htmlFor={`${id}-hex`} className="c40-ctl-label">
-              Hex
+              {t.hex}
             </label>
             <input
               id={`${id}-hex`}
@@ -345,11 +379,31 @@ export function ColorPicker({
                 }
               }}
             />
+            {current !== NO_COLOR && (
+              <IconButton
+                variant="outline"
+                icon={copied ? "check" : "copy"}
+                label={t.copyHex}
+                className="c40-colorpicker-copy"
+                onClick={() => {
+                  navigator.clipboard?.writeText(current).then(
+                    () => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 1500);
+                    },
+                    () => undefined,
+                  );
+                }}
+              />
+            )}
+            <span role="status" className="c40-visually-hidden">
+              {copied ? `${t.copied} ${current}` : ""}
+            </span>
             {canDrop && (
               <IconButton
                 variant="outline"
                 icon="pipette"
-                label="Pick colour from screen"
+                label={t.dropper}
                 className="c40-colorpicker-dropper"
                 onClick={async () => {
                   const Ctor = eyeDropper();
@@ -367,7 +421,7 @@ export function ColorPicker({
           </div>
           {hexError && (
             <small className="c40-error" id={`${id}-hex-error`}>
-              Use 3 or 6 hex digits, e.g. #75b54b
+              {t.hexError}
             </small>
           )}
         </div>

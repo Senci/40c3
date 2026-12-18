@@ -373,6 +373,32 @@ export type LightboxProps = {
   label?: string;
 };
 type Mode = "NORMAL" | "COMMAND" | "HELP";
+/** Built-in strings of the Lightbox chrome and `:help` (swap for a locale). */
+export const lightboxCopy = {
+  label: "Image viewer",
+  tools: "Image tools",
+  more: "More tools",
+  close: "Close viewer",
+  closeTitle: "Close (q)",
+  shortcuts: "Keyboard shortcuts",
+  /** Tool button names by action. */
+  actions: {
+    prev: "Previous image",
+    next: "Next image",
+    out: "Zoom out",
+    in: "Zoom in",
+    fit: "Fit to screen",
+    rotate: "Rotate",
+    yank: "Copy image",
+    "yank-link": "Copy link",
+    download: "Download",
+    open: "Open original",
+    fullscreen: "Fullscreen",
+    help: "Keyboard shortcuts",
+  } as Record<string, string>,
+  /** `:help` rows: keys (separated by two spaces) and what they do. */
+  keys: [] as [string, string][],
+};
 const KEYS: [string, string][] = [
   ["j  n  ]  /  k  p  [", "next / previous image"],
   ["l  /  h", "jump 10 images forward / back (stops at the ends)"],
@@ -392,6 +418,7 @@ const KEYS: [string, string][] = [
   ["?", "this help"],
   ["q  Esc", "close"],
 ];
+lightboxCopy.keys = KEYS;
 
 async function copyImage(url: string) {
   const blob = await (await fetch(url)).blob();
@@ -422,7 +449,7 @@ export function Lightbox({
   items,
   index,
   onIndexChange,
-  label = "Image viewer",
+  label = lightboxCopy.label,
 }: LightboxProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const zp = useRef<ZoomPanHandle>(null);
@@ -710,22 +737,32 @@ export function Lightbox({
     void act(name, count);
   };
 
-  // [icon, name, key, action, essential] — non-essential tools fold behind "More tools"
+  // [icon, key, action, essential] — non-essential tools fold behind "More tools"
   // on narrow screens.
-  const buttons: [IconName, string, string, string, boolean][] = [
-    ["chevron-left", "Previous image", "k", "prev", true],
-    ["chevron-right", "Next image", "j", "next", true],
-    ["zoom-out", "Zoom out", "-", "out", true],
-    ["zoom-in", "Zoom in", "+", "in", true],
-    ["scan", "Fit to screen", "0", "fit", true],
-    ["rotate-cw", "Rotate", "r", "rotate", false],
-    ["copy", "Copy image", "y", "yank", false],
-    ["link", "Copy link", "Y", "yank-link", false],
-    ["download", "Download", "d", "download", false],
-    ["external-link", "Open original", "o", "open", false],
-    ["expand", "Fullscreen", "f", "fullscreen", false],
-    ["keyboard", "Keyboard shortcuts", "?", "help", false],
+  const tools: [IconName, string, string, boolean][] = [
+    ["chevron-left", "k", "prev", true],
+    ["chevron-right", "j", "next", true],
+    ["zoom-out", "-", "out", true],
+    ["zoom-in", "+", "in", true],
+    ["scan", "0", "fit", true],
+    ["rotate-cw", "r", "rotate", false],
+    ["copy", "y", "yank", false],
+    ["link", "Y", "yank-link", false],
+    ["download", "d", "download", false],
+    ["external-link", "o", "open", false],
+    ["expand", "f", "fullscreen", false],
+    ["keyboard", "?", "help", false],
   ];
+  const buttons = tools.map(
+    ([icon, key, action, essential]) =>
+      [
+        icon,
+        lightboxCopy.actions[action] ?? action,
+        key,
+        action,
+        essential,
+      ] as const,
+  );
   return (
     <dialog
       ref={dialog}
@@ -749,7 +786,7 @@ export function Lightbox({
               </span>
               <span>{item.title ?? nameOf(item.src)}</span>
             </p>
-            <Toolbar label="Image tools">
+            <Toolbar label={lightboxCopy.tools}>
               {buttons.map(([icon, name, key, action, essential]) => (
                 <IconButton
                   key={action}
@@ -766,7 +803,7 @@ export function Lightbox({
               <IconButton
                 variant="outline"
                 icon="ellipsis"
-                label="More tools"
+                label={lightboxCopy.more}
                 className="c40-lightbox-more"
                 aria-expanded={more}
                 onClick={() => setMore((m) => !m)}
@@ -774,8 +811,8 @@ export function Lightbox({
             </Toolbar>
             <IconButton
               icon="x"
-              label="Close viewer"
-              title="Close (q)"
+              label={lightboxCopy.close}
+              title={lightboxCopy.closeTitle}
               className="c40-lightbox-close"
               aria-keyshortcuts="q Escape"
               onClick={close}
@@ -802,11 +839,11 @@ export function Lightbox({
               // scrolls on small screens, so it must be reachable by keyboard (axe)
               // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
               tabIndex={0}
-              aria-label="Keyboard shortcuts"
+              aria-label={lightboxCopy.shortcuts}
             >
               <h2>:help viewer</h2>
               <dl>
-                {KEYS.map(([keys, what]) => (
+                {lightboxCopy.keys.map(([keys, what]) => (
                   <div key={keys}>
                     <dt>
                       {keys.split(/\s{2,}/).map((k) => (

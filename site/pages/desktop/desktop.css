@@ -1,107 +1,189 @@
-/* Desktop theme page: screenshot grids, avatars, install table. */
+/* Desktop theme page: jump list, screenshot grids, avatars, install table. */
+.desk-hero {
+  isolation: isolate;
+}
+/* CircuitPulse (motion) sits behind the hero copy and art */
+.desk-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* a faint texture: the headline and kicker stay readable on top of it */
+  opacity: 0.3;
+  mask-image: linear-gradient(to bottom, #000 0, transparent 85%);
+}
+
+/* On this page: sticky chips, one per section, with picture counts */
+.jump-list {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  background: var(--c40-bg);
+  border-block-end: 1px solid var(--c40-line);
+  padding-block-start: env(safe-area-inset-top, 0px);
+}
+.jump-list ol {
+  display: flex;
+  gap: var(--space-2xs);
+  max-inline-size: var(--page-max);
+  margin: 0 auto;
+  padding-block: var(--space-xs);
+  padding-inline: var(--gutter-start) var(--gutter-end);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.jump-list li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.jump-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--tap);
+  padding-inline: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--c40-line);
+  color: var(--c40-fg);
+  text-decoration: none;
+  font-size: var(--step-label);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.jump-list a[aria-current="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-dark);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .jump-list a:hover {
+    border-color: var(--color-primary);
+  }
+}
+.jump-list a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.jump-count {
+  min-inline-size: 2ch;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  text-align: center;
+  font-weight: 400;
+}
+
 .face-avatar {
-  max-width: 320px;
+  max-inline-size: min(100%, 320px);
   margin: 0 0 28px;
   border: 1px solid var(--c40-line);
   background: var(--c40-surface);
 }
 .face-avatar img {
-  width: 100%;
+  inline-size: 100%;
+  block-size: auto;
   aspect-ratio: 1;
   display: block;
 }
 .face-avatar figcaption {
-  font-size: 12px;
+  font-size: var(--step-label);
   padding: 10px 12px;
-  border-top: 1px solid var(--c40-line);
+  border-block-start: 1px solid var(--c40-line);
 }
 .desk-section {
-  margin-bottom: 88px;
-  scroll-margin-top: 20px;
+  margin-block-end: var(--space-2xl);
+  /* clear the sticky jump list */
+  scroll-margin-block-start: 76px;
 }
 .desk-section .lead {
-  max-width: 78ch;
+  max-inline-size: 78ch;
   line-height: 1.75;
-  font-size: 14px;
-  margin: 0 0 28px;
+  font-size: var(--step-body);
+  margin: 0 0 var(--space-l);
 }
 .shot-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 24px;
+  /* one column on phones, never more than two: sets of 2 and 4 stay even */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(24rem, 40%)), 1fr)
+  );
+  gap: var(--space-m);
+  margin-block-end: var(--space-m);
 }
 .shot {
+  container-type: inline-size;
   margin: 0;
+  min-inline-size: 0;
   border: 1px solid var(--c40-line);
   background: var(--c40-surface);
 }
 .shot.wide {
   grid-column: 1 / -1;
 }
-.shot a {
-  display: block;
-  line-height: 0;
-}
 .shot img {
-  width: 100%;
-  height: auto;
+  inline-size: 100%;
+  block-size: auto;
+  /* the width/height attributes map to aspect-ratio: the box exists before decode */
   display: block;
-}
-.shot a:focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: 3px;
 }
 .shot figcaption,
 .avatar-grid figcaption {
-  font-size: 12px;
+  font-size: var(--step-label);
   padding: 10px 12px;
-  border-top: 1px solid var(--c40-line);
+  border-block-start: 1px solid var(--c40-line);
   letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 18rem) {
+  .shot figcaption .fig {
+    display: block;
+  }
 }
 .avatar-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(45%, 9.5rem), 1fr));
+  gap: var(--space-s);
 }
 .avatar-grid figure {
+  container-type: inline-size;
   margin: 0;
+  min-inline-size: 0;
   border: 1px solid var(--c40-line);
   background: var(--c40-surface);
 }
 .avatar-grid img {
-  width: 100%;
+  inline-size: 100%;
+  block-size: auto;
   aspect-ratio: 1;
   display: block;
 }
 .install-table {
   overflow-x: auto;
-  margin-top: 24px;
+  margin-block-start: var(--space-m);
 }
 .install-table table {
-  width: 100%;
+  inline-size: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--step-label);
 }
 .install-table th,
 .install-table td {
-  text-align: left;
+  text-align: start;
   padding: 10px 12px;
-  border-bottom: 1px solid var(--c40-line);
+  border-block-end: 1px solid var(--c40-line);
   vertical-align: top;
 }
 .install-table thead th {
-  font-size: 12px;
+  font-size: var(--step-label);
   letter-spacing: 0.1em;
   color: var(--c40-muted);
 }
 .install-table code {
   white-space: nowrap;
-}
-@media (max-width: 760px) {
-  .shot-grid {
-    grid-template-columns: 1fr;
-  }
 }
 .install-table:focus-visible {
   outline: 3px solid var(--color-primary);

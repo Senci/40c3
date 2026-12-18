@@ -8,6 +8,16 @@ import {
   parseNumber,
 } from "../../lib/values";
 
+/** Built-in strings of NumberField (one object, so a locale layer can swap it). */
+export const numberFieldCopy = {
+  decrease: (label: string) => `Decrease ${label}`,
+  increase: (label: string) => `Increase ${label}`,
+  between: (min: number, max: number) => `between ${min} and ${max}`,
+  atLeast: (min: number) => `of at least ${min}`,
+  atMost: (max: number) => `of at most ${max}`,
+  invalid: (range: string) => `Enter a number ${range}`.trim(),
+};
+
 export type NumberFieldProps = {
   label: string;
   value: number;
@@ -88,17 +98,17 @@ export function NumberField({
   const end = () => onChangeEnd?.(last.current);
   const range =
     min !== undefined && max !== undefined
-      ? `between ${min * scale} and ${max * scale}`
+      ? numberFieldCopy.between(min * scale, max * scale)
       : min !== undefined
-        ? `of at least ${min * scale}`
+        ? numberFieldCopy.atLeast(min * scale)
         : max !== undefined
-          ? `of at most ${max * scale}`
+          ? numberFieldCopy.atMost(max * scale)
           : "";
   const commit = () => {
     if (draft === null) return;
     const parsed = parseNumber(draft);
     if (parsed === null) {
-      setError(`Enter a number ${range}`.trim());
+      setError(numberFieldCopy.invalid(range));
       return;
     }
     const v = fit(parsed / scale);
@@ -182,7 +192,7 @@ export function NumberField({
           <IconButton
             variant="outline"
             icon="minus"
-            label={`Decrease ${label}`}
+            label={numberFieldCopy.decrease(label)}
             className="c40-number-step"
             disabled={disabled || (min !== undefined && value <= min)}
             onClick={() => {
@@ -263,7 +273,7 @@ export function NumberField({
           <IconButton
             variant="outline"
             icon="plus"
-            label={`Increase ${label}`}
+            label={numberFieldCopy.increase(label)}
             className="c40-number-step"
             disabled={disabled || (max !== undefined && value >= max)}
             onClick={() => {

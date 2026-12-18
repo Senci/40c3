@@ -67,6 +67,19 @@ for (const mode of ["dark", "light"])
     await page.getByRole("tab", { name: "Components", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(
+      page.getByRole("tab", { name: "Inputs", exact: true }),
+    ).toBeFocused();
+    // arrow on past Inputs (and Motion, once it lands) to Citizens
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("ArrowRight");
+      if (
+        await page
+          .getByRole("tab", { name: "Citizens", exact: true })
+          .evaluate((el) => el === document.activeElement)
+      )
+        break;
+    }
+    await expect(
       page.getByRole("tab", { name: "Citizens", exact: true }),
     ).toBeFocused();
     await expect(
@@ -413,3 +426,320 @@ for (const route of ["/", "/#/desktop"])
       ),
     ).toBe(true);
   });
+
+test("inputs tab: every control drives the bench, one undo step per change", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#/kit/inputs");
+  await expect(
+    page.getByRole("tab", { name: "Inputs", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("heading", { name: "Turn the knobs. Undo the damage." }),
+  ).toBeVisible();
+  const readout = page.locator(".bench-readout");
+  await expect(readout).toContainText("tilt 0°");
+  const tilt = page.getByRole("slider", { name: "Tilt" });
+  await tilt.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(readout).toContainText("tilt 2°");
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(readout).toContainText("tilt 1°");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(readout).toContainText("tilt 2°");
+  // Ctrl+Z inside the bench, as promised in the lead
+  await tilt.focus();
+  await page.keyboard.press("Control+z");
+  await expect(readout).toContainText("tilt 1°");
+  await page.getByRole("spinbutton", { name: "Size" }).fill("150");
+  await page.getByRole("spinbutton", { name: "Size" }).press("Enter");
+  await expect(readout).toContainText("size 150%");
+  await page.getByRole("radio", { name: "Circuit 1" }).check({ force: true });
+  await expect(page.getByRole("radio", { name: "Circuit 1" })).toBeChecked();
+  await page.getByRole("radio", { name: "Magenta (#eb5d9d)" }).check({
+    force: true,
+  });
+  await expect(readout).toContainText("#eb5d9d");
+  await expect(
+    page.getByRole("img", { name: "The test subject, shaped by the controls" }),
+  ).toHaveAttribute("src", /^data:image\/svg/);
+  for (const name of [
+    "Slider",
+    "NumberField",
+    "ColorPicker",
+    "SegmentedControl",
+    "XYPad",
+    "OptionGrid",
+    "useHistory",
+    "ShuffleCitizen",
+  ])
+    await expect(
+      page.getByRole("button", { name: `Copy ${name} usage` }),
+    ).toBeVisible();
+  await page.getByRole("button", { name: "Copy XYPad usage" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    'import { XYPad } from "@40c3/react";',
+  );
+  await page.getByRole("button", { name: "Reroll" }).click();
+  await expect(page.locator(".shuffle-card .c40-badge")).toHaveText(
+    /\d+ rolled/,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("kit hero says what the kit is and how to install it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".hero-description")).toContainText(
+    "React + TypeScript interface kit",
+  );
+  await page.getByRole("link", { name: "Get the kit" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Get the kit. Three commands." }),
+  ).toBeInViewport();
+  // the in-page anchor scrolls; the route stays the kit
+  expect(page.url()).not.toContain("#install");
+  for (const label of ["pack command", "add command", "import usage"])
+    await expect(
+      page.getByRole("button", { name: `Copy ${label}` }),
+    ).toBeVisible();
+  await page.getByRole("link", { name: "Browse components" }).click();
+  await expect(
+    page.getByRole("tab", { name: "Components", exact: true }),
+  ).toBeInViewport();
+});
+
+test("Konami code engages the Heart of Gold, Escape lands it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const app = page.locator(".c40.app");
+  await expect(app).not.toHaveClass(/heart-of-gold/);
+  await page.locator("h1").click();
+  for (const key of [
+    "ArrowUp",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowLeft",
+    "ArrowRight",
+    "b",
+    "a",
+  ])
+    await page.keyboard.press(key);
+  await expect(app).toHaveClass(/heart-of-gold/);
+  await expect(
+    page.getByRole("button", { name: /Heart of Gold/ }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("c40-heart-of-gold")),
+  ).toBe("on");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // kept for this tab across reloads and page tabs
+  await page.reload();
+  await expect(app).toHaveClass(/heart-of-gold/);
+  await page.keyboard.press("Escape");
+  await expect(app).not.toHaveClass(/heart-of-gold/);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("c40-heart-of-gold")),
+  ).toBeNull();
+  // the shared event (used by the console command) switches the same mode
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent("c40:heart-of-gold", { detail: { on: true } }),
+    ),
+  );
+  await expect(app).toHaveClass(/heart-of-gold/);
+  await page.getByRole("button", { name: /Heart of Gold/ }).click();
+  await expect(app).not.toHaveClass(/heart-of-gold/);
+  // typing the code into a text field doesn't count
+  await page.getByLabel("Call sign").focus();
+  for (const key of ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown"])
+    await page.keyboard.press(key);
+  for (const key of ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"])
+    await page.keyboard.press(key);
+  await page.keyboard.type("ba");
+  await expect(app).not.toHaveClass(/heart-of-gold/);
+});
+
+test("slow page code: Don't Panic; failed page code: Marvin", async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/kit-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  const loading = page.getByRole("status").filter({ hasText: /Don.t Panic\./ });
+  await expect(loading).toBeVisible();
+  await expect(page.locator(".dont-panic")).toHaveCSS(
+    "font-family",
+    /Jersey 10/,
+  );
+  release();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(loading).toHaveCount(0);
+
+  await page.unrouteAll();
+  await page.route(/\/assets\/desktop-[^/]*\.js$/, (route) => route.abort());
+  await page.getByRole("link", { name: "Desktop theme" }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("Brain the size of a planet");
+  await expect(alert.getByRole("button", { name: "Reload" })).toBeVisible();
+});
+
+test("install button appears only when the browser offers it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toBeVisible();
+  const install = page.getByRole("button", { name: "Install app" });
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    Object.assign(event, {
+      prompt: () => {
+        (window as unknown as { prompted: boolean }).prompted = true;
+        return Promise.resolve();
+      },
+    });
+    window.dispatchEvent(event);
+  });
+  await expect(install).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await install.click();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { prompted?: boolean }).prompted,
+    ),
+  ).toBe(true);
+  await expect(install).toHaveCount(0);
+});
+
+test("offline and back: so long, and the fish return", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("h1")).toBeVisible();
+  await context.setOffline(true);
+  await expect(
+    page.getByRole("status").filter({ hasText: "thanks for all the fish" }),
+  ).toBeVisible();
+  await context.setOffline(false);
+  await expect(
+    page.getByRole("status").filter({ hasText: "The fish are back." }),
+  ).toBeVisible();
+});
+
+for (const [date, shown] of [
+  ["2027-05-25T12:00:00", true],
+  ["2027-05-26T12:00:00", false],
+] as const)
+  test(`towel badge ${shown ? "on" : "off"} for ${date.slice(0, 10)}`, async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date(date));
+    await page.goto("/");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.getByText("Towel Day.")).toHaveCount(shown ? 1 : 0);
+  });
+
+test("shell gimmicks keep out of the way: footer and motion slots", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".site-footer")).toContainText("Mostly harmless.");
+  await expect(page.locator(".site-footer abbr")).toHaveText("42");
+  // the crowd's citizens are buttons, so its slot is a labelled landmark;
+  // purely decorative loop slots stay hidden from assistive tech
+  const crowd = page.getByRole("complementary", { name: "Citizen crowd" });
+  await expect(crowd).toHaveAttribute("data-slot", "crowd");
+  await expect(crowd).not.toHaveAttribute("aria-hidden", /.*/);
+  for (const slot of await page
+    .locator(".motion-slot:not([data-slot='crowd'])")
+    .all())
+    await expect(slot).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator(".hero-shuffle-wrap")).toHaveAttribute(
+    "title",
+    /Infinite Improbability Drive/,
+  );
+});
+
+for (const width of [320, 1920])
+  test(`no sideways overflow at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of [
+      "/",
+      "/#/kit/inputs",
+      "/#/kit/graphics",
+      "/#/desktop",
+    ]) {
+      await page.goto("about:blank");
+      await page.goto(route);
+      await expect(page.locator("h1")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth,
+        ),
+        `${route} at ${width}px`,
+      ).toBe(true);
+    }
+  });
+
+test("hero citizen: Edit in generator takes the same citizen to the workbench", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const hero = page.getByRole("img", {
+    name: "A random Model Citizen, new on every visit",
+  });
+  await expect(hero).toHaveAttribute("src", /^data:image\/svg/);
+  const edit = page.getByRole("link", { name: "Edit in generator" });
+  await expect(edit).toHaveAttribute(
+    "title",
+    "Take this citizen to the workbench",
+  );
+  const href = (await edit.getAttribute("href"))!;
+  expect(href).toMatch(/^\.\/\?c=[^#]+#\/generator$/);
+  const spec = (raw: string) =>
+    JSON.parse(
+      Buffer.from(
+        decodeURIComponent(new URL(raw, "http://x/").searchParams.get("c")!),
+        "base64",
+      ).toString(),
+    );
+  const sent = spec(href);
+  expect(sent.body).toMatch(/^Body\//);
+  await edit.click();
+  await expect(page).toHaveURL(/\?c=[^#]+#\/generator$/);
+  await expect(
+    page.getByRole("heading", { name: /Model yourself/, level: 1 }),
+  ).toBeVisible();
+  expect(spec(page.url())).toEqual(sent);
+  // the generator shows that citizen: same parts in its own preview
+  const generated = page.locator("main img[src^='data:image/svg']").first();
+  await expect(generated).toBeVisible();
+  // Back returns to the kit through the router
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Difficult to model.", level: 1 }),
+  ).toBeVisible();
+});

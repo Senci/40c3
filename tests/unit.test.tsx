@@ -1,5 +1,6 @@
 import { Window } from "happy-dom";
 import { beforeEach, expect, test } from "bun:test";
+import type { CitizenSpec, UseShuffle } from "../src/index";
 const window = new Window();
 Object.assign(globalThis, {
   window,
@@ -645,9 +646,9 @@ test("ColorPicker: palette radios, custom hex editor, recent row and contrast", 
   expect(ends.at(-1)).toBe("#aabbcc");
   expect(lib.getRecentColors()[0]).toBe("#aabbcc");
   rerender(view("#aabbcc"));
-  expect(
-    (getByLabelText("Recent #aabbcc (#aabbcc)") as HTMLInputElement).checked,
-  ).toBe(true);
+  expect((getByLabelText("Recent #aabbcc") as HTMLInputElement).checked).toBe(
+    true,
+  );
   expect(
     container.querySelector(".c40-colorpicker-contrast")?.textContent,
   ).toBe("vs Outline 9.8:1");
@@ -725,7 +726,8 @@ test("SegmentedControl, XYPad and OptionGrid use native inputs", () => {
   fireEvent.click(getByLabelText("Gradient"));
   const pad = getByRole("group", { name: "Head position" });
   const x = getByLabelText("X", { selector: 'input[type="range"]' });
-  expect(x.getAttribute("aria-valuetext")).toBe("X 0");
+  // the one tab stop announces both axes, since Up/Down move y from it
+  expect(x.getAttribute("aria-valuetext")).toBe("X 0, Y 0");
   expect(
     getByLabelText("Y", { selector: 'input[type="range"]' }).tabIndex,
   ).toBe(-1);
@@ -802,13 +804,15 @@ test("shuffleCitizen randomises everything within limits, deterministically", ()
   expect(seen.tint / 200 / 11).toBeCloseTo(0.2, 1);
 });
 test("ShuffleCitizen renders a citizen, a dice Shuffle button and a live region", () => {
-  const delays = lib.shuffleDelays(10);
-  expect(delays).toHaveLength(9);
-  expect(delays[0]).toBe(50);
-  expect(delays.at(-1)).toBe(160);
+  const delays = lib.shuffleDelays(12);
+  expect(delays).toHaveLength(11);
+  expect(delays[0]).toBe(90);
+  expect(delays.at(-1)).toBe(280);
+  expect([...delays].sort((a, b) => a - b)).toEqual(delays);
   const total = delays.reduce((a, b) => a + b, 0);
-  expect(total).toBeGreaterThan(800);
-  expect(total).toBeLessThan(1000);
+  expect(total).toBeGreaterThan(1600);
+  expect(total).toBeLessThan(2000);
+  expect(lib.shuffleDelays(1)).toEqual([]);
   const reported: unknown[] = [];
   const { getByRole, container } = render(
     <lib.ShuffleCitizen
@@ -829,4 +833,235 @@ test("ShuffleCitizen renders a citizen, a dice Shuffle button and a live region"
   cleanup();
   const fresh = render(<lib.ShuffleCitizen />);
   expect(fresh.getByRole("img", { name: "Random citizen" })).toBeTruthy();
+});
+test("composeCitizen accepts single-quoted sources (bundler-inlined data URLs)", () => {
+  const spec = { ...defaultCitizen, sparkles: true };
+  const double = sourcesFor(spec);
+  const single = Object.fromEntries(
+    Object.entries(double).map(([k, v]) => [k, v.replace(/"/g, "'")]),
+  );
+  const a = composeCitizen(spec, double);
+  const b = composeCitizen(spec, single);
+  expect(b).not.toMatch(/class='/);
+  const classes = (svg: string) => svg.match(/class="c\d+-[^"]+"/g) ?? [];
+  expect(classes(b)).toEqual(classes(a));
+  expect(classes(b).length).toBeGreaterThan(0);
+  // nested viewBoxes are read from either quote style
+  const boxes = (svg: string) =>
+    [...svg.matchAll(/<svg x="[^"]+" y="[^"]+" width="([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+  expect(boxes(b)).toEqual(boxes(a));
+});
+test("placeTooltip keeps the side that fits, flips otherwise, and never overlaps", () => {
+  const size = { width: 100, height: 30 };
+  const mid = { top: 300, left: 300, width: 40, height: 20 };
+  const top = lib.placeTooltip(mid, size, "top", 800, 600);
+  expect(top.side).toBe("top");
+  expect(top.y + size.height).toBeLessThanOrEqual(mid.top);
+  expect(top.x).toBe(270);
+  expect(top.arrow).toBe(50);
+  // no room above: flips below the trigger
+  const edge = { top: 10, left: 300, width: 40, height: 20 };
+  const flipped = lib.placeTooltip(edge, size, "top", 800, 600);
+  expect(flipped.side).toBe("bottom");
+  expect(flipped.y).toBeGreaterThanOrEqual(edge.top + edge.height);
+  // near the left edge: clamped into the viewport, arrow still on the trigger centre
+  const left = { top: 300, left: 0, width: 20, height: 20 };
+  const clamped = lib.placeTooltip(left, size, "bottom", 800, 600);
+  expect(clamped.x).toBe(8);
+  expect(clamped.arrow).toBe(2);
+  expect(lib.placeTooltip(left, size, "left", 800, 600).side).toBe("right");
+});
+test("Tooltip describes its trigger and LockToggle is a labelled pressed toggle", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const html = renderToStaticMarkup(
+    <lib.Tooltip content="Undo">
+      <button type="button" aria-describedby="hint">
+        Undo
+      </button>
+    </lib.Tooltip>,
+  );
+  expect(html).toContain('role="tooltip"');
+  expect(html).toContain('popover="manual"');
+  const id = /<span id="([^"]+)" role="tooltip"/.exec(html)?.[1];
+  expect(id).toBeTruthy();
+  expect(html).toContain(`aria-describedby="hint ${id}"`);
+
+  let locked = false;
+  const { getByRole, rerender } = render(
+    <lib.LockToggle
+      label="Lock head"
+      locked={locked}
+      onChange={(v) => (locked = v)}
+    />,
+  );
+  const button = getByRole("button", { name: "Lock head" });
+  expect(button.getAttribute("aria-pressed")).toBe("false");
+  const tip = document.getElementById(
+    button.getAttribute("aria-describedby") ?? "",
+  );
+  expect(tip?.getAttribute("role")).toBe("tooltip");
+  expect(tip?.textContent).toBe(lib.lockToggleCopy.unlocked);
+  fireEvent.click(button);
+  expect(locked).toBe(true);
+  rerender(
+    <lib.LockToggle
+      label="Lock head"
+      size="sm"
+      locked={locked}
+      onChange={(v) => (locked = v)}
+      copy={{ locked: "Gesperrt" }}
+    />,
+  );
+  expect(button.getAttribute("aria-pressed")).toBe("true");
+  expect(button.className).toContain("c40-lock--sm");
+  expect(tip?.textContent).toBe("Gesperrt");
+  cleanup();
+});
+test("ShuffleCitizen renders actions for the settled spec in the button row", () => {
+  const seen: unknown[] = [];
+  const { getByRole } = render(
+    <lib.ShuffleCitizen
+      initial={defaultCitizen}
+      actions={(spec) => {
+        seen.push(spec);
+        return (
+          <button type="button" data-head={spec.head}>
+            Edit in generator
+          </button>
+        );
+      }}
+    />,
+  );
+  const edit = getByRole("button", { name: "Edit in generator" });
+  expect(edit.getAttribute("data-head")).toBe(defaultCitizen.head);
+  expect(edit.parentElement).toBe(
+    getByRole("button", { name: "Shuffle" }).parentElement,
+  );
+  expect(edit.parentElement?.className).toContain("c40-shuffle-actions");
+  expect(seen.at(-1)).toBe(defaultCitizen);
+  cleanup();
+});
+
+test("useShuffle: transform maps every frame, per-run frames, cancel never settles", async () => {
+  const { act } = await import("@testing-library/react");
+  const keep = (spec: CitizenSpec) => ({
+    ...spec,
+    head: defaultCitizen.head,
+  });
+  let api: UseShuffle | null = null;
+  const settled: CitizenSpec[] = [];
+  const seen: string[] = [];
+  function Harness() {
+    const reel = lib.useShuffle((spec) => settled.push(spec), { frames: 3 });
+    api = reel;
+    if (reel.spec) seen.push(reel.spec.head);
+    return null;
+  }
+  render(<Harness />);
+  const wait = (ms: number) =>
+    act(() => new Promise<void>((done) => setTimeout(done, ms)));
+  const until = async (ok: () => boolean) => {
+    for (let i = 0; i < 100 && !ok(); i++) await wait(50);
+  };
+  await act(async () => api!.shuffle({ frames: 2, transform: keep }));
+  await until(() => settled.length > 0 && api!.phase === "idle");
+  expect(settled).toHaveLength(1);
+  expect(settled[0]!.head).toBe(defaultCitizen.head);
+  expect(seen.every((head) => head === defaultCitizen.head)).toBe(true);
+  // the index reaches the transform: the last frame is the result
+  const last = { ...defaultCitizen, hat: "Hat/Hat_GNOME" } as CitizenSpec;
+  await act(async () =>
+    api!.shuffle({ frames: 2, transform: (s, i) => (i === 1 ? last : s) }),
+  );
+  await until(() => settled.length > 1 && api!.phase === "idle");
+  expect(settled[1]).toEqual(last);
+  // cancel: back to idle at once, onSettle never fires for that run
+  await act(async () => api!.shuffle());
+  act(() => api!.cancel());
+  expect(api!.phase).toBe("idle");
+  await wait(1200);
+  expect(settled).toHaveLength(2);
+  cleanup();
+});
+test("LockToggle supports a mixed (partly locked) state that locks all", () => {
+  let next = false;
+  const { getByRole } = render(
+    <lib.LockToggle
+      label="Lock all of Head"
+      locked="mixed"
+      onChange={(v) => (next = v)}
+    />,
+  );
+  const button = getByRole("button", { name: "Lock all of Head" });
+  expect(button.getAttribute("aria-pressed")).toBe("mixed");
+  const tip = document.getElementById(
+    button.getAttribute("aria-describedby") ?? "",
+  );
+  expect(tip?.textContent).toBe(lib.lockToggleCopy.mixed);
+  fireEvent.click(button);
+  expect(next as boolean).toBe(true);
+  cleanup();
+});
+test("OptionGrid with hideLabel renders no empty header; reset has a tooltip", () => {
+  const { container, getByRole } = render(
+    <>
+      <lib.OptionGrid
+        label="Heads"
+        hideLabel
+        options={[
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+        ]}
+        value="a"
+        onChange={() => undefined}
+      />
+      <lib.Slider
+        label="Rotate"
+        value={10}
+        defaultValue={0}
+        min={-180}
+        max={180}
+        onChange={() => undefined}
+      />
+    </>,
+  );
+  const grid = container.querySelector(".c40-optiongrid")!;
+  expect(grid.querySelector(".c40-ctl-head")).toBeNull();
+  expect(getByRole("group", { name: "Heads" })).toBe(grid as HTMLElement);
+  const reset = getByRole("button", { name: "Reset Rotate" });
+  const tip = document.getElementById(
+    reset.getAttribute("aria-describedby") ?? "",
+  );
+  expect(tip?.getAttribute("role")).toBe("tooltip");
+  expect(tip?.textContent).toBe("Reset Rotate");
+  cleanup();
+});
+test("Citizen keeps the previous image while new parts load", async () => {
+  const { act } = await import("@testing-library/react");
+  const sources = sourcesFor(defaultCitizen);
+  const { getByRole, rerender } = render(
+    <lib.Citizen
+      spec={defaultCitizen}
+      alt="Me"
+      sources={sources}
+      loading="eager"
+    />,
+  );
+  const img = getByRole("img", { name: "Me" });
+  const before = img.getAttribute("src");
+  expect(before).toMatch(/^data:image\/svg/);
+  const other = { ...defaultCitizen, hat: "Hat/Hat_GNOME" } as CitizenSpec;
+  rerender(
+    <lib.Citizen spec={other} alt="Me" sources={sources} loading="eager" />,
+  );
+  // parts for the hat are still loading: the old citizen stays, marked busy
+  expect(img.getAttribute("src")).toBe(before);
+  expect(img.getAttribute("aria-busy")).toBe("true");
+  for (let i = 0; i < 40 && img.getAttribute("aria-busy"); i++)
+    await act(() => new Promise<void>((done) => setTimeout(done, 25)));
+  expect(img.getAttribute("aria-busy")).toBeNull();
+  expect(img.getAttribute("src")).not.toBe(before);
+  cleanup();
 });

@@ -7,7 +7,7 @@ export function Foundations({ theme }: { theme: Theme }) {
     <section>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">04 / FOUNDATIONS</p>
+          <p className="eyebrow">05 / FOUNDATIONS</p>
           <h2>A terminal. With personality.</h2>
         </div>
         <Badge>Guide v1.4</Badge>

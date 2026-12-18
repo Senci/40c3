@@ -1,9 +1,20 @@
-import { useEffect, useEffectEvent, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Citizen } from "./citizen-ui";
 import { Button, Icon } from "./primitives";
 import type { CitizenSpec } from "../citizen/citizen";
 import { shuffleCitizen } from "../citizen/shuffle";
-import { useShuffle, type ShuffleOptions } from "../hooks/use-shuffle";
+import {
+  shuffleCopy,
+  useShuffle,
+  type ShuffleOptions,
+} from "../hooks/use-shuffle";
 
 export type ShuffleCitizenProps = {
   /** Start from this citizen; omitted = a fresh `shuffleCitizen()` on every mount. */
@@ -21,27 +32,46 @@ export type ShuffleCitizenProps = {
   animate?: boolean;
   /** Reel length and random source, see `useShuffle`. */
   shuffle?: ShuffleOptions;
+  /** Extra buttons in the Shuffle row, given the current settled citizen. */
+  actions?: (spec: CitizenSpec) => ReactNode;
   className?: string;
 };
 
+/** Element.animate where available (not in every test DOM); cancelling never rejects. */
+const play = (
+  el: Element | null,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions,
+) => {
+  if (typeof el?.animate !== "function") return null;
+  const a = el.animate(keyframes, options);
+  a.finished?.catch(() => undefined);
+  return a;
+};
+
 /**
- * A random citizen with a 40C3 "Shuffle" button: a slot-machine reel with CRT glitches,
- * a tumbling die and an overshoot settle (instant crossfade under reduced motion).
+ * A random citizen with a 40C3 "Shuffle" button: a slot-machine reel of pre-decoded
+ * frames with a CRT jitter and scanline, a tumbling die and an overshoot settle (a
+ * 200 ms crossfade under reduced motion). Only transform and opacity animate.
  */
 export function ShuffleCitizen({
   initial,
   onChange,
   size = 240,
-  label = "Shuffle",
-  alt = "Random citizen",
+  label = shuffleCopy.label,
+  alt = shuffleCopy.alt,
   round = false,
   animate = false,
   shuffle: options,
+  actions,
   className = "",
 }: ShuffleCitizenProps) {
   const [spec, setSpec] = useState<CitizenSpec>(
     () => initial ?? shuffleCitizen(),
   );
+  const stage = useRef<HTMLDivElement>(null);
+  const reelBox = useRef<HTMLDivElement>(null);
+  const dice = useRef<HTMLSpanElement>(null);
   const reportInitial = useEffectEvent(() => onChange?.(spec));
   useEffect(() => {
     reportInitial();
@@ -50,37 +80,100 @@ export function ShuffleCitizen({
     setSpec(next);
     onChange?.(next);
   }, options);
-  const busy = reel.phase === "loading" || reel.phase === "spin";
+  const { phase, frame, reduced } = reel;
+  const busy = phase === "loading" || phase === "spin";
+
+  // the glitch: a two-step horizontal jitter on every swap
+  useEffect(() => {
+    if (phase !== "spin") return;
+    const a = play(
+      stage.current,
+      [{ transform: "translateX(-5px)" }, { transform: "translateX(4px)" }],
+      { duration: 90, easing: "steps(2, jump-none)" },
+    );
+    return () => a?.cancel();
+  }, [phase, frame]);
+  // the landing: a scale overshoot, or a crossfade under reduced motion
+  useEffect(() => {
+    if (phase !== "settle") return;
+    const a = reduced
+      ? play(reelBox.current, [{ opacity: 0 }, { opacity: 1 }], {
+          duration: 200,
+          easing: "linear",
+        })
+      : play(
+          stage.current,
+          [
+            { transform: "scale(0.94)" },
+            { transform: "scale(1.04)", offset: 0.6 },
+            { transform: "scale(1)" },
+          ],
+          { duration: 250, easing: "ease-out" },
+        );
+    return () => a?.cancel();
+  }, [phase, reduced]);
+  // the die tumbles while the reel runs, and turns slowly while it is still decoding
+  useEffect(() => {
+    if (!busy) return;
+    const a = play(
+      dice.current,
+      [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+      phase === "loading"
+        ? { duration: 1200, iterations: Infinity }
+        : { duration: 360, iterations: Infinity, easing: "steps(4)" },
+    );
+    return () => a?.cancel();
+  }, [busy, phase]);
+
   return (
     <div
       className={`c40-shuffle ${className}`}
-      data-phase={reel.phase}
+      data-phase={phase}
+      data-reduced={reduced ? "" : undefined}
       style={{ "--size": `${size}px` } as CSSProperties}
     >
-      <div
-        className={`c40-shuffle-stage c40-shuffle-stage--${reel.frame % 2 ? "a" : "b"}`}
-      >
+      <div ref={stage} className="c40-shuffle-stage">
         <Citizen
-          spec={reel.spec ?? spec}
+          spec={spec}
           alt={alt}
           round={round}
-          animate={animate && reel.phase === "idle"}
+          animate={animate && phase === "idle"}
           loading="eager"
           width={size}
           height={size}
           {...(reel.sources ? { sources: reel.sources } : {})}
         />
+        {reel.urls && (
+          <div ref={reelBox} className="c40-shuffle-reel" aria-hidden="true">
+            {reel.urls.map((url, i) => (
+              <img
+                key={i}
+                src={url}
+                alt=""
+                width={size}
+                height={size}
+                draggable={false}
+                className={`c40-citizen${round ? " c40-citizen--round" : ""}`}
+                data-on={i === reel.index ? "" : undefined}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      <Button
-        className="c40-shuffle-button"
-        aria-busy={busy || undefined}
-        onClick={reel.shuffle}
-      >
-        <span className="c40-shuffle-dice" aria-hidden="true">
-          <Icon name="dices" />
-        </span>
-        {label}
-      </Button>
+      <div className="c40-shuffle-actions">
+        <Button
+          className="c40-shuffle-button"
+          aria-busy={busy || undefined}
+          data-pending={phase === "loading" ? "" : undefined}
+          onClick={() => reel.shuffle()}
+        >
+          <span ref={dice} className="c40-shuffle-dice" aria-hidden="true">
+            <Icon name="dices" />
+          </span>
+          {label}
+        </Button>
+        {actions?.(spec)}
+      </div>
       <span role="status" aria-live="polite" className="c40-visually-hidden">
         {reel.announcement}
       </span>

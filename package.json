@@ -29,7 +29,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "bun test tests/unit.test.tsx tests/assets.test.ts",
+    "test": "bun test tests/unit.test.tsx tests/motion.test.tsx tests/assets.test.ts",
     "test:browser": "playwright test",
     "check": "bun run build && bun run format:check && bun run lint && bun run typecheck && bun run test && uv run --with pyyaml python tests/check.py && bun run test:consumer && bun run test:browser",
     "test:consumer": "bun scripts/consumer.ts"

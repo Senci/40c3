@@ -47,7 +47,7 @@ export function Citizens() {
     <>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">02 / CITIZEN PARTS</p>
+          <p className="eyebrow">03 / CITIZEN PARTS</p>
           <h2>Build a citizen. Break the mould.</h2>
         </div>
         <Badge>77 official parts · CC0</Badge>

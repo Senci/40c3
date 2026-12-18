@@ -33,7 +33,7 @@ for (const mode of ["dark", "light"])
     ])
       await expect(page.getByRole("heading", { name })).toBeVisible();
     // every screenshot loads once scrolled into view
-    const images = page.locator("main img");
+    const images = page.locator("main img:not(.motion-slot img)");
     const count = await images.count();
     expect(count).toBeGreaterThan(30);
     for (let i = 0; i < count; i++) {
@@ -121,4 +121,53 @@ test("screenshot lightbox: zoom, vim keys, command line, yank link", async ({
   await page.keyboard.press("Escape");
   await page.keyboard.press("q");
   await expect(dialog).toBeHidden();
+});
+
+test("jump list: every section one tap away, images reserve their space", async ({
+  page,
+}) => {
+  await page.goto("/#/desktop");
+  const jump = page.getByRole("navigation", { name: "On this page" });
+  await expect(jump.getByRole("link")).toHaveCount(7);
+  // every screenshot has its size up front (no layout shift) and decodes off-thread
+  const images = await page.locator("main img").evaluateAll((imgs) =>
+    imgs.map((img) => ({
+      w: img.getAttribute("width"),
+      h: img.getAttribute("height"),
+      decoding: img.getAttribute("decoding"),
+      loading: img.getAttribute("loading"),
+      hero: !!img.closest(".hero-art"),
+      // decorative motion loops (Chaospost capsule) are not screenshots
+      loop: !!img.closest(".c40-motion"),
+    })),
+  );
+  const shots = images.filter((img) => !img.hero && !img.loop);
+  expect(shots.length).toBeGreaterThan(30);
+  for (const img of shots) {
+    expect(Number(img.w)).toBeGreaterThan(0);
+    expect(Number(img.h)).toBeGreaterThan(0);
+    expect(img.decoding).toBe("async");
+    expect(img.loading).toBe("lazy");
+  }
+  await jump.getByRole("link", { name: /^Avatars/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Pick a citizen." }),
+  ).toBeInViewport();
+  await expect(page).toHaveURL(/#\/desktop$/);
+  await expect(jump.getByRole("link", { name: /^Avatars/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  // the sticky jump list stays on screen and never covers the heading it jumped to
+  const nav = (await jump.boundingBox())!;
+  const heading = (await page
+    .getByRole("heading", { name: "Pick a citizen." })
+    .boundingBox())!;
+  expect(nav.y).toBeLessThanOrEqual(1);
+  expect(heading.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
+  await jump.getByRole("link", { name: "Install" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Take it home." }),
+  ).toBeInViewport();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

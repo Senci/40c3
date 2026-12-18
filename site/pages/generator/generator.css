@@ -1,184 +1,673 @@
+/*
+ * Citizen generator v2. The layout follows its own column (container queries on
+ * `.gen` and each panel), not the viewport:
+ *   narrow  (< 760 px)  compact sticky stage, sticky layer strip, inspector below
+ *   medium  (760–1079)  stage left; layer grid + inspector right
+ *   wide    (≥ 1080)    stage | layer rail | inspector
+ */
+.workspace.gen {
+  --gen-edge: max(
+    clamp(14px, 4.5vw, 64px),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  padding-inline: var(--gen-edge);
+}
+.gen {
+  container: gen / inline-size;
+  --gen-gap: clamp(14px, 2.4vw, 32px);
+  --gen-stage-h: min(40svh, 330px);
+}
+@supports not (height: 1svh) {
+  .gen {
+    --gen-stage-h: min(40vh, 330px);
+  }
+}
 .gen-intro {
-  margin: 8px 0 40px;
+  margin: 8px 0 clamp(20px, 4vw, 40px);
 }
 .gen-intro .hero-description {
   max-width: 86ch;
 }
 .gen-intro h1 {
-  font-size: clamp(44px, 6.4vw, 92px);
-  margin: 12px 0 24px;
+  font-size: clamp(40px, 6.4vw, 92px);
+  margin: 12px 0 clamp(14px, 2vw, 24px);
 }
+
 .gen-workbench {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "stage" "rail" "side";
+  gap: var(--gen-gap);
   align-items: start;
-  margin-bottom: 88px;
+  margin-bottom: clamp(40px, 7vw, 88px);
 }
 .gen-stage {
+  grid-area: stage;
+}
+.gen-rail {
+  grid-area: rail;
+}
+.gen-side {
+  grid-area: side;
+  display: grid;
+  gap: var(--gen-gap);
   min-width: 0;
-  position: sticky;
-  top: 20px;
+}
+@container gen (min-width: 760px) {
+  .gen-workbench {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-areas: "stage rail" "stage side";
+  }
+}
+@container gen (min-width: 1080px) {
+  .gen-workbench {
+    grid-template-columns: minmax(0, 5fr) minmax(190px, 228px) minmax(0, 6fr);
+    grid-template-areas: "stage rail side";
+  }
+}
+
+/* ---------------------------------------------------------------- stage */
+.gen-stage {
+  min-width: 0;
   margin: 0;
   display: grid;
-  gap: 14px;
+  gap: 10px;
+  position: sticky;
+  top: 16px;
 }
-/* the big preview doubles as the shuffle reel (CRT glitch while rolling) */
-.gen-reel {
+.gen-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gen-tool {
+  gap: 8px;
+  padding-inline: 12px;
+}
+.gen-tool-icon {
+  display: inline-flex;
+}
+.gen-toolbar-gap {
+  flex: 1 1 0;
+}
+.gen-tool--icon {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.gen-tool--icon .gen-tool-text,
+.gen-tool-text.gen-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.gen-tool[aria-pressed="true"] {
+  background: var(--c40-surface);
+  box-shadow: inset 0 -4px 0 var(--color-primary);
+  border-color: var(--c40-fg);
+}
+.gen-roll[aria-busy="true"] .gen-tool-icon {
+  animation: c40-tumble 0.36s steps(4) infinite;
+}
+.gen-view {
+  position: relative;
   display: block;
   min-width: 0;
 }
-.gen-reel .c40-shuffle-stage {
+.gen-drag {
+  position: relative;
+  line-height: 0;
+}
+.gen-view .c40-citizen {
+  display: block;
   width: 100%;
-  overflow: visible;
-}
-.gen-stage .gen-reel .c40-citizen {
+  height: auto;
+  aspect-ratio: 1;
   border: 2px solid var(--c40-fg);
-  filter: drop-shadow(12px 12px 0 var(--color-primary));
+  filter: drop-shadow(
+    clamp(6px, 1vw, 12px) clamp(6px, 1vw, 12px) 0 var(--color-primary)
+  );
+  user-select: none;
+  -webkit-user-drag: none;
 }
-.gen-stage .gen-reel .c40-citizen--round {
+.gen-view .c40-citizen--round {
   border-radius: 50%;
 }
+.gen-reel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gen-reel img {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.gen-reel img[data-on] {
+  visibility: visible;
+}
+.gen-view[data-move] .gen-drag {
+  cursor: grab;
+  touch-action: none;
+}
+.gen-view[data-dragging] .gen-drag {
+  cursor: grabbing;
+}
+.gen-view[data-dragging] .c40-citizen {
+  outline: 2px dashed var(--c40-fg);
+  outline-offset: 4px;
+}
+.gen-viewtools {
+  display: inline-flex;
+  gap: 6px;
+}
+.gen-move-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--c40-muted);
+  line-height: 1.4;
+}
+.gen-status {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
 .gen-stage figcaption {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px 12px;
   font-size: 12px;
   letter-spacing: 0.04em;
+}
+.gen-stage figcaption .gen-thumbs {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 .gen-thumbs {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  margin-left: auto;
 }
 .gen-thumbs .c40-citizen {
   width: 96px;
+  height: 96px;
 }
 .gen-thumbs .c40-citizen + .c40-citizen {
   width: 40px;
+  height: 40px;
 }
-.gen-stage-toggles,
-.gen-toggles {
+.gen-export .gen-thumbs {
+  margin-left: 0;
+}
+
+/* ----------------------------------------------------------- layer rail */
+.gen-rail {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.gen-rail-list {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.gen-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  border-left: 4px solid transparent;
+}
+.gen-row--sep {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--c40-line);
+}
+.gen-row-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.gen-row-main input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.gen-row-name {
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.gen-row-desc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gen-row-sum {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--c40-muted);
+}
+.gen-row-lock {
+  display: inline-flex;
+  margin-left: auto;
+}
+.gen-row-lock .c40-icon {
+  width: 14px;
+  height: 14px;
+}
+.gen-row[data-selected] {
+  border-left-color: var(--c40-fg);
+}
+.gen-row[data-selected] .gen-row-main {
+  background: var(--color-primary);
+  color: var(--color-dark);
+}
+.gen-row[data-selected] .gen-row-desc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gen-row-sum {
+  color: inherit;
+}
+.gen-row-main:has(input:focus-visible) {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 2px;
+}
+.gen-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--color-primary);
+  border: 1px solid var(--c40-fg);
+}
+.gen-rail-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 6px;
 }
-.gen-controls {
-  display: grid;
-  gap: 36px;
-}
-.gen-group {
-  display: grid;
-  gap: 18px;
-}
-.gen-group h2 {
-  font-size: 40px;
-  margin: 0;
-}
-.gen-group .muted,
-.gen-note,
-.gen-status {
-  margin: 0;
-}
-.gen-note {
+.gen-small {
+  min-height: 36px;
+  padding: 0 10px;
   font-size: 12px;
-  border-left: 3px solid var(--color-primary);
-  padding-left: 10px;
+  gap: 6px;
 }
-.gen-status:not(:empty) {
+.gen-small .c40-icon {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  .gen-row:not([data-selected]) .gen-row-main:hover {
+    background: var(--c40-surface);
+  }
+}
+/* medium: the rail is a compact grid above the inspector */
+@container gen (min-width: 760px) and (max-width: 1079px) {
+  .gen-rail-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 4px;
+  }
+  .gen-row--sep {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+@container gen (min-width: 1080px) {
+  .gen-rail {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* ------------------------------------------------------------ inspector */
+.gen-panel {
+  container: insp / inline-size;
+  min-width: 0;
+}
+.gen-inspector {
+  display: grid;
+  gap: 14px;
+  min-height: min(540px, 80svh);
+  align-content: start;
+}
+.gen-inspector-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.gen-inspector-head h2 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 44px);
+}
+.gen-inspector-head h2:focus {
+  outline: none;
+}
+.gen-inspector-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--c40-muted);
+  min-width: 0;
+}
+.gen-locked {
+  padding: 0 6px;
+  border: 1px solid var(--c40-line);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.gen-roll-one {
+  margin-left: auto;
+}
+.gen-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.gen-lockline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--c40-muted);
+}
+.gen-lockline[data-locked] {
+  color: var(--c40-fg);
   font-weight: 700;
 }
-.gen-steppers {
+.gen-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  border-left: 3px solid var(--color-primary);
+  padding-left: 10px;
+  max-width: 70ch;
+}
+.gen-empty {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px dashed var(--c40-line);
+}
+.gen-empty p {
+  margin: 0;
+}
+.gen-quiet {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.gen-quiet:focus-visible {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 2px;
+}
+.gen-xy {
+  max-width: 280px;
+}
+@container insp (min-width: 560px) {
+  .gen-place {
+    grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: start;
+  }
+  .gen-place > :not(.c40-slider, .c40-toggle) {
+    grid-column: 1 / -1;
+  }
+  .gen-place > .gen-xy {
+    grid-column: 1;
+    grid-row: span 4;
+  }
+  .gen-place > .c40-slider,
+  .gen-place > .c40-toggle {
+    grid-column: 2;
+  }
+}
+
+/* part thumbnails: the citizen's own backdrop, or a quiet checkerboard */
+.gen-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: repeating-conic-gradient(
+      color-mix(in srgb, var(--c40-fg) 10%, transparent) 0 25%,
+      transparent 0 50%
+    )
+    0 0 / 12px 12px;
+}
+.gen-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+  box-sizing: border-box;
+}
+.gen-thumb--none {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--c40-line) 0 2px,
+    transparent 2px 7px
+  );
+}
+
+/* --------------------------------------------------------------- export */
+.gen-export {
+  display: grid;
   gap: 14px;
 }
-/*
- * Narrow screens: the preview stays pinned at the top as a compact bar
- * (at most ~42% of the viewport) and the controls scroll underneath it.
- */
-@media (max-width: 900px) {
-  .gen-workbench {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
+.gen-export h2 {
+  font-size: clamp(32px, 4vw, 40px);
+  margin: 0;
+}
+.gen-export .muted,
+.gen-export-status {
+  margin: 0;
+}
+.gen-export-status:not(:empty) {
+  font-weight: 700;
+}
+.gen-export .button-row .c40-button {
+  gap: 8px;
+}
+
+/* ------------------------------------------------- narrow: phone layout */
+@container gen (max-width: 759px) {
   .gen-stage {
-    position: sticky;
     top: 0;
-    z-index: 5;
-    max-height: 42vh;
+    z-index: 6;
+    height: var(--gen-stage-h);
     box-sizing: border-box;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "image side"
-      "toggles toggles";
-    align-items: center;
-    gap: 6px 16px;
-    margin: 0 -4vw;
-    padding: 10px 4vw 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "view tools" "status status";
+    gap: 4px 10px;
+    margin-inline: calc(-1 * var(--gen-edge));
+    padding: 8px var(--gen-edge) 4px;
     background: var(--c40-bg);
     border-bottom: 1px solid var(--c40-line);
   }
-  .gen-reel {
-    grid-area: image;
+  .gen-view {
+    grid-area: view;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    height: 100%;
   }
-  .gen-reel .c40-shuffle-stage {
-    width: auto;
+  .gen-drag {
+    width: min(100%, calc(var(--gen-stage-h) - 12px - 1.4em - 18px));
+    aspect-ratio: 1;
   }
-  .gen-stage .gen-reel .c40-citizen {
-    width: auto;
-    height: min(26vh, 240px);
-    filter: drop-shadow(6px 6px 0 var(--color-primary));
+  .gen-view .c40-citizen {
+    filter: drop-shadow(5px 5px 0 var(--color-primary));
   }
-  .gen-stage figcaption {
-    grid-area: side;
-    flex-direction: column;
-    align-items: start;
-  }
-  .gen-thumbs {
-    margin-left: 0;
-  }
-  .gen-stage-toggles {
-    grid-area: toggles;
-    gap: 0 20px;
-  }
-  .gen-stage-toggles .c40-toggle {
-    min-height: 40px;
-  }
-}
-@media (max-width: 560px) {
-  .gen-stage {
-    margin: 0 -5vw;
-    padding: 8px 5vw 6px;
-  }
-  .gen-stage .gen-reel .c40-citizen {
-    height: min(25vh, 200px);
-  }
-  .gen-fig {
+  .gen-move-hint {
     display: none;
   }
-  .gen-thumbs {
-    flex-direction: column;
-    align-items: start;
+  .gen-toolbar {
+    grid-area: tools;
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    grid-auto-rows: 44px;
+    align-content: start;
+    gap: 4px;
+  }
+  .gen-toolbar-gap {
+    display: none;
+  }
+  .gen-tool {
+    width: 44px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .gen-tool-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .gen-status {
+    grid-area: status;
+    min-height: 0;
+    height: 1.4em;
+    font-size: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .gen-rail {
+    position: sticky;
+    top: var(--gen-stage-h);
+    z-index: 5;
+    margin-inline: calc(-1 * var(--gen-edge));
+    padding: 6px var(--gen-edge) 6px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    background: var(--c40-bg);
+    border-bottom: 1px solid var(--c40-line);
+  }
+  .gen-rail-list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--gen-edge);
+    padding-inline: var(--gen-edge) 4px;
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    scrollbar-width: thin;
+  }
+  .gen-row {
+    flex: none;
+    scroll-snap-align: start;
+    border: 1px solid var(--c40-line);
+    border-left-width: 1px;
+    gap: 0;
+  }
+  .gen-row--sep {
+    margin: 0 0 0 10px;
+    padding: 0;
+  }
+  .gen-row[data-selected] {
+    border-color: var(--c40-fg);
+  }
+  .gen-row-main {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .gen-row-desc {
+    display: flex;
+    align-items: center;
     gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
   }
-  .gen-thumbs .c40-citizen {
-    width: 72px;
+  .gen-row-sum {
+    display: none;
   }
-  .gen-group h2 {
-    font-size: 36px;
+  .gen-row-lock {
+    margin-left: 0;
+  }
+  .gen-row:not([data-selected]) .gen-row-locktoggle {
+    display: none;
+  }
+  .gen-rail-foot {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .gen-small {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .gen-small-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .gen-side {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .gen-inspector {
+    min-height: 0;
+  }
+  .gen-export .button-row {
+    display: grid;
   }
 }
-.gen-roll .c40-shuffle-dice {
-  display: inline-flex;
-}
-.gen-roll[aria-busy="true"] .c40-shuffle-dice {
-  animation: c40-tumble 0.36s steps(4) infinite;
+@media (pointer: coarse) {
+  .gen-row-main,
+  .gen-small,
+  .gen-quiet {
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gen-roll[aria-busy="true"] .c40-shuffle-dice {
+  .gen-roll[aria-busy="true"] .gen-tool-icon {
     animation: none;
   }
 }

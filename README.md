@@ -4,6 +4,14 @@ A community **React interface kit**, offline graphic gallery and two agent skill
 
 Jersey 10 headlines, Hack body text, square frames, boxed accents and a citizen with an attitude. Light/dark are real surface systems, not image filters. Official artwork stays unmodified; the UI components, layout and keyboard conventions are community work.
 
+**Live site:** [senci.github.io/40c3](https://senci.github.io/40c3/) (interface kit) · [desktop theme](https://senci.github.io/40c3/desktop.html), deployed from `main` by `.github/workflows/pages.yml`.
+
+## Desktop theme
+
+[`themes/`](themes/README.md) carries the palette across a whole Linux desktop: Limine boot menu, Plymouth splash, LUKS2 unlock, greetd login and lock screen, fish greeting and prompt, kitty/ghostty/alacritty, LazyVim, bat, ranger, btop, micro, fzf, Qt/KDE, GTK, Zen, icons, cursor, wallpapers and a Citizen Creator profile picture. [`themes/README.md`](themes/README.md) has every screenshot and install step.
+
+![LUKS2 unlock](themes/boot/screenshots/3-luks.png)
+
 ## Run locally
 
 Requires **Bun 1.4.5**, Python 3 + `uv`, and Playwright's Chromium. Dependencies are exact-versioned in `bun.lock`.

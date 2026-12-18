@@ -5,7 +5,11 @@ export default defineConfig({
     outDir: "site-dist",
     assetsInlineLimit: 0,
     rolldownOptions: {
-      input: { main: "index.html", consumer: "consumer.html" },
+      input: {
+        main: "index.html",
+        desktop: "desktop.html",
+        consumer: "consumer.html",
+      },
     },
   },
   server: { host: "127.0.0.1" },

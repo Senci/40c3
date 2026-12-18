@@ -1,8 +1,110 @@
 # 40C3 desktop themes
 
-Unofficial themes built from the 40C3 sRGB palette (`design-assets/40C3_sRGB_Palette.gpl`).
-Dark: B `#031202` behind A `#DFEED5`, primary 0 `#75B54B` as the single accent.
-Light: reversed, with `#3B5831` as accent. Text roles clear WCAG AA (4.5:1); outlines clear 3:1.
+Unofficial **40C3 Model Citizens** theme for a whole Linux desktop, from boot menu to shell prompt. Built and tested on CachyOS with Hyprland, the Dux shell (`dms`), greetd, fish and ghostty. Not affiliated with or endorsed by CCC.
+
+**Browse it with every screenshot: [senci.github.io/40c3/desktop.html](https://senci.github.io/40c3/desktop.html)**
+
+Palette from `design-assets/40C3_sRGB_Palette.gpl`. Dark: B `#031202` behind A `#DFEED5`, primary 0 `#75B54B` as the single accent. Light: reversed, with `#3B5831` as accent. Text roles clear WCAG AA (4.5:1); outlines clear 3:1.
+
+## Screenshots
+
+### Boot menu, splash and disk unlock — `boot/`
+
+| Limine boot menu                         | Plymouth splash                          |
+| ---------------------------------------- | ---------------------------------------- |
+| ![Limine](boot/screenshots/1-limine.png) | ![Splash](boot/screenshots/2-splash.png) |
+
+| LUKS2 unlock                         | LUKS2 with caps lock                               |
+| ------------------------------------ | -------------------------------------------------- |
+| ![LUKS](boot/screenshots/3-luks.png) | ![Caps lock](boot/screenshots/4-luks-capslock.png) |
+
+- **Limine:** palette, wallpaper (`limine-40c3.png`) and green `40C3 :: MODEL_CITIZENS` branding. Existing entries and snapshots are untouched.
+- **Plymouth (two-step plugin):** the logo above a pixel loader in the eight official colours, on a dotted pixel-grid background.
+- **Disk unlock:** the same Plymouth theme draws the passphrase prompt as a terminal-style panel. It has a `LUKS2 :: ENCRYPTED_VOLUME` header with pixel eyes, scanlines, a pixel padlock, square bullets, a `CAPS LOCK ON` badge, and Luckycat and Blahaj on either side. The white line under the panel is systemd's own prompt text and cannot be restyled.
+- **How these were taken:** in a throwaway QEMU VM with `boot/preview-vm.sh`, which needs no sudo. It boots Limine with the kernel and an initramfs carrying this theme against a test LUKS2 file (passphrase `model-citizen`), then screenshots each stage.
+
+```sh
+python3 themes/boot/build.py      # render the Plymouth theme + Limine wallpaper + lock wallpaper
+themes/boot/preview-vm.sh         # boot it in a VM and refresh boot/screenshots/ (no sudo)
+sudo themes/boot/install.sh       # install; backs up plymouthd.conf, limine.conf, greetd config
+sudo themes/boot/install.sh --undo
+```
+
+### Login and lock screen — `lock/`
+
+| Login (greetd + Dux greeter)             | Lock screen (layout editor open)                  |
+| ---------------------------------------- | ------------------------------------------------- |
+| ![Login](boot/screenshots/5-greeter.png) | ![Lock](boot/screenshots/6-lockscreen-editor.png) |
+
+- Both screens use `lock/40c3-lock-1920x1200.png` as their background: the logo plus an `AUTH :: CITIZEN_ACCESS` panel in the same style as the LUKS prompt. The Dux clock, date and password widgets are placed into its slots.
+- `lock/apply.py` writes the layout and turns off blur and scrim. Widget positions go into `session.json`, the rest into `settings.json`. The script then restarts the shell, because the running shell doesn't reload `session.json`. `--undo` restores both files.
+- The greeter hard-codes its own blur. `lock/dms-greeter-40c3` (installed by `boot/install.sh`) extracts the greeter UI on every start, sets blur and scrim to 0 and runs it. If anything fails it falls back to the stock greeter.
+- The greeter can't read fonts from `~/.local`, so the lock font is DejaVu Sans Mono, the family Hack is based on.
+- The login screenshot comes from the real greeter running nested in Hyprland (`lock/preview-greeter.sh out.png`). It shows "Password…" because greetd isn't there to supply the user.
+- The lock screenshot comes from `dms ipc call lock demo`, so the editor buttons are visible.
+- The lock screen draws the avatar and password row smaller than the greeter. That is Dux's own sizing.
+
+### Shell — `fish/`, `fastfetch/`
+
+![Greeting](screenshots/greeting.png)
+
+![fzf](screenshots/fzf.png)
+
+- **Greeting:** every new terminal shows the pixel 40C3 logo, hardware facts and a congress block. That block has:
+  - a countdown bar to doors open; it switches to "day N of 4" during congress;
+  - the hacker ethic of the day;
+  - a random official citizen;
+  - years since 1C3;
+  - one of 50 easter eggs.
+
+  Timed eggs appear at 13:37, at 23:23, around 4am, on day one and on 31 December, plus a 1-in-42 chance of the 42 egg. Add your own to `fastfetch/congress.sh`.
+
+- **Prompt and fzf:** `fish/40c3.fish` styles the pure prompt (a light green `❯`, rose after a failed command), syntax highlighting, the completion pager and `FZF_DEFAULT_OPTS`. It only sets session-level variables, so deleting the file restores the old look.
+
+### Editors and tools — `nvim/`, `bat/`, `ranger/`, `btop/`, `micro/`
+
+| LazyVim dashboard                            | LazyVim, Python                    |
+| -------------------------------------------- | ---------------------------------- |
+| ![Dashboard](screenshots/nvim-dashboard.png) | ![Code](screenshots/nvim-code.png) |
+
+| bat                         | ranger                            |
+| --------------------------- | --------------------------------- |
+| ![bat](screenshots/bat.png) | ![ranger](screenshots/ranger.png) |
+
+![btop](screenshots/btop.png)
+
+- **LazyVim:** keeps tokyonight, so every plugin stays styled, with the 40C3 palette swapped in through `on_colors`. The dashboard shows the 40C3 block logo.
+- **ranger:** uses the terminal's ANSI palette, so it follows the terminal theme.
+- **btop:** shown with preset 2 (no process list) so the screenshot stays private.
+- **Retaking these:** `screenshots/capture.sh` opens each app in its own ghostty window, makes it fullscreen and grabs only that window.
+
+### Profile picture — `avatar/`
+
+![Avatar](avatar/40c3-avatar.png)
+
+- **How it's made:** `avatar/detailed.py` assembles a masked hacker citizen from the official Citizen Creator parts (CC0). On top of those it adds cel shading, a knit beanie with a stitched 40C3 patch, eye highlights, a stitched mask with a zigzag grin, and a laptop covered in deco-icon stickers and a `fnord` sticker. It also draws its own Club-Mate bottle (crown cap, neck label, bubbles, condensation) and finishes with code rain, scanlines and a vignette.
+- **Alternatives:** `avatar/variants.py` renders the 16 options in `avatar/options/`, and `options.html` is a picker for them. The `anon-*` files are the detailed variants of option 02.
+- **Setting it:** copy it to `~/.face`, then register it with AccountsService so the greeter can read it (no sudo needed):
+
+```sh
+cp themes/avatar/40c3-avatar.png ~/.face
+busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) \
+  org.freedesktop.Accounts.User SetIconFile s ~/.face
+```
+
+### Wallpapers — `wallpapers/`
+
+| Banner dark                                               | Banner light                                                |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| ![Banner dark](wallpapers/40c3-banner-dark-1920x1200.png) | ![Banner light](wallpapers/40c3-banner-light-1920x1200.png) |
+
+| Citizens                                            | Patterns                                            |
+| --------------------------------------------------- | --------------------------------------------------- |
+| ![Citizens](wallpapers/40c3-citizens-1920x1200.png) | ![Patterns](wallpapers/40c3-patterns-1920x1200.png) |
+
+`wallpapers/build.py` renders them from the official banners and patterns. Set one with `dms ipc call wallpaper set <png>`.
+
+## Install reference
 
 | Target                     | File                       | Install                                                                                                                                                                                                                      |
 | -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,7 +117,7 @@ Light: reversed, with `#3B5831` as accent. Text roles clear WCAG AA (4.5:1); out
 | Shell greeting             | `fastfetch/`               | copy `config.jsonc`, `40c3.txt`, `congress.sh` to `~/.config/fastfetch/`                                                                                                                                                     |
 | Qt / KDE                   | `qt/`                      | `40C3.colors` to `~/.local/share/color-schemes/`, `qt6ct-40C3.conf` to `~/.config/qt6ct/colors/40C3.conf`                                                                                                                    |
 | Icons                      | `icons/build.sh`           | builds `dux-icons` into `~/.local/share/icons`                                                                                                                                                                               |
-| Cursor                     | `cursor/build.sh`          | builds green Bibata as `40C3-Cursor`                                                                                                                                                                                         |
+| Cursor                     | `cursor/build.sh`          | builds green Bibata (GPL-3.0) as `40C3-Cursor`                                                                                                                                                                               |
 | Wallpapers                 | `wallpapers/`              | `build.py` renders them from the design assets                                                                                                                                                                               |
 | btop                       | `btop/40c3.theme`          | copy to `~/.config/btop/themes/`, `color_theme = "40c3"`                                                                                                                                                                     |
 | micro                      | `micro/40c3.micro`         | copy to `~/.config/micro/colorschemes/`, `"colorscheme": "40c3"`                                                                                                                                                             |

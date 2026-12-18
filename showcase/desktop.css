@@ -1,0 +1,119 @@
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+.header-link:hover,
+.header-link:focus-visible {
+  text-decoration: underline;
+}
+.hero-art .hero-avatar {
+  width: min(78%, 420px);
+  max-height: none;
+  aspect-ratio: 1;
+  border: 2px solid var(--c40-fg);
+  filter: drop-shadow(12px 12px 0 var(--color-primary));
+}
+.desk-section {
+  margin-bottom: 88px;
+  scroll-margin-top: 20px;
+}
+.desk-section .lead {
+  max-width: 78ch;
+  line-height: 1.75;
+  font-size: 14px;
+  margin: 0 0 28px;
+}
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.shot {
+  margin: 0;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-surface);
+}
+.shot.wide {
+  grid-column: 1 / -1;
+}
+.shot a {
+  display: block;
+  line-height: 0;
+}
+.shot img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.shot a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.shot figcaption,
+.avatar-grid figcaption {
+  font-size: 11px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--c40-line);
+  letter-spacing: 0.03em;
+}
+.fig {
+  font-weight: 700;
+  color: var(--c40-muted);
+  margin-right: 6px;
+}
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+.avatar-grid figure {
+  margin: 0;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-surface);
+}
+.avatar-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+}
+.install-table {
+  overflow-x: auto;
+  margin-top: 24px;
+}
+.install-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.install-table th,
+.install-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--c40-line);
+  vertical-align: top;
+}
+.install-table thead th {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--c40-muted);
+}
+.install-table code {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .shot-grid {
+    grid-template-columns: 1fr;
+  }
+  .header-link {
+    font-size: 10px;
+  }
+}
+.install-table:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}

@@ -22,43 +22,8 @@ import {
   type CitizenSpec,
   type XY,
 } from "../../../src";
+import { useSiteCopy } from "../../i18n";
 import { CopyUsage } from "../../shared/copy-usage";
-
-// New strings in this tab (one place, ready for DE/EN). Code samples stay English.
-const copy = {
-  eyebrow: "02 / VALUE CONTROLS",
-  title: "Turn the knobs. Undo the damage.",
-  badge: "6 inputs · 2 hooks",
-  lead: [
-    "Every control below is live and drives the citizen. Drags are one undo step each:",
-    "undoes,",
-    "redoes. Labels double-click back to their default.",
-  ],
-  fig: "FIG. 42 / Test subject",
-  history: "History",
-  undo: "Undo",
-  redo: "Redo",
-  alt: "The test subject, shaped by the controls",
-  tilt: "Tilt",
-  size: "Size",
-  backdrop: "Backdrop",
-  offset: "Head offset",
-  headX: "Head X",
-  headY: "Head Y",
-  skin: "Skin",
-  outline: "Outline",
-  head: "Head",
-  plain: "Plain",
-  circuit: "Circuit",
-  improbable: "Powered by the Infinite Improbability Drive",
-  rolled: (n: number) => `${n} rolled`,
-  improbableBadge: "Improbable",
-  reroll: "Reroll",
-  shuffledAlt: "A shuffled citizen",
-  shuffleNote:
-    "Infinite Improbability Drive, citizen-sized. Each roll is a fresh spec from the official parts.",
-  usage: (name: string) => `${name} usage`,
-} as const;
 
 type Backdrop = "none" | CitizenPattern;
 type Rig = {
@@ -84,11 +49,10 @@ const heads = (citizenOptions("Head") as CitizenPartName[])
     label: partLabel(value),
     thumb: citizenParts[value],
   }));
-const backdrops: { value: Backdrop; label: string }[] = [
-  { value: "none", label: copy.plain },
-  { value: "Assets/Patterns/Pattern0.svg", label: `${copy.circuit} 0` },
-  { value: "Assets/Patterns/Pattern1.svg", label: `${copy.circuit} 1` },
-  { value: "Assets/Patterns/Pattern2.svg", label: `${copy.circuit} 2` },
+const patterns: Backdrop[] = [
+  "Assets/Patterns/Pattern0.svg",
+  "Assets/Patterns/Pattern1.svg",
+  "Assets/Patterns/Pattern2.svg",
 ];
 
 const specOf = (rig: Rig): CitizenSpec => ({
@@ -129,34 +93,26 @@ function useUndoKeys(
   }, [ref, undo, redo]);
 }
 
-const recipes: { name: string; what: string; keys: string; code: string }[] = [
+const recipes: { name: RecipeName; code: string }[] = [
   {
     name: "Slider",
-    what: "One number on a native range. Ticks snap while dragging.",
-    keys: "Arrows step · Shift/PgUp ×10 · Home/End · Esc restores",
     code: `<Slider label={copy.tilt} min={-180} max={180} unit="°"
   ticks={[-90, 0, 90]} defaultValue={0}
   value={tilt} onChange={setTilt} onChangeEnd={commit} />`,
   },
   {
     name: "NumberField",
-    what: "A spinbutton you can type into, step or scrub by dragging its label.",
-    keys: "Arrows · Shift ×10 · Alt ÷10 · Enter commits",
     code: `<NumberField label={copy.size} min={0.25} max={3} step={0.01}
   scale={100} unit="%" defaultValue={1}
   value={size} onChange={setSize} />`,
   },
   {
     name: "ColorPicker",
-    what: "The 14 official colours first; HSV, hex and eyedropper on request.",
-    keys: "Arrows walk the swatches · Custom opens the editor",
     code: `<ColorPicker label={copy.skin} value={hex} onChange={setHex}
   onChangeEnd={commit} contrastWith="#031202" contrastLabel={copy.outline} />`,
   },
   {
     name: "SegmentedControl",
-    what: "Two to five exclusive choices as radios; state is filled and underlined.",
-    keys: "One tab stop · arrows move and select",
     code: `<SegmentedControl label={copy.backdrop} options={[
   { value: "none", label: "Plain" },
   { value: "Assets/Patterns/Pattern0.svg", label: "Circuit 0" },
@@ -164,24 +120,18 @@ const recipes: { name: string; what: string; keys: string; code: string }[] = [
   },
   {
     name: "XYPad",
-    what: "Two axes at once. Drag, click, or use the X/Y fields underneath.",
-    keys: "Arrows move · Shift ×10 · double-click resets",
     code: `<XYPad label={copy.offset} value={xy} onChange={setXy}
   x={{ min: -150, max: 150 }} y={{ min: -150, max: 150 }}
   defaultValue={{ x: 0, y: 0 }} />`,
   },
   {
     name: "OptionGrid",
-    what: "Thumbnail tiles as radios, or checkboxes with multiple.",
-    keys: "One tab stop · arrows move",
     code: `<OptionGrid label="Head" options={heads.map((value) => ({
   value, label: partLabel(value), thumb: citizenParts[value],
 }))} value={head} onChange={setHead} />`,
   },
   {
     name: "useHistory",
-    what: "Undo/redo for any value. Live drags replace; onChangeEnd commits one step.",
-    keys: "Wire Ctrl+Z / Ctrl+Shift+Z yourself",
     code: `const rig = useHistory(start);
 <Slider … onChange={(v) => rig.set({ ...rig.value, tilt: v }, "replace")}
   onChangeEnd={rig.commit} />
@@ -189,14 +139,24 @@ const recipes: { name: string; what: string; keys: string; code: string }[] = [
   },
   {
     name: "ShuffleCitizen",
-    what: "A random citizen plus a slot-machine reel. Reduced motion gets a crossfade.",
-    keys: "A plain button · result announced politely",
     code: `<ShuffleCitizen size={200} round animate label={copy.reroll}
   onChange={(spec) => save(spec)} alt="A random citizen" />`,
   },
 ];
 
+type RecipeName = keyof ReturnType<
+  typeof useSiteCopy
+>["kit"]["inputs"]["recipes"];
+
 export function Inputs() {
+  const copy = useSiteCopy().kit.inputs;
+  const backdrops: { value: Backdrop; label: string }[] = [
+    { value: "none", label: copy.plain },
+    ...patterns.map((value, i) => ({
+      value,
+      label: `${copy.circuit} ${i}`,
+    })),
+  ];
   const rig = useHistory<Rig>(start);
   const bench = useRef<HTMLDivElement>(null);
   const [shuffled, setShuffled] = useState(0);
@@ -220,8 +180,8 @@ export function Inputs() {
         <Badge>{copy.badge}</Badge>
       </div>
       <p className="muted section-lead">
-        {copy.lead[0]} <Kbd>Ctrl</Kbd> <Kbd>Z</Kbd> {copy.lead[1]}{" "}
-        <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>Z</Kbd> {copy.lead[2]}
+        {copy.lead[0]} <Kbd>{copy.ctrl}</Kbd> <Kbd>Z</Kbd> {copy.lead[1]}{" "}
+        <Kbd>{copy.ctrl}</Kbd> <Kbd>Shift</Kbd> <Kbd>Z</Kbd> {copy.lead[2]}
       </p>
       <div className="input-bench" ref={bench}>
         <Panel className="bench-stage">
@@ -344,8 +304,8 @@ export function Inputs() {
             <h3>
               <code>{recipe.name}</code>
             </h3>
-            <p>{recipe.what}</p>
-            <p className="muted recipe-keys">{recipe.keys}</p>
+            <p>{copy.recipes[recipe.name][0]}</p>
+            <p className="muted recipe-keys">{copy.recipes[recipe.name][1]}</p>
             <CopyUsage
               label={copy.usage(recipe.name)}
               code={`import { ${recipe.name} } from "@40c3/react";\n${recipe.code}`}

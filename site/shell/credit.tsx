@@ -1,4 +1,5 @@
 import { CornerLink, Icon } from "../../src";
+import { useSiteCopy } from "../i18n";
 
 // Every outbound link of the site lives in this file. They are plain links:
 // nothing is requested until someone clicks one.
@@ -6,27 +7,29 @@ const repo = "https://github.com/Senci/40c3";
 
 /** Where this was made. */
 export function MadeAt() {
+  const [before, after] = useSiteCopy().shell.madeAt;
   return (
     <>
-      Made in Hamburg at the{" "}
+      {before}{" "}
       <a className="footer-inline" href="https://computerfreunde-barmbek.de/">
         Computerfreunde Barmbek
       </a>
-      , an underground hackerspace since 2018.
+      {after}
     </>
   );
 }
 
 /** The repo, as a folded 40C3 corner in the top right of every page. */
 export function SourceCorner() {
-  return <CornerLink href={repo} label="Source code on GitHub: Senci/40c3" />;
+  return <CornerLink href={repo} label={useSiteCopy().shell.source} />;
 }
 
 /** The repo, as a plain footer link. */
 export function SourceLink() {
+  const label = useSiteCopy().shell.sourceLink;
   return (
     <a href={repo}>
-      Source on GitHub
+      {label}
       <Icon name="arrow-up-right" />
     </a>
   );

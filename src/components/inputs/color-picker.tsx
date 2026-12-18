@@ -16,34 +16,15 @@ import {
   contrastRatio,
   hexToHsv,
   hsvToHex,
-  hueName,
   parseHex,
   rgbToHex,
   type HSV,
 } from "../../lib/color";
+import { en, useCopy, type C40Messages } from "../../i18n";
 
-/** Built-in strings of ColorPicker; swap the object or pass `copy` per instance. */
-export const colorPickerCopy = {
-  none: "None",
-  noneReadout: "none",
-  recent: "Recent",
-  recentSwatch: (hex: string) => `Recent ${hex}`,
-  custom: "Custom colour",
-  editor: (label: string) => `${label}: custom colour`,
-  area: "Saturation and brightness",
-  saturation: "Saturation",
-  brightness: "Brightness",
-  hue: "Hue",
-  hueText: (h: number) => `${h}° ${hueName(h)}`,
-  hex: "Hex",
-  hexError: "Use 3 or 6 hex digits, e.g. #75b54b",
-  dropper: "Pick colour from screen",
-  copyHex: "Copy hex",
-  copied: "Copied",
-  versus: "vs",
-  lowContrast: "low contrast",
-};
-export type ColorPickerCopy = typeof colorPickerCopy;
+/** English strings of ColorPicker; set others with `LocaleProvider` or per instance with `copy`. */
+export const colorPickerCopy = en.colorPicker;
+export type ColorPickerCopy = C40Messages["colorPicker"];
 
 /** The value the "none" swatch emits. */
 export const NO_COLOR = "transparent";
@@ -132,7 +113,7 @@ export function ColorPicker({
   copy,
   className = "",
 }: ColorPickerProps) {
-  const t = { ...colorPickerCopy, ...copy };
+  const t = { ...useCopy("colorPicker"), ...copy };
   const id = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const current = parseHex(value) ?? value.toLowerCase();

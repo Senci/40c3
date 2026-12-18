@@ -11,6 +11,7 @@ import {
   type Ref,
 } from "react";
 import { IconButton, type IconName } from "./primitives";
+import { en, useCopy, type LightboxAction } from "../i18n";
 
 /* ---------- Kbd ---------- */
 export type KbdProps = ComponentProps<"kbd">;
@@ -373,52 +374,8 @@ export type LightboxProps = {
   label?: string;
 };
 type Mode = "NORMAL" | "COMMAND" | "HELP";
-/** Built-in strings of the Lightbox chrome and `:help` (swap for a locale). */
-export const lightboxCopy = {
-  label: "Image viewer",
-  tools: "Image tools",
-  more: "More tools",
-  close: "Close viewer",
-  closeTitle: "Close (q)",
-  shortcuts: "Keyboard shortcuts",
-  /** Tool button names by action. */
-  actions: {
-    prev: "Previous image",
-    next: "Next image",
-    out: "Zoom out",
-    in: "Zoom in",
-    fit: "Fit to screen",
-    rotate: "Rotate",
-    yank: "Copy image",
-    "yank-link": "Copy link",
-    download: "Download",
-    open: "Open original",
-    fullscreen: "Fullscreen",
-    help: "Keyboard shortcuts",
-  } as Record<string, string>,
-  /** `:help` rows: keys (separated by two spaces) and what they do. */
-  keys: [] as [string, string][],
-};
-const KEYS: [string, string][] = [
-  ["j  n  ]  /  k  p  [", "next / previous image"],
-  ["l  /  h", "jump 10 images forward / back (stops at the ends)"],
-  [
-    "←  ↓  ↑  →  /  H  J  K  L",
-    "pan a zoomed image (← → change image when fitted)",
-  ],
-  ["gg  /  G", "first / last image"],
-  ["+  =  /  -", "zoom in / out (wheel, pinch, double-click too)"],
-  ["0  /  1", "fit / actual pixels"],
-  ["r  /  R", "rotate clockwise / back"],
-  ["y  /  Y", "yank image / yank link"],
-  ["d  /  o", "download / open original"],
-  ["f", "fullscreen"],
-  ["3j  2l  5+  …", "counts repeat a motion"],
-  [":", "command line — :q  :w  :y  :42  :zoom 200  :fit  :help"],
-  ["?", "this help"],
-  ["q  Esc", "close"],
-];
-lightboxCopy.keys = KEYS;
+/** English strings of the Lightbox chrome and `:help`; set others with `LocaleProvider`. */
+export const lightboxCopy = en.lightbox;
 
 async function copyImage(url: string) {
   const blob = await (await fetch(url)).blob();
@@ -449,8 +406,10 @@ export function Lightbox({
   items,
   index,
   onIndexChange,
-  label = lightboxCopy.label,
+  label: labelProp,
 }: LightboxProps) {
+  const t = useCopy("lightbox");
+  const label = labelProp ?? t.label;
   const dialog = useRef<HTMLDialogElement>(null);
   const zp = useRef<ZoomPanHandle>(null);
   const cmdInput = useRef<HTMLInputElement>(null);
@@ -582,23 +541,23 @@ export function Lightbox({
       case "yank":
         try {
           await copyImage(item?.href ?? item?.src ?? "");
-          return say(`yanked image ${nameOf(url)}`);
+          return say(t.yankedImage(nameOf(url)));
         } catch {
-          return say("E: clipboard unavailable — use d to download");
+          return say(t.clipboardImageError);
         }
       case "yank-link":
         try {
           await navigator.clipboard.writeText(url);
-          return say(`yanked ${url}`);
+          return say(t.yankedLink(url));
         } catch {
-          return say("E: clipboard unavailable");
+          return say(t.clipboardError);
         }
       case "download": {
         const a = document.createElement("a");
         a.href = url;
         a.download = nameOf(url);
         a.click();
-        return say(`"${nameOf(url)}" written`);
+        return say(t.written(nameOf(url)));
       }
       case "open":
         window.open(url, "_blank", "noopener");
@@ -608,7 +567,7 @@ export function Lightbox({
         else
           await dialog.current
             ?.requestFullscreen?.()
-            .catch(() => say("E: fullscreen unavailable"));
+            .catch(() => say(t.fullscreenError));
         return;
       case "help":
         return setMode((m) => (m === "HELP" ? "NORMAL" : "HELP"));
@@ -643,7 +602,7 @@ export function Lightbox({
     if (cmd === "zoom" && arg && Number(arg) > 0)
       return zp.current?.zoomTo(Number(arg) / 100);
     if (map[cmd]) return act(map[cmd]!);
-    say(`E492: Not an editor command: ${cmd}`);
+    say(t.notCommand(cmd));
   };
 
   const onKey = (e: ReactKeyboardEvent) => {
@@ -757,7 +716,7 @@ export function Lightbox({
     ([icon, key, action, essential]) =>
       [
         icon,
-        lightboxCopy.actions[action] ?? action,
+        t.actions[action as LightboxAction] ?? action,
         key,
         action,
         essential,
@@ -786,7 +745,7 @@ export function Lightbox({
               </span>
               <span>{item.title ?? nameOf(item.src)}</span>
             </p>
-            <Toolbar label={lightboxCopy.tools}>
+            <Toolbar label={t.tools}>
               {buttons.map(([icon, name, key, action, essential]) => (
                 <IconButton
                   key={action}
@@ -803,7 +762,7 @@ export function Lightbox({
               <IconButton
                 variant="outline"
                 icon="ellipsis"
-                label={lightboxCopy.more}
+                label={t.more}
                 className="c40-lightbox-more"
                 aria-expanded={more}
                 onClick={() => setMore((m) => !m)}
@@ -811,8 +770,8 @@ export function Lightbox({
             </Toolbar>
             <IconButton
               icon="x"
-              label={lightboxCopy.close}
-              title={lightboxCopy.closeTitle}
+              label={t.close}
+              title={t.closeTitle}
               className="c40-lightbox-close"
               aria-keyshortcuts="q Escape"
               onClick={close}
@@ -839,11 +798,11 @@ export function Lightbox({
               // scrolls on small screens, so it must be reachable by keyboard (axe)
               // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
               tabIndex={0}
-              aria-label={lightboxCopy.shortcuts}
+              aria-label={t.shortcuts}
             >
-              <h2>:help viewer</h2>
+              <h2>{t.helpTitle}</h2>
               <dl>
-                {lightboxCopy.keys.map(([keys, what]) => (
+                {t.keys.map(([keys, what]) => (
                   <div key={keys}>
                     <dt>
                       {keys.split(/\s{2,}/).map((k) => (
@@ -871,7 +830,7 @@ export function Lightbox({
                   className="c40-visually-hidden"
                   htmlFor="c40-lightbox-cmd"
                 >
-                  Command
+                  {t.command}
                 </label>
                 <input
                   id="c40-lightbox-cmd"
@@ -908,7 +867,7 @@ export function Lightbox({
                 </span>
                 {!message && (
                   <span className="c40-lightbox-hint" aria-hidden="true">
-                    j/k next/prev · h/l ±10 · HJKL pan · ? help
+                    {t.hint}
                   </span>
                 )}
               </>

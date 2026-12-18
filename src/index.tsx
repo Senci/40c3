@@ -47,3 +47,4 @@ export {
   type Bounds,
 } from "./lib/values";
 export * from "./components/motion";
+export * from "./i18n";

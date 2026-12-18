@@ -62,6 +62,42 @@
   inline-size: 16px;
   block-size: 16px;
 }
+/* DE/EN: two joined boxes, the active one filled green (state also in aria-pressed) */
+.lang-switch {
+  display: inline-flex;
+}
+.lang-option {
+  min-inline-size: var(--tap);
+  min-block-size: var(--tap);
+  padding: 0 8px;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-bg);
+  color: var(--c40-fg);
+  font: inherit;
+  font-size: var(--step-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.lang-option + .lang-option {
+  margin-inline-start: -1px;
+}
+.lang-option[aria-pressed="true"] {
+  background: var(--c40-accent);
+  border-color: var(--c40-accent-line);
+  color: var(--color-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .lang-option:hover:not([aria-pressed="true"]) {
+    box-shadow: 3px 3px 0 var(--c40-line);
+  }
+}
+.lang-option:focus-visible {
+  position: relative;
+  z-index: 1;
+}
 .site-nav {
   grid-area: nav;
   align-self: end;

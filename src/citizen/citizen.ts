@@ -172,8 +172,8 @@ function transformAt(t: LayerTransform | undefined, cx: number, cy: number) {
 }
 const wrapIn = (transform: string, inner: string) =>
   transform && inner ? `<g transform="${transform}">${inner}</g>` : inner;
-/** Keeps user colour strings from breaking out of an attribute. */
-const safe = (c: string) => c.replace(/["<>&]/g, "");
+/** Keeps user colour strings (or anything else a hand-edited link holds) from breaking out of an attribute. */
+const safe = (c: unknown) => String(c).replace(/["'<>&]/g, "");
 export const citizenPatterns = [
   "Assets/Patterns/Pattern0.svg",
   "Assets/Patterns/Pattern1.svg",
@@ -396,11 +396,11 @@ export function composeCitizen(
   sources: Readonly<Record<string, string>>,
   t = 0,
 ): string {
-  const main = spec.main ?? "#75b54b";
+  const main = safe(spec.main ?? "#75b54b");
   const colors: Record<string, string> = {
     "#75b54b": main,
-    "#dfeed5": spec.accent ?? "#dfeed5",
-    "#031202": spec.outline ?? "#031202",
+    "#dfeed5": safe(spec.accent ?? "#dfeed5"),
+    "#031202": safe(spec.outline ?? "#031202"),
   };
   const tints = spec.tint ?? {};
   const tf = spec.transforms ?? {};
@@ -450,7 +450,9 @@ export function composeCitizen(
       `<rect width="1000" height="1000" fill="url(#c40-citizen-background)"/>`,
     );
   } else if (spec.background)
-    out.push(`<rect width="1000" height="1000" fill="${spec.background}"/>`);
+    out.push(
+      `<rect width="1000" height="1000" fill="${safe(spec.background)}"/>`,
+    );
   if (spec.pattern) {
     const tile = sources[spec.pattern] ?? "";
     const [, , vw = 1, vh = 1] = (
@@ -464,14 +466,14 @@ export function composeCitizen(
     const recolor = Object.fromEntries(
       (tile.match(/#[0-9a-f]{6}/gi) ?? []).map((c) => [
         c.toLowerCase(),
-        spec.patternColor ?? main,
+        spec.patternColor ? safe(spec.patternColor) : main,
       ]),
     );
     out.push(
       `<defs><pattern id="c40-citizen-pattern" patternUnits="userSpaceOnUse" width="${num(w)}" height="${h.toFixed(2)}"${turn ? ` patternTransform="rotate(${num(turn)} 500 500)"` : ""}>`,
       nest(tile, `c${uid++}`, { x: w / 2, y: h / 2, w }, recolor),
       `</pattern></defs>`,
-      `<rect width="1000" height="1000" fill="url(#c40-citizen-pattern)" opacity="${spec.patternOpacity ?? 0.35}"/>`,
+      `<rect width="1000" height="1000" fill="url(#c40-citizen-pattern)" opacity="${clamp(spec.patternOpacity, { min: 0, max: 1 }, 0.35)}"/>`,
     );
   }
   const frame = transformAt(spec.frame, 500, 500);
@@ -529,7 +531,7 @@ export function composeCitizen(
       0.6 * Math.exp(-((p - 0.25) ** 2) / 0.002);
     laptop.push(
       `<path d="M150 965 H850 L895 1000 H105 Z" fill="${edge}" opacity=".55" stroke="${edge}" stroke-width="10"/>`,
-      `<rect x="185" y="690" width="630" height="285" rx="22" fill="${spec.laptop}" stroke="${edge}" stroke-width="10"/>`,
+      `<rect x="185" y="690" width="630" height="285" rx="22" fill="${safe(spec.laptop)}" stroke="${edge}" stroke-width="10"/>`,
     );
     for (const st of STICKERS) {
       const k = st.asset.includes("Blinkenheart") ? 1 + 0.18 * beat : 1;

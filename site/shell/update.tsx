@@ -1,17 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../src";
+import { useSiteCopy } from "../i18n";
 import { applyUpdate } from "../pwa";
-
-const copy = {
-  updateTitle: "New build in orbit.",
-  updateBody: "Reload to board; this page keeps working until you do.",
-  reload: "Reload",
-  later: "Later",
-  offlineTitle: "So long, and thanks for all the fish.",
-  offlineBody: "You\u2019re offline; pages you\u2019ve opened still work.",
-  onlineTitle: "The fish are back.",
-  onlineBody: "Online again.",
-} as const;
 
 type Note = "update" | "offline" | "online" | null;
 
@@ -20,6 +10,7 @@ type Note = "update" | "offline" | "online" | null;
  * worker, losing the network, and getting it back.
  */
 export function UpdateNotice() {
+  const copy = useSiteCopy().shell.update;
   const [update, setUpdate] = useState(false);
   const [net, setNet] = useState<"offline" | "online" | null>(() =>
     typeof navigator !== "undefined" && navigator.onLine === false

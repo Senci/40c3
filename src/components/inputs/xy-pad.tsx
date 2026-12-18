@@ -14,11 +14,10 @@ import {
   formatNumber,
   fraction,
 } from "../../lib/values";
+import { en, useCopy } from "../../i18n";
 
-/** Built-in strings of XYPad (one object, so a locale layer can swap it). */
-export const xyPadCopy = {
-  hint: "Arrow keys move, Shift moves faster",
-};
+/** English strings of XYPad; set others with `LocaleProvider`. */
+export const xyPadCopy = en.xyPad;
 
 export type XY = { x: number; y: number };
 export type XYAxis = {
@@ -75,6 +74,7 @@ export function Pad({
   disabled = false,
   className = "",
 }: PadProps) {
+  const { hint } = useCopy("xyPad");
   const id = useId();
   const xInput = useRef<HTMLInputElement>(null);
   const last = useRef(value);
@@ -210,7 +210,7 @@ export function Pad({
         />
       </div>
       <span id={`${id}-hint`} className="c40-visually-hidden">
-        {xyPadCopy.hint}
+        {hint}
       </span>
       {(["x", "y"] as const).map((axis) => {
         const a = axis === "x" ? x : y;

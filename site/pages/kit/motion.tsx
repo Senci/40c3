@@ -12,6 +12,7 @@ import {
 } from "../../../src";
 import { CopyUsage } from "../../shared/copy-usage";
 import { openInGenerator } from "../../shell/hero-citizen";
+import { useSiteCopy } from "../../i18n";
 
 const patterns: readonly BlinkenPattern[] = [
   "text",
@@ -33,6 +34,7 @@ function Demo({
   wide?: boolean;
   children: ReactNode;
 }) {
+  const t = useSiteCopy().kit.motion;
   return (
     <article
       className="recipe-card motion-demo"
@@ -41,7 +43,7 @@ function Demo({
       <h3>{title}</h3>
       <p className="muted">{note}</p>
       <div style={{ marginBlock: "12px" }}>{children}</div>
-      <CopyUsage code={code} label={`${title} usage`} />
+      <CopyUsage code={code} label={t.usage(title)} />
     </article>
   );
 }
@@ -53,19 +55,19 @@ export function MotionSection() {
   const [seed, setSeed] = useState(40);
   const [pattern, setPattern] = useState<BlinkenPattern>("text");
   const [picked, setPicked] = useState("");
+  const t = useSiteCopy().kit.motion;
   return (
-    <section aria-label="Motion loops">
+    <section aria-label={t.label}>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">05 / MOTION</p>
-          <h2>Things that blink.</h2>
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h2>{t.title}</h2>
         </div>
-        <Badge>{reduced ? "Reduced motion: still frames" : "Loops"}</Badge>
+        <Badge>{reduced ? t.reduced : t.loops}</Badge>
       </div>
       <p className="muted">
-        Seamless loops for the hacker crowd. Only transform and opacity move;
-        every loop pauses off-screen, in hidden tabs and under reduced motion.
-        Decorative unless you pass a <code>label</code>.
+        {t.intro[0]} <code>label</code>
+        {t.intro[1]}
       </p>
       <div className="hero-actions" style={{ marginBlock: "16px" }}>
         <Button
@@ -74,30 +76,33 @@ export function MotionSection() {
           onClick={() => setPaused((p) => !p)}
         >
           <Icon name={paused ? "play" : "pause"} />
-          {paused ? "Play all loops" : "Pause all loops"}
+          {paused ? t.play : t.pause}
         </Button>
         <Button
           variant="outline"
           onClick={() => setSeed(Math.floor(Math.random() * 1e6))}
         >
           <Icon name="dices" />
-          New crowd
+          {t.newCrowd}
         </Button>
       </div>
       <div className="recipe-cards">
         <Demo
           wide
           title="CitizenCrowd"
-          note="Generated citizens march past in step; now and then one hops or sways. With onSelect each is a button: hover or focus pauses the band."
+          note={t.notes.CitizenCrowd}
           code={`<CitizenCrowd seed={${seed}} onSelect={(spec) => openGenerator(spec)} />`}
         >
           <CitizenCrowd
             seed={seed}
             paused={paused}
-            label="A crowd of Model Citizens marching past"
+            label={t.crowdLabel}
             onSelect={(spec) => {
               setPicked(
-                `Picked a citizen: ${spec.head.split("/").pop()} on ${spec.body.split("/").pop()}. Off to the workbench.`,
+                t.picked(
+                  spec.head.split("/").pop() ?? "",
+                  spec.body.split("/").pop() ?? "",
+                ),
               );
               openInGenerator(spec);
             }}
@@ -108,14 +113,14 @@ export function MotionSection() {
         </Demo>
         <Demo
           title="Blinkenlights"
-          note="An LED wall after Project Blinkenlights: scroll text, Game of Life, Blinkenheart, twinkle."
+          note={t.notes.Blinkenlights}
           code={`<Blinkenlights pattern="${pattern}" text="40C3" cols={32} rows={9} />`}
         >
           <Blinkenlights pattern={pattern} paused={paused} />
           <div
             className="hero-actions"
             role="group"
-            aria-label="Blinkenlights pattern"
+            aria-label={t.patterns}
             style={{ marginBlockStart: "8px", gap: "6px" }}
           >
             {patterns.map((p) => (
@@ -132,28 +137,28 @@ export function MotionSection() {
         </Demo>
         <Demo
           title="CircuitPulse"
-          note="Data on the wire: light packets run along the official circuit pattern, used as a mask."
+          note={t.notes.CircuitPulse}
           code={`<CircuitPulse pattern={0} height={120} duration={6} />`}
         >
           <CircuitPulse paused={paused} />
         </Demo>
         <Demo
           title="Chaospost"
-          note="Tube mail: the Chaospost capsule shoots from station to station, the receiver blinks, repeat."
+          note={t.notes.Chaospost}
           code={`<Chaospost from="Saal 1" to="POC" size={36} />`}
         >
           <Chaospost from="Saal 1" to="POC" paused={paused} />
         </Demo>
         <Demo
           title="TypeLine"
-          note="A terminal that types, holds and erases rotating lines. Screen readers get all lines at once."
+          note={t.notes.TypeLine}
           code={`<TypeLine prompt="$" lines={["make congress", "mate --cold"]} />`}
         >
           <TypeLine paused={paused} />
         </Demo>
         <Demo
           title="Sparkles"
-          note="Official Star sparks and badge-LED pixels twinkle in stepped frames; overlay mode sits behind content."
+          note={t.notes.Sparkles}
           code={`<Sparkles count={18} size={28} />\n<div style={{ position: "relative" }}>\n  <Sparkles overlay />\n  …\n</div>`}
         >
           <Sparkles paused={paused} seed={seed} />

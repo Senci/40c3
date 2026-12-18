@@ -116,6 +116,7 @@ export const copy = {
     tint: (label: string) => `${label} tint`,
     edgeTint: "Edge tint",
     useGlobal: "Use the global skin colour",
+    sparklesDefault: "Gold and white, as shipped",
     outline: "outline",
     tintNote:
       "Replaces the skin green in this layer only. Parts without green shrug it off. Hatched swatch = back to global.",

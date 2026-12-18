@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type PointerEvent } from "react";
 import { ControlHead, VALUE_KEYS } from "./control";
 import { IconButton } from "../primitives";
+import { en, useCopy } from "../../i18n";
 import {
   constrain,
   decimalsOf,
@@ -8,15 +9,8 @@ import {
   parseNumber,
 } from "../../lib/values";
 
-/** Built-in strings of NumberField (one object, so a locale layer can swap it). */
-export const numberFieldCopy = {
-  decrease: (label: string) => `Decrease ${label}`,
-  increase: (label: string) => `Increase ${label}`,
-  between: (min: number, max: number) => `between ${min} and ${max}`,
-  atLeast: (min: number) => `of at least ${min}`,
-  atMost: (max: number) => `of at most ${max}`,
-  invalid: (range: string) => `Enter a number ${range}`.trim(),
-};
+/** English strings of NumberField; set others with `LocaleProvider`. */
+export const numberFieldCopy = en.numberField;
 
 export type NumberFieldProps = {
   label: string;
@@ -78,6 +72,7 @@ export function NumberField({
   name,
   className = "",
 }: NumberFieldProps) {
+  const t = useCopy("numberField");
   const generated = useId();
   const inputId = id ?? generated;
   const input = useRef<HTMLInputElement>(null);
@@ -98,17 +93,17 @@ export function NumberField({
   const end = () => onChangeEnd?.(last.current);
   const range =
     min !== undefined && max !== undefined
-      ? numberFieldCopy.between(min * scale, max * scale)
+      ? t.between(min * scale, max * scale)
       : min !== undefined
-        ? numberFieldCopy.atLeast(min * scale)
+        ? t.atLeast(min * scale)
         : max !== undefined
-          ? numberFieldCopy.atMost(max * scale)
+          ? t.atMost(max * scale)
           : "";
   const commit = () => {
     if (draft === null) return;
     const parsed = parseNumber(draft);
     if (parsed === null) {
-      setError(numberFieldCopy.invalid(range));
+      setError(t.invalid(range));
       return;
     }
     const v = fit(parsed / scale);
@@ -192,7 +187,7 @@ export function NumberField({
           <IconButton
             variant="outline"
             icon="minus"
-            label={numberFieldCopy.decrease(label)}
+            label={t.decrease(label)}
             className="c40-number-step"
             disabled={disabled || (min !== undefined && value <= min)}
             onClick={() => {
@@ -273,7 +268,7 @@ export function NumberField({
           <IconButton
             variant="outline"
             icon="plus"
-            label={numberFieldCopy.increase(label)}
+            label={t.increase(label)}
             className="c40-number-step"
             disabled={disabled || (max !== undefined && value >= max)}
             onClick={() => {

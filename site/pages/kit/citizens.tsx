@@ -21,19 +21,22 @@ import {
   type CitizenSpec,
 } from "../../../src";
 import { onAppLink } from "../../shell/header";
+import { useSiteCopy } from "../../i18n";
 import { CopyUsage } from "../../shared/copy-usage";
 
 const officialCitizens = (Object.keys(artwork) as AssetName[])
   .filter((asset) => asset.includes("/Citizens/"))
   .map((asset) => {
     const name = asset.split("/").pop()!.replace(".svg", "");
-    return {
-      src: artwork[asset],
-      alt: `${name}, an official citizen`,
-      title: name,
-    };
+    return { src: artwork[asset], name, title: name };
   });
 export function Citizens() {
+  const t = useSiteCopy().kit.citizens;
+  const items = officialCitizens.map(({ src, name, title }) => ({
+    src,
+    title,
+    alt: t.officialAlt(name),
+  }));
   const [spec, setSpec] = useState<CitizenSpec>(defaultCitizen);
   const [animate, setAnimate] = useState(false);
   const viewer = useLightbox(officialCitizens.length);
@@ -47,30 +50,23 @@ export function Citizens() {
     <>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">03 / CITIZEN PARTS</p>
-          <h2>Build a citizen. Break the mould.</h2>
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h2>{t.title}</h2>
         </div>
-        <Badge>77 official parts · CC0</Badge>
+        <Badge>{t.badge}</Badge>
       </div>
       <p className="muted">
-        <code>Citizen</code> composes the official Citizen Creator parts into
-        one image; the controls around it are ordinary kit components you can
-        reuse for anything. The full workbench lives in the{" "}
+        <code>Citizen</code> {t.intro[0]}{" "}
         <a href="./#/generator" onClick={onAppLink}>
-          citizen generator
+          {t.intro[1]}
         </a>
-        .
+        {t.intro[2]}
       </p>
       <div className="component-grid">
         <Panel>
-          <Citizen
-            spec={spec}
-            animate={animate}
-            round
-            alt="A citizen assembled from official parts"
-          />
+          <Citizen spec={spec} animate={animate} round alt={t.demoAlt} />
           <CopyUsage
-            label="citizen usage"
+            label={t.citizenUsage}
             code={
               '<Citizen spec={defaultCitizen} animate round alt="My citizen" />'
             }
@@ -78,13 +74,13 @@ export function Citizens() {
         </Panel>
         <Panel className="citizen-demo-controls">
           <Stepper
-            label="Head"
+            label={t.head}
             options={heads}
             value={spec.head}
             onChange={(v) => set({ head: v as CitizenPartName })}
           />
           <ChipGroup
-            label="Head deco"
+            label={t.headDeco}
             options={citizenOptions("Deco_Head")
               .slice(0, 8)
               .map((value) => ({ value, label: partLabel(value) }))}
@@ -92,54 +88,55 @@ export function Citizens() {
             onChange={(v) => set({ decoHead: v as CitizenPartName[] })}
           />
           <Swatches
-            label="Skin"
+            label={t.skin}
             value={spec.main ?? "#75b54b"}
             onChange={(main) => set({ main })}
           />
-          <Toggle label="Animate" checked={animate} onChange={setAnimate} />
+          <Toggle label={t.animate} checked={animate} onChange={setAnimate} />
           <Toggle
-            label="Laptop with stickers"
+            label={t.laptop}
             checked={!!spec.laptop}
             onChange={(on) => set({ laptop: on ? "#031202" : null })}
           />
           <CopyUsage
-            label="controls usage"
+            label={t.controlsUsage}
             code={
-              '<Stepper label="Head" options={heads} value={head} onChange={setHead} />\n<Swatches label="Skin" value={skin} onChange={setSkin} />\n<ChipGroup label="Deco" options={decos} value={on} onChange={setOn} />\n<Toggle label="Animate" checked={animate} onChange={setAnimate} />'
+              '<Stepper label="Head" options={heads} value={head} onChange={setHead} />\n<Swatches label={t.skin} value={skin} onChange={setSkin} />\n<ChipGroup label="Deco" options={decos} value={on} onChange={setOn} />\n<Toggle label={t.animate} checked={animate} onChange={setAnimate} />'
             }
           />
         </Panel>
         <Panel className="citizen-demo-controls">
           <div className="panel-top">
-            <h3>Look closer.</h3>
+            <h3>{t.lookCloser}</h3>
             <Badge>Lightbox</Badge>
           </div>
           <p className="muted">
-            <code>Lightbox</code> is built from <code>Toolbar</code>,{" "}
-            <code>ZoomPan</code> and <code>Kbd</code>: wheel, pinch or keys to
-            zoom, drag to pan, and vim muscle memory for the rest — <Kbd>h</Kbd>{" "}
-            <Kbd>j</Kbd> <Kbd>k</Kbd> <Kbd>l</Kbd> pan, <Kbd>n</Kbd>/
-            <Kbd>p</Kbd> flip, <Kbd>y</Kbd> yanks the image, <Kbd>:</Kbd> opens
-            a command line, <Kbd>?</Kbd> lists the rest.
+            <code>Lightbox</code> {t.lightbox[0]} <code>Toolbar</code>
+            {t.lightbox[1]} <code>ZoomPan</code> {t.lightbox[2]}{" "}
+            <code>Kbd</code>
+            {t.lightbox[3]} <Kbd>h</Kbd> <Kbd>j</Kbd> <Kbd>k</Kbd> <Kbd>l</Kbd>{" "}
+            {t.lightbox[4]} <Kbd>n</Kbd>/<Kbd>p</Kbd> {t.lightbox[5]}{" "}
+            <Kbd>y</Kbd> {t.lightbox[6]} <Kbd>:</Kbd> {t.lightbox[7]}{" "}
+            <Kbd>?</Kbd> {t.lightbox[8]}
           </p>
-          <Toolbar label="Open a citizen">
-            {officialCitizens.map((item, i) => (
+          <Toolbar label={t.openCitizen}>
+            {items.map((item, i) => (
               <Button key={item.src} variant="outline" {...viewer.trigger(i)}>
                 {item.title}
               </Button>
             ))}
           </Toolbar>
           <CopyUsage
-            label="lightbox usage"
+            label={t.lightboxUsage}
             code={
               "const viewer = useLightbox(items.length);\n<button {...viewer.trigger(0)}>Open</button>\n<Lightbox items={items} index={viewer.index} onIndexChange={viewer.onIndexChange} />"
             }
           />
           <Lightbox
-            items={officialCitizens}
+            items={items}
             index={viewer.index}
             onIndexChange={viewer.onIndexChange}
-            label="Citizen viewer"
+            label={t.viewer}
           />
         </Panel>
       </div>

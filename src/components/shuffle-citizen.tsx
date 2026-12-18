@@ -10,11 +10,8 @@ import { Citizen } from "./citizen-ui";
 import { Button, Icon } from "./primitives";
 import type { CitizenSpec } from "../citizen/citizen";
 import { shuffleCitizen } from "../citizen/shuffle";
-import {
-  shuffleCopy,
-  useShuffle,
-  type ShuffleOptions,
-} from "../hooks/use-shuffle";
+import { useShuffle, type ShuffleOptions } from "../hooks/use-shuffle";
+import { useCopy } from "../i18n";
 
 export type ShuffleCitizenProps = {
   /** Start from this citizen; omitted = a fresh `shuffleCitizen()` on every mount. */
@@ -58,14 +55,17 @@ export function ShuffleCitizen({
   initial,
   onChange,
   size = 240,
-  label = shuffleCopy.label,
-  alt = shuffleCopy.alt,
+  label: labelProp,
+  alt: altProp,
   round = false,
   animate = false,
   shuffle: options,
   actions,
   className = "",
 }: ShuffleCitizenProps) {
+  const t = useCopy("shuffle");
+  const label = labelProp ?? t.label;
+  const alt = altProp ?? t.alt;
   const [spec, setSpec] = useState<CitizenSpec>(
     () => initial ?? shuffleCitizen(),
   );

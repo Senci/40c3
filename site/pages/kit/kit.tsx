@@ -6,6 +6,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { Badge, Blinkenlights, Chaospost, Icon, Tabs } from "../../../src";
+import { useSiteCopy } from "../../i18n";
 import { replaceUrl, routeHref } from "../../router";
 import { MotionSlot } from "../../shell/motion-slot";
 import { HeroCitizen } from "../../shell/hero-citizen";
@@ -48,63 +49,25 @@ function syncSection(event: SyntheticEvent) {
   if (id) replaceUrl(routeHref({ page: "kit", section: id }));
 }
 
-// New strings on the kit page (one place, ready for DE/EN).
-const copy = {
-  description:
-    "A React + TypeScript interface kit in the 40C3 style: buttons, forms, value controls, lightbox, citizens and 100 official graphics.",
-  tagline: "Interfaces for people who question systems.",
-  getKit: "Get the kit",
-  browse: "Browse components",
-  note: "Local assets. Zero runtime requests outside your host.",
-  fig: "FIG. 42 / A GOOD CITIZEN?",
-  towel: "Towel Day. You know where yours is.",
-  spec: [
-    "REACT 19 + TYPESCRIPT",
-    "100 OFFICIAL SVGS",
-    "KEYBOARD FIRST",
-    "LIGHT ↔ DARK",
-  ],
-  installEyebrow: "00 / INSTALL",
-  installTitle: "Get the kit. Three commands.",
-  steps: {
-    pack: ["Pack it", "Private and local-only: no registry, no CDN."],
-    add: ["Add it", "React 19 and ReactDOM 19 are peers."],
-    use: ["Use it", "Import the CSS once. Fonts and artwork ship inside."],
-  },
-  tabs: {
-    components: "Components",
-    inputs: "Inputs",
-    motion: "Motion",
-    citizens: "Citizens",
-    graphics: "Graphics",
-    foundations: "Foundations",
-  },
-} as const;
-
 /** 25 May: Towel Day. */
 const isTowelDay = (now = new Date()) =>
   now.getMonth() === 4 && now.getDate() === 25;
 
-const steps = [
+type StepId = "pack" | "add" | "use";
+const steps: { n: string; id: StepId; code: string }[] = [
   {
     n: "01",
-    title: copy.steps.pack[0],
-    note: copy.steps.pack[1],
-    label: "pack command",
+    id: "pack",
     code: "bun run build && bun pm pack --destination .local",
   },
   {
     n: "02",
-    title: copy.steps.add[0],
-    note: copy.steps.add[1],
-    label: "add command",
+    id: "add",
     code: "bun add /path/to/40c3/.local/40c3-react-0.1.0.tgz",
   },
   {
     n: "03",
-    title: copy.steps.use[0],
-    note: copy.steps.use[1],
-    label: "import usage",
+    id: "use",
     code: `import "@40c3/react/styles.css";
 import { Button, Slider } from "@40c3/react";
 
@@ -126,18 +89,19 @@ export default function KitPage({
     section && sections.includes(section) ? section : "components",
   );
   const [towel] = useState(() => isTowelDay());
+  const copy = useSiteCopy().kit;
   return (
     <>
       <div className="hero">
         <div className="hero-copy">
           <p className="eyebrow">
             <span className="signal-dot" />
-            40C3 / MODEL CITIZENS / COMMUNITY REACT KIT
+            {copy.eyebrow}
           </p>
           <PageTitle>
-            Difficult
+            {copy.title[0]}
             <br />
-            to model.
+            {copy.title[1]}
           </PageTitle>
           <p className="hero-description">
             {copy.description}
@@ -172,7 +136,7 @@ export default function KitPage({
           </MotionSlot>
           {/* a new citizen on every visit; Shuffle rolls the reel again */}
           <HeroCitizen />
-          <span className="art-tag">REFUSE THE DEFAULT.</span>
+          <span className="art-tag">{copy.tag}</span>
           {towel && (
             <Badge className="towel-badge" tone="accent">
               {copy.towel}
@@ -207,10 +171,10 @@ export default function KitPage({
             <li key={step.n}>
               <h3>
                 <span className="fig">{step.n}</span>
-                {step.title}
+                {copy.steps[step.id][0]}
               </h3>
-              <p className="muted">{step.note}</p>
-              <CopyUsage label={step.label} code={step.code} />
+              <p className="muted">{copy.steps[step.id][1]}</p>
+              <CopyUsage label={copy.stepLabels[step.id]} code={step.code} />
             </li>
           ))}
         </ol>
@@ -227,7 +191,7 @@ export default function KitPage({
         onKeyUp={syncSection}
       >
         <Tabs
-          label="Toolkit sections"
+          label={copy.tabsLabel}
           defaultId={initial}
           items={[
             {

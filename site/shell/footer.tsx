@@ -1,24 +1,11 @@
 import { Icon } from "../../src";
+import { useSiteCopy } from "../i18n";
 import type { PageId } from "../router";
 import { MadeAt, SourceLink } from "./credit";
 import { UpdateNotice } from "./update";
 
-const copy = {
-  harmless: "Mostly harmless. Answer:",
-  answerTitle:
-    "The Answer to the Ultimate Question of Life, the Universe, and Everything",
-  question: ". Question: pending.",
-} as const;
-
-const credits: Record<PageId, string> = {
-  kit: "Official artwork CC0; fonts and Lucide glyphs retain their own licenses.",
-  generator:
-    "Citizen parts, icons and patterns: 40C3 design team, CC0. Part placement follows sebastian-tschen's Citizen Creator (CC0). GIF encoding: gifenc (MIT).",
-  desktop:
-    "Official artwork CC0; fonts, Bibata cursor (GPL-3.0) and Lucide glyphs keep their own licenses.",
-};
-
 export function Footer({ page }: { page: PageId }) {
+  const copy = useSiteCopy().shell.footer;
   return (
     <footer className="site-footer">
       <div className="footer-brand">
@@ -29,12 +16,11 @@ export function Footer({ page }: { page: PageId }) {
         </span>
       </div>
       <p>
-        Independent community work, not endorsed by CCC. {credits[page]}{" "}
-        <MadeAt />
+        {copy.independent} {copy.credits[page]} <MadeAt />
       </p>
       <div className="footer-links">
         <a href="./example.html">
-          Standalone CSS example
+          {copy.example}
           <Icon name="arrow-up-right" />
         </a>
         <SourceLink />

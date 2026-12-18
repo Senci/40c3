@@ -501,9 +501,13 @@ function rerollPart(
   return spec;
 }
 
+const isPlacement = (key: LockKey) =>
+  key.startsWith("place.") || key === "scene.frame";
+
 /**
  * Per-row dice: a new part (or lid colour), maybe a palette tint; the colour and
- * scene rows reroll from `fresh`. Locked options stay, and so does placement.
+ * scene rows reroll from `fresh`. Locked options stay, and so does placement
+ * (layer placement and the scene's frame: zoom/position is not a dice roll).
  */
 export function rollRow(
   spec: CitizenSpec,
@@ -514,7 +518,7 @@ export function rollRow(
 ): CitizenSpec {
   let out = spec;
   for (const key of rowKeys(id)) {
-    if (locks.has(key) || key.startsWith("place.")) continue;
+    if (locks.has(key) || isPlacement(key)) continue;
     if (key.startsWith("part."))
       out = rerollPart(out, key.slice(5) as PartSlot | DecoSlot, random);
     else if (key === "scene.laptop")
@@ -542,4 +546,4 @@ export function rollRow(
 
 /** Rollable options left in a row (placement never rolls). */
 export const rollable = (id: ItemId, locks: ReadonlySet<LockKey>) =>
-  rowKeys(id).filter((k) => !k.startsWith("place.") && !locks.has(k));
+  rowKeys(id).filter((k) => !isPlacement(k) && !locks.has(k));

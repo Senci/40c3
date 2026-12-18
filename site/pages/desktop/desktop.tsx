@@ -19,6 +19,7 @@ import { MotionSlot } from "../../shell/motion-slot";
 import { HeroCitizen } from "../../shell/hero-citizen";
 import { PageTitle } from "../../shell/page-title";
 import { CopyUsage } from "../../shared/copy-usage";
+import { useSiteCopy, type SiteMessages } from "../../i18n";
 import "./desktop.css";
 
 // Only these images are bundled (avatar/options/anon-* sources stay out of the site).
@@ -38,10 +39,13 @@ const img = (path: string) => {
   return url;
 };
 
+type ShotKey = keyof SiteMessages["desktop"]["shots"];
 type Shot = {
   src: string;
-  title: string;
-  alt: string;
+  /** Title and alt text come from `desktop.shots[key]`; wallpapers bring their own. */
+  key?: ShotKey;
+  title?: string;
+  alt?: string;
   wide?: boolean;
   /** Intrinsic size: reserves the box before the PNG arrives (no layout shift). */
   w?: number;
@@ -66,12 +70,13 @@ function Zoomable({
   sizes?: string;
 }) {
   const open = useContext(OpenImage);
+  const t = useSiteCopy().desktop;
   return (
     <button
       type="button"
       className="c40-lightbox-trigger"
       aria-haspopup="dialog"
-      aria-label={`Zoom: ${title}`}
+      aria-label={t.zoom(title)}
       onClick={() => open(src)}
     >
       <img
@@ -87,10 +92,24 @@ function Zoomable({
   );
 }
 
+/** Title and alt of a shot in the current language. */
+function useShotText() {
+  const t = useSiteCopy().desktop;
+  return (shot: Shot): Shot & { title: string; alt: string } => {
+    if (shot.key) {
+      const [title = "", alt = ""] = t.shots[shot.key];
+      return { ...shot, title, alt };
+    }
+    const name = shot.title ?? "";
+    return { ...shot, title: name, alt: t.wallpaperAlt(name) };
+  };
+}
+
 function Figures({ shots }: { shots: Shot[] }) {
+  const text = useShotText();
   return (
     <div className="shot-grid">
-      {shots.map((shot, i) => (
+      {shots.map(text).map((shot, i) => (
         <figure key={shot.src} className={shot.wide ? "shot wide" : "shot"}>
           <Zoomable
             src={shot.src}
@@ -140,80 +159,67 @@ function Section({
 const boot: Shot[] = [
   {
     src: img("boot/screenshots/1-limine.png"),
-    title: "Limine boot menu",
-    alt: "Limine boot menu on a dark green background with the 40C3 logo bottom right and a row of palette pixels",
+    key: "limine",
   },
   {
     src: img("boot/screenshots/2-splash.png"),
-    title: "Plymouth boot splash",
-    alt: "Boot splash: green 40C3 Model Citizens logo above a pixel loader filling in the eight 40C3 colours",
+    key: "splash",
   },
   {
     src: img("boot/screenshots/3-luks.png"),
-    title: "LUKS2 disk unlock",
-    alt: "Disk unlock prompt in a terminal-style panel titled LUKS2 encrypted volume, pixel padlock, passphrase field with pixel bullets, Luckycat and Blahaj on either side",
+    key: "luks",
   },
   {
     src: img("boot/screenshots/4-luks-capslock.png"),
-    title: "LUKS with caps lock",
-    alt: "The same unlock prompt with an amber CAPS LOCK ON badge below the field",
+    key: "luksCaps",
   },
 ];
 const session: Shot[] = [
   {
     src: img("boot/screenshots/5-greeter.png"),
-    title: "Login screen (greetd + Dux greeter)",
-    alt: "Login screen: 40C3 logo, a panel titled AUTH citizen access with avatar and password field, clock and date top right",
+    key: "greeter",
   },
   {
     src: img("boot/screenshots/6-lockscreen-editor.png"),
-    title: "Lock screen (shown in the layout editor)",
-    alt: "Lock screen with the same panel, smaller avatar and password row, editor controls visible",
+    key: "lock",
   },
 ];
 const shell: Shot[] = [
   {
     src: img("screenshots/greeting.png"),
-    title: "fish greeting: hardware + congress gimmicks",
+    key: "greeting",
     w: 1240,
     h: 340,
-    alt: "Terminal greeting: pixel 40C3 logo, hardware facts, countdown bar to doors open, hacker ethic of the day, a random citizen, an easter egg line, then a green fish prompt",
     wide: true,
   },
   {
     src: img("screenshots/fzf.png"),
-    title: "fzf picker",
+    key: "fzf",
     w: 1240,
     h: 330,
-    alt: "fzf fuzzy finder with green prompt, teal match count and highlighted matches",
     wide: true,
   },
 ];
 const tools: Shot[] = [
   {
     src: img("screenshots/nvim-dashboard.png"),
-    title: "LazyVim dashboard",
-    alt: "LazyVim start screen with the 40C3 block logo and menu keys in amber",
+    key: "nvimDashboard",
   },
   {
     src: img("screenshots/nvim-code.png"),
-    title: "LazyVim editing Python",
-    alt: "Neovim editing Python: green keywords, amber strings, teal functions, dim green comments",
+    key: "nvimCode",
   },
   {
     src: img("screenshots/bat.png"),
-    title: "bat",
-    alt: "bat printing a shell script with line numbers in the 40C3 colours",
+    key: "bat",
   },
   {
     src: img("screenshots/ranger.png"),
-    title: "ranger",
-    alt: "ranger file manager with green folders, a green selection bar and dark green borders",
+    key: "ranger",
   },
   {
     src: img("screenshots/btop.png"),
-    title: "btop",
-    alt: "btop resource monitor with green boxes and graphs going from green to amber to rose",
+    key: "btop",
     wide: true,
   },
 ];
@@ -225,7 +231,6 @@ const wallpapers: Shot[] = [
 ].map((name) => ({
   src: img(`wallpapers/${name}-1920x1200.png`),
   title: name.replace("40c3-", "").replace("-", " "),
-  alt: `Wallpaper: ${name.replace("40c3-", "").replace("-", " ")}`,
 }));
 const avatars = [
   "01-hacker-beanie",
@@ -246,63 +251,30 @@ const avatars = [
   "16-music-chaos",
 ];
 
-const installRows: [string, string, string][] = [
-  ["Dux shell", "dux/theme.json", "~/.config/dms/themes/40c3/theme.json"],
-  [
-    "Terminals",
-    "terminals/",
-    "kitty include · ghostty theme = 40c3 · alacritty import",
-  ],
-  ["Hermes", "hermes/40c3.yaml", "hermes config set display.skin 40c3"],
-  ["fish + fzf", "fish/40c3.fish", "~/.config/fish/conf.d/"],
-  ["Greeting", "fastfetch/", "~/.config/fastfetch/"],
-  ["Qt / KDE", "qt/", "color-schemes + qt6ct palette"],
-  [
-    "Icons / cursor",
-    "icons/build.sh · cursor/build.sh",
-    "builds into ~/.local/share/icons",
-  ],
-  ["TUI tools", "btop/ · micro/ · bat/ · ranger/", "see themes/README.md"],
-  ["LazyVim", "nvim/40c3.lua", "~/.config/nvim/lua/plugins/"],
-  ["Zen browser", "zen/userChrome.css", "profile chrome/ + dms-zen.css link"],
-  ["Boot + LUKS + greeter", "boot/", "sudo themes/boot/install.sh"],
-  ["Login + lock layout", "lock/", "python3 themes/lock/apply.py"],
-  ["Profile picture", "avatar/40c3-avatar.png", "~/.face + AccountsService"],
-  ["Wallpapers", "wallpapers/", "dms ipc call wallpaper set <png>"],
-];
+/** Every picture on the page, in one lightbox, in the current language. */
+function useLightboxItems(): LightboxItem[] {
+  const t = useSiteCopy().desktop;
+  const text = useShotText();
+  return [
+    ...[boot, session, shell, tools].flat().map(text),
+    {
+      src: img("avatar/40c3-avatar.png"),
+      title: t.profile.title,
+      alt: t.profile.alt,
+    },
+    ...avatars.map((name) => ({
+      src: img(`avatar/options/${name}.png`),
+      title: t.avatarTitle(name.slice(0, 2), avatarName(name)),
+      alt: t.avatarAlt(avatarName(name)),
+    })),
+    ...wallpapers.map(text),
+  ].map(({ src, title, alt }) => ({ src, title, alt, caption: alt }));
+}
+const avatarName = (name: string) => name.slice(3).replaceAll("-", " ");
 
-const lightboxItems: LightboxItem[] = [
-  ...[boot, session, shell, tools].flat(),
-  {
-    src: img("avatar/40c3-avatar.png"),
-    title: "Profile picture",
-    alt: "Profile picture: a green cat-eared unicorn citizen with blushing cheeks on a purple tile, behind a dark laptop covered in 40C3 stickers",
-  },
-  ...avatars.map((name) => ({
-    src: img(`avatar/options/${name}.png`),
-    title: `Avatar #${name.slice(0, 2)} ${name.slice(3).replaceAll("-", " ")}`,
-    alt: `Avatar option ${name.slice(3).replaceAll("-", " ")}`,
-  })),
-  ...wallpapers,
-].map(({ src, title, alt }) => ({ src, title, alt, caption: alt }));
-
-// New strings on this page (one place, ready for DE/EN).
-const copy = {
-  jumpList: "On this page",
-  jumps: {
-    boot: "Boot",
-    session: "Login",
-    shell: "Shell",
-    tools: "Tools",
-    face: "Avatars",
-    walls: "Wallpapers",
-    install: "Install",
-  },
-  pictures: (n: number) => `${n} pictures`,
-} as const;
-
+type JumpId = keyof SiteMessages["desktop"]["jumps"];
 // The jump list: every section with its number of pictures.
-const jumps: { id: keyof typeof copy.jumps; count?: number }[] = [
+const jumps: { id: JumpId; count?: number }[] = [
   { id: "boot", count: boot.length },
   { id: "session", count: session.length },
   { id: "shell", count: shell.length },
@@ -337,6 +309,8 @@ function useCurrentSection(ids: readonly string[]) {
 const jumpIds = jumps.map((jump) => jump.id);
 
 export default function DesktopPage() {
+  const copy = useSiteCopy().desktop;
+  const lightboxItems = useLightboxItems();
   const [shown, setShown] = useState<number | null>(null);
   const current = useCurrentSection(jumpIds);
   const openImage = (src: string) =>
@@ -353,54 +327,43 @@ export default function DesktopPage() {
           <div className="hero-copy">
             <p className="eyebrow">
               <span className="signal-dot" />
-              40C3 / MODEL CITIZENS / LINUX DESKTOP THEME
+              {copy.eyebrow}
             </p>
             <PageTitle>
-              Boot to
+              {copy.title[0]}
               <br />
-              citizen.
+              {copy.title[1]}
             </PageTitle>
             <p className="hero-description">
-              One palette from power button to prompt: boot menu, disk unlock,
-              login, lock screen, shell, terminals, editors, icons, cursor and
-              your own face.
+              {copy.description[0]}
               <br />
-              Built for CachyOS + Hyprland + the Dux shell. Everything lives in{" "}
-              <code>themes/</code>.
+              {copy.description[1]} <code>themes/</code>
+              {copy.description[2]}
             </p>
             <div className="hero-actions">
               <a className="c40-button c40-button--primary" href="#install">
-                Install it
+                {copy.installIt}
                 <Icon name="arrow-up-right" />
               </a>
               <span className="muted">
-                Unofficial community theme.
+                {copy.unofficial[0]}
                 <br />
-                Official artwork CC0, not endorsed by CCC.
+                {copy.unofficial[1]}
               </span>
             </div>
           </div>
           <div className="hero-art">
-            <div className="art-coordinate">
-              FIG. 00 / A CITIZEN, ANY CITIZEN
-            </div>
+            <div className="art-coordinate">{copy.fig}</div>
             <HeroCitizen />
             <span className="art-tag">FNORD.</span>
           </div>
         </div>
         <div className="spec-strip">
-          <span>
-            <b>01</b> BOOT + LUKS
-          </span>
-          <span>
-            <b>02</b> LOGIN + LOCK
-          </span>
-          <span>
-            <b>03</b> SHELL + TUI
-          </span>
-          <span>
-            <b>04</b> APPS + FACE
-          </span>
+          {copy.spec.map((item, i) => (
+            <span key={item}>
+              <b>{String(i + 1).padStart(2, "0")}</b> {item}
+            </span>
+          ))}
         </div>
         <nav className="jump-list" aria-label={copy.jumpList}>
           <ol>
@@ -424,21 +387,14 @@ export default function DesktopPage() {
         <div className="workspace">
           <Section
             id="boot"
-            index="01 / POWER ON"
-            title="Before the kernel says hello."
+            index={copy.sections.boot.index}
+            title={copy.sections.boot.title}
             badge="Limine · Plymouth · LUKS2"
           >
-            <p className="lead">
-              The boot menu gets the 40C3 palette and wallpaper. The Plymouth
-              splash shows the logo with a pixel loader in the eight official
-              colours, and the same theme draws the disk-unlock prompt: a
-              terminal-style panel with a pixel padlock, square bullets and two
-              citizens standing guard. The white passphrase line underneath is
-              systemd&apos;s own text and can&apos;t be restyled.
-            </p>
+            <p className="lead">{copy.sections.boot.lead}</p>
             <Figures shots={boot} />
             <CopyUsage
-              label="boot install"
+              label={copy.sections.boot.usage}
               code={`python3 themes/boot/build.py      # render the theme
 themes/boot/preview-vm.sh          # screenshot it in a throwaway VM, no sudo
 sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
@@ -447,80 +403,56 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
 
           <Section
             id="session"
-            index="02 / WHO GOES THERE"
-            title="Login and lock, same panel."
+            index={copy.sections.session.index}
+            title={copy.sections.session.title}
             badge="greetd · Dux greeter"
           >
-            <p className="lead">
-              Login and lock screen share the LUKS panel as their background.
-              The Dux clock, date and password widgets sit in its slots. A small
-              wrapper turns off the greeter&apos;s built-in blur so the panel
-              stays crisp; the lock screen draws the avatar row smaller than the
-              greeter.
-            </p>
+            <p className="lead">{copy.sections.session.lead}</p>
             <Figures shots={session} />
             <CopyUsage
-              label="lock layout"
+              label={copy.sections.session.usage}
               code="python3 themes/lock/apply.py     # --undo restores"
             />
           </Section>
 
           <Section
             id="shell"
-            index="03 / PROMPT"
-            title="A shell with opinions."
+            index={copy.sections.shell.index}
+            title={copy.sections.shell.title}
             badge="fish · fastfetch · fzf"
           >
-            <p className="lead">
-              Every new terminal greets you with hardware facts and a congress
-              block: a countdown bar to doors open, the hacker ethic of the day,
-              a random official citizen, years since 1C3 and one of fifty-one
-              easter eggs. Some only appear at 13:37, at 23:23, around 4am, on
-              day one or by a 1-in-42 chance. The pure prompt, syntax
-              highlighting, completion pager and fzf all use the palette.
-            </p>
+            <p className="lead">{copy.sections.shell.lead}</p>
             <Figures shots={shell} />
           </Section>
 
           <Section
             id="tools"
-            index="04 / TOOLS"
-            title="Green where it counts."
+            index={copy.sections.tools.index}
+            title={copy.sections.tools.title}
             badge="LazyVim · bat · ranger · btop"
           >
-            <p className="lead">
-              LazyVim keeps tokyonight&apos;s plugin coverage with the 40C3
-              colours swapped in and a 40C3 dashboard. bat, micro, ranger and
-              btop get matching themes; ranger uses the terminal palette, so it
-              follows the terminal theme.
-            </p>
+            <p className="lead">{copy.sections.tools.lead}</p>
             <Figures shots={tools} />
           </Section>
 
           <Section
             id="face"
-            index="05 / FACE"
-            title="Pick a citizen."
-            badge="Citizen Creator parts · CC0"
+            index={copy.sections.face.index}
+            title={copy.sections.face.title}
+            badge={copy.sections.face.badge}
           >
-            <p className="lead">
-              The profile picture is a citizen made in the 40C3 Citizen Creator,
-              dressed up with the official unicorn horn and blush parts and a
-              laptop covered in deco-icon stickers. Sixteen more citizens come
-              from the same parts.
-            </p>
+            <p className="lead">{copy.sections.face.lead}</p>
             <figure className="face-avatar">
               <Zoomable
                 src={img("avatar/40c3-avatar.png")}
-                alt="Profile picture: a green cat-eared unicorn citizen with blushing cheeks on a purple tile, behind a dark laptop covered in 40C3 stickers"
-                title="Profile picture"
+                alt={copy.profile.alt}
+                title={copy.profile.title}
                 w={1024}
                 h={1024}
                 sizes="320px"
               />
               <figcaption>
-                <span className="fig">FIG. 00</span> the profile picture: a
-                citizen, horned
+                <span className="fig">FIG. 00</span> {copy.profile.caption}
               </figcaption>
             </figure>
             <div className="avatar-grid">
@@ -528,8 +460,8 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
                 <figure key={name}>
                   <Zoomable
                     src={img(`avatar/options/${name}.png`)}
-                    alt={`Avatar option ${name.slice(3).replaceAll("-", " ")}`}
-                    title={`Avatar #${name.slice(0, 2)} ${name.slice(3).replaceAll("-", " ")}`}
+                    alt={copy.avatarAlt(avatarName(name))}
+                    title={copy.avatarTitle(name.slice(0, 2), avatarName(name))}
                     w={512}
                     h={512}
                     sizes="(min-width: 760px) 180px, 45vw"
@@ -545,8 +477,8 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
 
           <Section
             id="walls"
-            index="06 / BACKDROP"
-            title="Wallpapers."
+            index={copy.sections.walls.index}
+            title={copy.sections.walls.title}
             badge="1920 × 1200"
           >
             <Figures shots={wallpapers} />
@@ -559,31 +491,36 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
           </MotionSlot>
           <Section
             id="install"
-            index="07 / INSTALL"
-            title="Take it home."
+            index={copy.sections.install.index}
+            title={copy.sections.install.title}
             badge="themes/"
           >
             <p className="lead">
-              Every target has its own folder with the file to copy or a script
-              to run. Edited configs are backed up with a <code>.pre-40c3</code>{" "}
-              suffix; root-owned parts come with <code>--undo</code>.
+              {copy.sections.install.lead[0]} <code>.pre-40c3</code>{" "}
+              {copy.sections.install.lead[1]} <code>--undo</code>
+              {copy.sections.install.lead[2]}
             </p>
-            <CopyUsage label="clone" code={cloneCommand} />
+            <CopyUsage
+              label={copy.sections.install.clone}
+              code={cloneCommand}
+            />
             <Panel
               className="install-table"
               tabIndex={0}
-              aria-label="Install reference (scrolls sideways)"
+              aria-label={copy.sections.install.table}
             >
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Target</th>
-                    <th scope="col">Source</th>
-                    <th scope="col">Goes to / run</th>
+                    {copy.sections.install.head.map((head) => (
+                      <th scope="col" key={head}>
+                        {head}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {installRows.map(([target, source, dest]) => (
+                  {copy.installRows.map(([target, source, dest]) => (
                     <tr key={target}>
                       <th scope="row">{target}</th>
                       <td>
@@ -603,7 +540,7 @@ sudo themes/boot/install.sh        # install (backs up, --undo restores)`}
           items={lightboxItems}
           index={shown}
           onIndexChange={setShown}
-          label="Screenshot viewer"
+          label={copy.viewer}
         />
       </div>
     </OpenImage.Provider>

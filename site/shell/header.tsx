@@ -1,19 +1,37 @@
 import type { MouseEvent } from "react";
-import { Artwork, IconButton } from "../../src";
-import { navigate, pages, routeHref, type PageId } from "../router";
+import { Artwork, IconButton, Tooltip } from "../../src";
+import { langs, setLang, useLang, useSiteCopy } from "../i18n";
+import { navigate, pageIds, routeHref, type PageId } from "../router";
 import type { Theme } from "../theme";
 import { SourceCorner } from "./credit";
 import { setHeartOfGold } from "./heart-of-gold";
 import { InstallButton } from "./install";
 
-const copy = {
-  heartOfGold: "Heart of Gold · improbability 2",
-  heartOfGoldOdds: "276,709",
-  heartOfGoldTail: " : 1",
-  land: "Esc to land",
-} as const;
-
 export type PageLoaders = Record<PageId, () => Promise<unknown>>;
+
+/** DE/EN: two pressed-state buttons; the choice persists and rewrites `?lang=`. */
+export function LanguageSwitch() {
+  const lang = useLang();
+  const t = useSiteCopy().shell;
+  return (
+    <Tooltip content={t.language} placement="bottom">
+      <div className="lang-switch" role="group" aria-label={t.language}>
+        {langs.map((code) => (
+          <button
+            key={code}
+            type="button"
+            lang={code}
+            className="lang-option"
+            aria-pressed={lang === code}
+            onClick={() => setLang(code)}
+          >
+            {code.toUpperCase()}
+          </button>
+        ))}
+      </div>
+    </Tooltip>
+  );
+}
 
 /** Plain left clicks stay in the app; modified clicks open a new tab as usual. */
 export function onAppLink(event: MouseEvent<HTMLAnchorElement>) {
@@ -43,10 +61,12 @@ export function Header({
   heartOfGold: boolean;
 }) {
   const next = theme === "dark" ? "light" : "dark";
+  const copy = useSiteCopy();
+  const t = copy.shell;
   return (
     <header className="site-header">
       <a className="skip" href="#main">
-        Skip to content
+        {t.skip}
       </a>
       <div className="site-bar">
         <a className="wordmark" href="./#/" onClick={onAppLink}>
@@ -60,29 +80,29 @@ export function Header({
           </span>
         </a>
         <div className="site-actions">
-          {/* TODO(i18n): the DE/EN switch goes here, before the install button */}
+          <LanguageSwitch />
           <InstallButton />
           <IconButton
             className="theme-toggle"
             variant="outline"
             icon={theme === "dark" ? "sun" : "moon"}
-            label={`Switch to ${next} mode`}
+            label={t.theme[next]}
             onClick={() => onTheme(next)}
           />
         </div>
       </div>
-      <nav className="site-nav" aria-label="Pages">
+      <nav className="site-nav" aria-label={t.pagesNav}>
         <ul>
-          {pages.map((item) => (
-            <li key={item.id}>
+          {pageIds.map((id) => (
+            <li key={id}>
               <a
-                href={routeHref({ page: item.id })}
-                aria-current={item.id === page ? "page" : undefined}
+                href={routeHref({ page: id })}
+                aria-current={id === page ? "page" : undefined}
                 onClick={onAppLink}
-                onPointerEnter={() => void preload[item.id]()}
-                onFocus={() => void preload[item.id]()}
+                onPointerEnter={() => void preload[id]()}
+                onFocus={() => void preload[id]()}
               >
-                {item.label}
+                {copy.pages[id].label}
               </a>
             </li>
           ))}
@@ -96,11 +116,11 @@ export function Header({
           onClick={() => setHeartOfGold(false)}
         >
           <span>
-            {copy.heartOfGold}
-            <sup>{copy.heartOfGoldOdds}</sup>
-            {copy.heartOfGoldTail}
+            {t.heartOfGold}
+            <sup>{t.heartOfGoldOdds}</sup>
+            {t.heartOfGoldTail}
           </span>
-          <span className="hog-exit">{copy.land}</span>
+          <span className="hog-exit">{t.land}</span>
         </button>
       )}
     </header>

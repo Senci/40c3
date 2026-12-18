@@ -12,6 +12,7 @@
 //   "c40:heart-of-gold"  c40.heartOfGold(on?) fires this with detail { on }.
 //                        The shell may listen and toggle a CRT mode.
 import { version as packageVersion } from "../package.json";
+import { getLang, isLang, langs, setLang, type Lang } from "./i18n";
 
 const repo = "https://github.com/Senci/40c3";
 const mastodon = "https://chaos.social/@senci";
@@ -59,6 +60,10 @@ const commands: Command[] = [
   { command: "c40.babelfish()", does: "translate this page into Vogon poetry" },
   { command: "c40.source()", does: "where the source code lives" },
   { command: "c40.credits()", does: "who made this, and with what" },
+  {
+    command: "c40.lang(code?)",
+    does: 'switch the site language: "en" or "de"',
+  },
   { command: "c40.version", does: "package version + build" },
 ];
 
@@ -71,6 +76,7 @@ export interface C40Console {
   babelfish(): string[];
   source(): string;
   credits(): void;
+  lang(code?: string): Lang;
   readonly version: string;
 }
 
@@ -176,6 +182,28 @@ Live: ${site}
 So long, and thanks for all the fish.`,
       text,
     );
+  },
+  lang(code?: string) {
+    if (code === undefined) {
+      console.log(`%cSite language: ${getLang()}. Try c40.lang("de").`, text);
+      return getLang();
+    }
+    const next = code.toLowerCase();
+    if (!isLang(next)) {
+      console.log(
+        `%cNo babel fish for "${code}". Known languages: ${langs.join(", ")}.`,
+        text,
+      );
+      return getLang();
+    }
+    setLang(next);
+    console.log(
+      next === "de"
+        ? "%cBabel fish inserted: the page speaks German now. Keine Panik."
+        : "%cBabel fish removed: the page speaks English again.",
+      text,
+    );
+    return next;
   },
   get version() {
     return `${packageVersion}+${buildHash}`;

@@ -853,6 +853,118 @@ test("composeCitizen accepts single-quoted sources (bundler-inlined data URLs)",
     );
   expect(boxes(b)).toEqual(boxes(a));
 });
+test("composeCitizen keeps hand-edited colour strings inside their attributes", () => {
+  const spec = {
+    ...defaultCitizen,
+    background: '#fff"/><rect fill="red',
+    laptop: "#000'><x",
+    main: '#123"<',
+    pattern: "Assets/Patterns/Pattern1.svg" as const,
+    patternColor: '"><y',
+    patternOpacity: '1"/><z' as unknown as number,
+    tint: { head: 5 as unknown as string },
+  };
+  const svg = composeCitizen(spec, sourcesFor(spec));
+  expect(svg).not.toMatch(/fill="red|<x|<y|<z|'>/);
+  expect(svg).toContain('opacity="0.35"');
+  // valid specs are untouched: the hex colours come through as they are
+  const ok = { ...spec, background: "#b78fbf", laptop: "#031202" };
+  const good = composeCitizen(
+    {
+      ...ok,
+      main: "#13aea3",
+      patternColor: "#eb5d9d",
+      patternOpacity: 0.5,
+      tint: {},
+    },
+    sourcesFor(ok),
+  );
+  for (const c of [
+    'fill="#b78fbf"',
+    'fill="#031202"',
+    "#13aea3",
+    "#eb5d9d",
+    'opacity="0.5"',
+  ])
+    expect(good).toContain(c);
+});
+test("generator links: hand-edited specs are repaired, valid ones round-trip", async () => {
+  const { decodeSpec, encodeSpec } =
+    await import("../site/pages/generator/spec-url");
+  const enc = (o: unknown) => btoa(JSON.stringify(o));
+  const valid = {
+    ...defaultCitizen,
+    hair: null,
+    tint: { hat: "#13aea3" },
+    transforms: { hat: { x: -40, scale: 1.2, flip: true } },
+    frame: { scale: 0.9 },
+    pattern: "Assets/Patterns/Pattern2.svg",
+    patternOpacity: 0.5,
+    backgroundTo: null,
+    note: "unknown keys survive",
+  };
+  expect(decodeSpec(encodeSpec(valid as never))).toEqual(valid as never);
+  const fixed = decodeSpec(
+    enc({
+      body: "Body/Nope",
+      head: "Eyes/Eyes0",
+      eyes: "Nose/Nose1",
+      hat: "Hat/Hat_Nope",
+      decoHead: "Deco_Head/DecoHead_Horn",
+      decoBody: ["Deco_Body/DecoBody_Bell", "Deco_Body/Nope", 3],
+      main: '#123"<',
+      background: 7,
+      laptop: "#000'><x",
+      pattern: "Assets/Patterns/Nope.svg",
+      patternOpacity: "1",
+      tint: { head: 5, nope: "#fff", hat: "#eb5d9d" },
+      transforms: "x",
+      frame: { scale: "big", rotate: 4 },
+      sparkles: 1,
+    }),
+  )!;
+  expect(fixed).toMatchObject({
+    body: defaultCitizen.body,
+    head: defaultCitizen.head,
+    eyes: null,
+    hat: null,
+    decoHead: [],
+    decoBody: ["Deco_Body/DecoBody_Bell"],
+    background: null,
+    laptop: null,
+    pattern: null,
+    tint: { hat: "#eb5d9d" },
+    transforms: {},
+    frame: { rotate: 4 },
+    sparkles: true,
+  });
+  expect(fixed).not.toHaveProperty("main");
+  expect(fixed).not.toHaveProperty("patternOpacity");
+  expect(decodeSpec(enc([1, 2]))).toBeNull();
+  expect(decodeSpec("%%%")).toBeNull();
+});
+test("generator per-row dice never touch placement or the scene frame", async () => {
+  const { rollRow, rollable } = await import("../site/pages/generator/model");
+  const spec = {
+    ...defaultCitizen,
+    frame: { scale: 1.3, x: 40 },
+    transforms: { head: { x: 12 } },
+  };
+  const fresh = {
+    ...defaultCitizen,
+    frame: { rotate: 5 },
+    background: "#13aea3",
+  };
+  for (const row of ["scene", "head", "colours"] as const) {
+    const out = rollRow(spec, row, fresh, new Set(), () => 0.3);
+    expect(out.frame).toEqual(spec.frame);
+    expect(out.transforms).toEqual(spec.transforms);
+  }
+  expect(rollable("scene", new Set())).toEqual([
+    "scene.background",
+    "scene.pattern",
+  ]);
+});
 test("placeTooltip keeps the side that fits, flips otherwise, and never overlaps", () => {
   const size = { width: 100, height: 30 };
   const mid = { top: 300, left: 300, width: 40, height: 20 };
@@ -1063,5 +1175,111 @@ test("Citizen keeps the previous image while new parts load", async () => {
     await act(() => new Promise<void>((done) => setTimeout(done, 25)));
   expect(img.getAttribute("aria-busy")).toBeNull();
   expect(img.getAttribute("src")).not.toBe(before);
+  cleanup();
+});
+
+// ---------- i18n (LocaleProvider, en/de dictionaries, site messages) ----------
+test("i18n: en and de dictionaries have identical key sets (library and site)", async () => {
+  const { c40Messages } = await import("../src/index");
+  const { siteMessages, withLangParam } = await import("../site/i18n");
+  /** Every leaf path with its kind: arrays compare by length, functions by arity. */
+  const shape = (value: unknown, path = ""): string[] => {
+    if (typeof value === "function") return [`${path}:fn${value.length}`];
+    if (Array.isArray(value))
+      return [
+        `${path}:array${value.length}`,
+        ...value.flatMap((v, i) => shape(v, `${path}[${i}]`)),
+      ];
+    if (value && typeof value === "object")
+      return Object.keys(value)
+        .sort()
+        .flatMap((k) =>
+          shape((value as Record<string, unknown>)[k], `${path}.${k}`),
+        );
+    return [`${path}:${typeof value}`];
+  };
+  for (const set of [c40Messages, siteMessages]) {
+    const en = shape(set.en);
+    expect(en.length).toBeGreaterThan(20);
+    expect(shape(set.de)).toEqual(en);
+  }
+  // no German string is left empty or identical by accident in the library set
+  const leaves = (v: unknown): unknown[] =>
+    v && typeof v === "object" ? Object.values(v).flatMap(leaves) : [v];
+  expect(leaves(c40Messages.de).every((s) => s !== "")).toBe(true);
+  expect(c40Messages.de.lightbox.close).not.toBe(c40Messages.en.lightbox.close);
+  // ?lang= rewrite keeps every other parameter byte for byte (base64 `+`, `%2B`)
+  expect(withLangParam("?c=ab%2Bc+d%3D&l=part.head", "de")).toBe(
+    "?c=ab%2Bc+d%3D&l=part.head&lang=de",
+  );
+  expect(withLangParam("?lang=en&c=x", "de")).toBe("?c=x&lang=de");
+  expect(withLangParam("", "en")).toBe("?lang=en");
+});
+
+test("i18n: LocaleProvider switches built-in strings; props and messages win", () => {
+  const {
+    LocaleProvider,
+    Stepper,
+    Slider,
+    LockToggle,
+    de,
+    en,
+    numberFieldCopy,
+  } = lib;
+  const options = [
+    { value: "a", label: "A" },
+    { value: "b", label: "B" },
+  ];
+  const stepper = (
+    <Stepper label="Kopf" options={options} value="a" onChange={() => {}} />
+  );
+  // no provider: English, exactly as before
+  let view = render(stepper);
+  expect(view.getByRole("button", { name: "Previous Kopf" })).toBeTruthy();
+  expect(numberFieldCopy).toBe(en.numberField);
+  cleanup();
+  view = render(<LocaleProvider locale="de">{stepper}</LocaleProvider>);
+  expect(view.getByRole("button", { name: "Kopf: zurück" })).toBeTruthy();
+  cleanup();
+  view = render(
+    <LocaleProvider locale="de">
+      <Slider
+        label="Neigung"
+        min={0}
+        max={10}
+        value={3}
+        defaultValue={0}
+        onChange={() => {}}
+      />
+    </LocaleProvider>,
+  );
+  expect(
+    view.getByRole("button", { name: "Neigung zurücksetzen" }),
+  ).toBeTruthy();
+  cleanup();
+  // messages override single strings; a nested provider inherits the locale
+  view = render(
+    <LocaleProvider locale="de">
+      <LocaleProvider messages={{ stepper: { next: (l) => `${l} vor` } }}>
+        {stepper}
+      </LocaleProvider>
+    </LocaleProvider>,
+  );
+  expect(view.getByRole("button", { name: "Kopf vor" })).toBeTruthy();
+  expect(view.getByRole("button", { name: "Kopf: zurück" })).toBeTruthy();
+  cleanup();
+  // the per-instance `copy` prop beats the provider
+  view = render(
+    <LocaleProvider locale="de">
+      <LockToggle
+        locked
+        label="Kopf sperren"
+        onChange={() => {}}
+        copy={{ locked: "Fest" }}
+      />
+    </LocaleProvider>,
+  );
+  expect(view.getByRole("button", { name: "Kopf sperren" })).toBeTruthy();
+  expect(de.lockToggle.locked).not.toBe("Fest");
   cleanup();
 });

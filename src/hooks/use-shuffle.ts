@@ -7,13 +7,10 @@ import {
   type CitizenSpec,
 } from "../citizen/citizen";
 import { shuffleCitizen } from "../citizen/shuffle";
+import { en, useCopy } from "../i18n";
 
-/** Built-in strings of the shuffle reel and `ShuffleCitizen` (swap for a locale). */
-export const shuffleCopy = {
-  label: "Shuffle",
-  alt: "Random citizen",
-  announcement: "New citizen",
-};
+/** English strings of the shuffle reel and `ShuffleCitizen`; set others with `LocaleProvider`. */
+export const shuffleCopy = en.shuffle;
 
 export type ShufflePhase = "idle" | "loading" | "spin" | "settle";
 /** Maps every reel frame (the last one is the result), e.g. to keep locked parts. */
@@ -38,7 +35,7 @@ export type ShuffleOptions = {
   transform?: ShuffleTransform;
   /** Random source for the specs (seed it for reproducible reels). */
   random?: () => number;
-  /** Live-region text once a run settles; default `shuffleCopy.announcement`. */
+  /** Live-region text once a run settles; default the locale's `shuffle.announcement`. */
   announcement?: string;
 };
 export type UseShuffle = {
@@ -151,9 +148,11 @@ export function useShuffle(
     frames = 12,
     transform,
     random = Math.random,
-    announcement = shuffleCopy.announcement,
+    announcement: announcementProp,
   }: ShuffleOptions = {},
 ): UseShuffle {
+  const t = useCopy("shuffle");
+  const announcement = announcementProp ?? t.announcement;
   const [state, setState] = useState<
     Omit<UseShuffle, "shuffle" | "cancel" | "sources">
   >({

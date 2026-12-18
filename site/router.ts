@@ -2,38 +2,13 @@
 // The query string is left to the pages (the generator keeps `?c=<spec>` there),
 // so a route and a citizen can share one URL: `./?c=…#/generator`.
 import { useSyncExternalStore } from "react";
+import { langParam, withLangParam } from "./i18n";
 
 export type PageId = "kit" | "generator" | "desktop";
 export type Route = { page: PageId; section?: string };
 
-export const pages: readonly {
-  id: PageId;
-  label: string;
-  title: string;
-  description: string;
-}[] = [
-  {
-    id: "kit",
-    label: "Interface kit",
-    title: "40C3 / Citizen Interface Kit",
-    description:
-      "An independent 40C3 React kit: build interfaces for citizens, not models.",
-  },
-  {
-    id: "generator",
-    label: "Citizen generator",
-    title: "40C3 / Citizen Generator",
-    description:
-      "Assemble your own 40C3 Model Citizen from the official parts and take it home as SVG, PNG or an animated fediverse avatar.",
-  },
-  {
-    id: "desktop",
-    label: "Desktop theme",
-    title: "40C3 / Desktop Theme",
-    description:
-      "An unofficial 40C3 Model Citizens theme for the whole Linux desktop: boot, disk unlock, login, shell, editors and more.",
-  },
-];
+/** The page tabs in order; labels, titles and descriptions live in site/i18n.ts. */
+export const pageIds: readonly PageId[] = ["kit", "generator", "desktop"];
 
 export function parseRoute(hash: string): Route {
   const [page, section] = hash.replace(/^#\/?/, "").split("/");
@@ -81,9 +56,17 @@ export function takePendingFocus(): boolean {
   return pending;
 }
 
-/** Push a new history entry. Leaving the generator drops its `?c=` query. */
+/** A `?lang=` in the address bar survives in-app navigation (links stay shareable). */
+function keepLang(url: URL): URL {
+  const lang = langParam(window.location.search);
+  if (lang && !langParam(url.search))
+    url.search = withLangParam(url.search, lang);
+  return url;
+}
+
+/** Push a new history entry. Leaving the generator drops its `?c=` query (not `?lang=`). */
 export function navigate(href: string) {
-  const url = new URL(href, window.location.href);
+  const url = keepLang(new URL(href, window.location.href));
   if (url.href === window.location.href) return;
   history.pushState(null, "", url);
   window.dispatchEvent(new Event(CHANGE));
@@ -91,7 +74,11 @@ export function navigate(href: string) {
 
 /** Rewrite the current entry (kit sub-tabs, generator spec) without a new history step. */
 export function replaceUrl(href: string) {
-  history.replaceState(history.state, "", new URL(href, window.location.href));
+  history.replaceState(
+    history.state,
+    "",
+    keepLang(new URL(href, window.location.href)),
+  );
 }
 
 /**

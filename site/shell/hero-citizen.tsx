@@ -1,14 +1,8 @@
 import { Icon, ShuffleCitizen, type CitizenSpec } from "../../src";
 import { encodeSpec } from "../pages/generator/spec-url";
+import { useSiteCopy } from "../i18n";
 import { navigate } from "../router";
 import { onAppLink } from "./header";
-
-const copy = {
-  edit: "Edit in generator",
-  editTitle: "Take this citizen to the workbench",
-  improbable: "Powered by the Infinite Improbability Drive",
-  alt: "A random Model Citizen, new on every visit",
-} as const;
 
 /** The real generator URL for a citizen: `./?c=<base64 JSON>#/generator`. */
 export function generatorHref(spec: CitizenSpec): string {
@@ -28,6 +22,7 @@ export function EditInGenerator({
   spec: CitizenSpec;
   className?: string;
 }) {
+  const copy = useSiteCopy().shell.hero;
   return (
     <a
       className={`c40-button c40-button--outline edit-in-generator ${className}`}
@@ -46,6 +41,7 @@ export function EditInGenerator({
  * taken to the generator as it is (via ShuffleCitizen's `actions` row).
  */
 export function HeroCitizen() {
+  const copy = useSiteCopy().shell.hero;
   return (
     <div className="hero-shuffle-wrap" title={copy.improbable}>
       <ShuffleCitizen

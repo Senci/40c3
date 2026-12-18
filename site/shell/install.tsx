@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Icon } from "../../src";
-
-const copy = {
-  label: "Install app",
-  title: "Installs as an offline app. Towel not included.",
-} as const;
+import { useSiteCopy } from "../i18n";
 
 type InstallPrompt = Event & {
   prompt: () => Promise<void>;
@@ -16,6 +12,7 @@ type InstallPrompt = Event & {
  * everywhere else, and once the app is installed or the prompt was used.
  */
 export function InstallButton() {
+  const copy = useSiteCopy().shell.install;
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   useEffect(() => {
     const offer = (event: Event) => {

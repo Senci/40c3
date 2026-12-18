@@ -3,6 +3,7 @@ import type { CitizenSpec } from "../../citizen/citizen";
 import { shuffleCitizen } from "../../citizen/shuffle";
 import { Citizen } from "../citizen-ui";
 import { loopAttrs, loopData, seeded, useLoop } from "./use-loop";
+import { useCopy } from "../../i18n";
 
 export type CitizenCrowdProps = {
   /** Distinct citizens in one lap (the track renders them twice for a seamless loop). */
@@ -77,8 +78,6 @@ export function crowdMembers(
  * step, now and then one hops or sways. Pure CSS loops on composited layers; every
  * citizen image is composed once.
  */
-const defaultSelectLabel = (_spec: CitizenSpec, index: number) =>
-  `Edit citizen ${index + 1} in generator`;
 
 export function CitizenCrowd({
   count = 12,
@@ -90,9 +89,13 @@ export function CitizenCrowd({
   paused = false,
   label,
   onSelect,
-  selectLabel = defaultSelectLabel,
+  selectLabel: selectLabelProp,
   className = "",
 }: CitizenCrowdProps) {
+  const t = useCopy("crowd");
+  const selectLabel =
+    selectLabelProp ??
+    ((_spec: CitizenSpec, index: number) => t.select(index + 1));
   const ref = useRef<HTMLDivElement>(null);
   const state = useLoop(ref, paused);
   const members = useMemo(
@@ -152,7 +155,7 @@ export function CitizenCrowd({
     ? {
         ...loopData(state),
         role: "group" as const,
-        "aria-label": label ?? "Citizen crowd",
+        "aria-label": label ?? t.label,
       }
     : loopAttrs(state, label);
   return (

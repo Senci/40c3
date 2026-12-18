@@ -115,7 +115,12 @@ function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
   const { spec, push } = edit;
   const info = layerInfo(layer);
   const folder = info?.folder ?? "";
-  const names = folder ? (citizenOptions(folder) as CitizenPartName[]) : [];
+  // natural order, so "Eyes 10" follows "Eyes 9" instead of "Eyes 1"
+  const names = folder
+    ? (citizenOptions(folder) as CitizenPartName[]).sort((a, b) =>
+        a.localeCompare(b, "en", { numeric: true }),
+      )
+    : [];
   const thumbs = useThumbs(names, {
     "#75b54b": spec.tint?.[layer] ?? spec.main ?? OFFICIAL.main,
     "#dfeed5": spec.accent ?? OFFICIAL.accent,
@@ -235,7 +240,7 @@ function TintPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
         label={layer === "laptop" ? t.edgeTint : t.tint(name)}
         value={spec.tint?.[layer] ?? NO_COLOR}
         defaultValue={NO_COLOR}
-        allowNone={t.useGlobal}
+        allowNone={layer === "sparkles" ? t.sparklesDefault : t.useGlobal}
         contrastWith={spec.outline ?? OFFICIAL.outline}
         contrastLabel={t.outline}
         onChange={(hex) =>

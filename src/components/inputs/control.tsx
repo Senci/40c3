@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { IconButton } from "../primitives";
 import { Tooltip } from "../tooltip";
+import { en, useCopy } from "../../i18n";
 
-/** Built-in strings shared by every value control (one object, so a locale layer can swap it). */
-export const controlCopy = {
-  reset: (label: string) => `Reset ${label}`,
-};
+/** English strings shared by every value control; set others with `LocaleProvider`. */
+export const controlCopy = en.control;
 
 export type ControlHeadProps = {
   label: string;
@@ -30,6 +29,7 @@ export function ControlHead({
   onReset,
   children,
 }: ControlHeadProps) {
+  const t = useCopy("control");
   const className = `c40-ctl-label${hideLabel ? " c40-visually-hidden" : ""}`;
   const labelEl = htmlFor ? (
     <label
@@ -51,11 +51,11 @@ export function ControlHead({
     <div className="c40-ctl-head">
       {labelEl}
       {onReset && (
-        <Tooltip content={controlCopy.reset(label)}>
+        <Tooltip content={t.reset(label)}>
           <IconButton
             variant="outline"
             icon="rotate-ccw"
-            label={controlCopy.reset(label)}
+            label={t.reset(label)}
             className="c40-reset"
             onClick={onReset}
           />

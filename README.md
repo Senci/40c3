@@ -190,7 +190,36 @@ Every value control has a visible label (or `hideLabel`: no header row is render
 | `LockToggle` / `LockToggleProps`, `lockToggleCopy`                    | `locked`, `onChange(locked)`, `label` (constant name, e.g. "Lock head"), `size="md"` (32 px) or `"sm"` (24 px), both 44 px on coarse pointers; `copy?`, `placement?`, `disabled?`. A button with `aria-pressed` and the lock / lock-open icon: green fill when locked, outline when not, with a tooltip "Locked: shuffle leaves it alone" / "Unlocked: fair game for the shuffle". `locked="mixed"` (`aria-pressed="mixed"`, hatched corner) marks a partly locked group; pressing it calls `onChange(true)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Colour and number helpers                                             | `parseHex`, `hexToRgb`, `rgbToHex`, `rgbToHsv`, `hsvToRgb`, `hexToHsv`, `hsvToHex`, `luminance`, `contrastRatio`, `hueName`, `addRecentColor`; `clamp`, `constrain`, `snapToStep`, `parseNumber`, `formatNumber`, `decimalsOf`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-**Built-in strings.** Every user-facing default lives in one exported object per module, ready for a locale layer: `controlCopy` (reset labels), `numberFieldCopy`, `colorPickerCopy` (also per instance via `copy`), `xyPadCopy`, `shuffleCopy`, `lockToggleCopy` (also via `copy`) and `lightboxCopy` (label, tool names, `:help` rows). Props such as `label`, `alt` or `copy` win over them.
+### Languages (English / Deutsch)
+
+The kit speaks English by default and German on request. Wrap your app (or any subtree) in `LocaleProvider`:
+
+```tsx
+import { LocaleProvider } from "@40c3/react";
+
+<LocaleProvider locale="de">
+  <App />
+</LocaleProvider>;
+
+// single strings over a locale (deep-partial; functions and arrays replace whole)
+<LocaleProvider
+  locale="de"
+  messages={{ shuffle: { label: "Mischen" }, lightbox: { close: "Zu" } }}
+>
+  <App />
+</LocaleProvider>;
+```
+
+| Export                                                | Contract                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LocaleProvider` / `LocaleProviderProps`              | `locale?: "en" \| "de"` (omitted = the surrounding provider's, else `"en"`), `messages?: DeepPartial<C40Messages>` laid over it, `children`. Nested providers inherit. Priority: component props (`label`, `alt`, `copy`, `selectLabel`, `announcement`) > `messages` > `locale`. Without any provider everything is English, as before.  |
+| `en`, `de`, `c40Messages`, `C40Messages`, `C40Locale` | The two dictionaries (`c40Messages = { en, de }`) and their shape: one group per component — `control`, `numberField`, `colorPicker`, `xyPad`, `lockToggle`, `shuffle`, `lightbox` (chrome, tool names, `:help` rows, status-line messages), `stepper`, `crowd`. Strings that contain a value are functions, e.g. `control.reset(label)`. |
+| `useCopy(group)`, `useLocale()`                       | Read one group in the current locale (`useCopy("lightbox").close`) / the current locale, for your own components next to the kit's.                                                                                                                                                                                                       |
+| `mergeMessages(base, patch)`, `DeepPartial<T>`        | The merge `LocaleProvider` uses: plain objects merge recursively; functions, arrays and strings replace.                                                                                                                                                                                                                                  |
+
+German copy uses the informal _du_, keeps technical terms Germans keep (SVG, PNG, GIF, Hex, Pinch, yank) and calls the shuffle **Würfeln**. The per-module constants `controlCopy`, `numberFieldCopy`, `colorPickerCopy`, `xyPadCopy`, `shuffleCopy`, `lockToggleCopy` and `lightboxCopy` still exist: they are the English groups (`en.control`, …). `ColorPicker` and `LockToggle` also take a per-instance `copy`.
+
+The site uses the same provider with its own `site/i18n.ts` (shell, kit and desktop pages): language from `?lang=` > localStorage `c40-lang` > `navigator.language` > English, a DE/EN switch in the header, `hreflang` alternates in `index.html` and the sitemap, and `c40.lang("de")` in the console.
 
 Additional package subpaths: `@40c3/react/styles.css` and `@40c3/react/assets/*`. CSS URLs are relative to the installed package and local font files ship with their notices. Import the CSS **once** and keep the generated asset directory. Use a browser bundler that processes static `new URL(..., import.meta.url)` and CSS asset URLs (Vite is exercised). The package is browser-oriented: raw Node SSR produces file-scheme asset URLs unless your SSR pipeline maps them; static rendering tests do not promise an SSR deployment adapter.
 

@@ -1,13 +1,10 @@
 import { Icon } from "./primitives";
 import { Tooltip, type TooltipPlacement } from "./tooltip";
+import { en, useCopy, type C40Messages } from "../i18n";
 
-/** Built-in strings of `LockToggle`; override per instance with `copy`. */
-export const lockToggleCopy = {
-  locked: "Locked: shuffle leaves it alone",
-  unlocked: "Unlocked: fair game for the shuffle",
-  mixed: "Partly locked: press to lock all of it",
-};
-export type LockToggleCopy = typeof lockToggleCopy;
+/** English strings of `LockToggle`; set others with `LocaleProvider` or per instance with `copy`. */
+export const lockToggleCopy = en.lockToggle;
+export type LockToggleCopy = C40Messages["lockToggle"];
 
 export type LockToggleProps = {
   /** `"mixed"` (aria-pressed="mixed") for a group that is partly locked; pressing it locks all. */
@@ -40,7 +37,7 @@ export function LockToggle({
   disabled = false,
   className = "",
 }: LockToggleProps) {
-  const text = { ...lockToggleCopy, ...copy };
+  const text = { ...useCopy("lockToggle"), ...copy };
   return (
     <Tooltip
       content={

@@ -8,6 +8,7 @@ import {
   Panel,
   Pattern,
 } from "../../../src";
+import { useSiteCopy } from "../../i18n";
 import { CopyUsage } from "../../shared/copy-usage";
 
 export function Components() {
@@ -15,93 +16,81 @@ export function Components() {
   const [callSign, setCallSign] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const t = useSiteCopy().kit.components;
   return (
     <>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">01 / THE WORKING PARTS</p>
-          <h2>A small kit. Real interfaces.</h2>
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h2>{t.title}</h2>
         </div>
-        <span className="muted">Semantic first. Sharp by default.</span>
+        <span className="muted">{t.aside}</span>
       </div>
       <div className="component-grid">
         <Panel className="monitor">
           <div className="panel-top">
-            <h3>Assembly monitor</h3>
-            <Badge tone="accent">Sample data</Badge>
+            <h3>{t.monitor}</h3>
+            <Badge tone="accent">{t.sample}</Badge>
           </div>
-          <p className="muted">Fictional snapshot / 27 Dec, 14:32 CET</p>
+          <p className="muted">{t.snapshot}</p>
           <div className="monitor-stats">
             <div>
               <strong>128</strong>
-              <span>citizens online</span>
+              <span>{t.online}</span>
             </div>
             <div>
               <strong>06</strong>
-              <span>open workbenches</span>
+              <span>{t.workbenches}</span>
             </div>
           </div>
           <div className="activity">
-            <div>
-              <span>14:32</span>
-              <span>Mesh gateway established</span>
-              <Badge>OK</Badge>
-            </div>
-            <div>
-              <span>14:31</span>
-              <span>Workbench 06 ready</span>
-              <Badge>OPEN</Badge>
-            </div>
-            <div>
-              <span>14:29</span>
-              <span>First contact received</span>
-              <Badge>HELLO</Badge>
-            </div>
+            {["14:32", "14:31", "14:29"].map((time, i) => (
+              <div key={time}>
+                <span>{time}</span>
+                <span>{t.activity[i]?.[0]}</span>
+                <Badge>{t.activity[i]?.[1]}</Badge>
+              </div>
+            ))}
           </div>
           <div className="monitor-bottom">
-            <span role="status">
-              {paused ? "Sample feed paused" : "Sample feed ready · no network"}
-            </span>
+            <span role="status">{paused ? t.feedPaused : t.feedReady}</span>
             <IconButton
               variant="outline"
               icon={paused ? "play" : "pause"}
-              label={paused ? "Resume sample feed" : "Pause sample feed"}
+              label={paused ? t.resume : t.pause}
               onClick={() => setPaused(!paused)}
             />
           </div>
         </Panel>
         <Panel>
           <div className="panel-top">
-            <h3>Make yourself unmodellable.</h3>
+            <h3>{t.formTitle}</h3>
             <Icon name="terminal" />
           </div>
-          <p className="muted">
-            Bring your questions to the open hardware lab. No expertise
-            required. Curiosity recommended.
-          </p>
+          <p className="muted">{t.formBody}</p>
           <form
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
               if (!callSign.trim()) {
-                setError("Enter a call sign.");
+                setError(t.callSignError);
                 setMessage("");
               } else {
                 setError("");
-                setMessage(`Seat reserved locally for ${callSign.trim()}.`);
+                setMessage(t.reserved(callSign.trim()));
               }
             }}
           >
             <FormControl
-              label="Call sign"
+              label={t.callSign}
               placeholder="citizen_000"
-              hint="Demo only. Nothing leaves this browser."
+              hint={t.callSignHint}
               error={error}
               value={callSign}
               onChange={(event) => setCallSign(event.target.value)}
             />
             <Button type="submit">
-              Reserve a seat
+              {t.reserve}
               <Icon name="arrow-up-right" />
             </Button>
             <p role="status">{message}</p>
@@ -110,29 +99,26 @@ export function Components() {
       </div>
       <div className="recipe-grid">
         <div>
-          <h3>Controls that mean what they say.</h3>
+          <h3>{t.controlsTitle}</h3>
           <div className="button-row">
             <Button>
-              Primary action
+              {t.primary}
               <Icon name="arrow-up-right" />
             </Button>
-            <Button variant="outline">Secondary</Button>
-            <Button disabled>Unavailable</Button>
-            <IconButton variant="outline" icon="check" label="Confirmed" />
+            <Button variant="outline">{t.secondary}</Button>
+            <Button disabled>{t.unavailable}</Button>
+            <IconButton variant="outline" icon="check" label={t.confirmed} />
           </div>
           <CopyUsage
-            label="button usage"
+            label={t.buttonUsage}
             code={"<Button onClick={join}>Join assembly</Button>"}
           />
         </div>
         <div>
-          <h3>One visual system. Two surfaces.</h3>
-          <p className="muted">
-            Jersey 10 headings. Hack body copy. Boxed accents, crisp rules, a
-            deliberate grid. Not a generic dashboard wearing green.
-          </p>
+          <h3>{t.systemTitle}</h3>
+          <p className="muted">{t.systemBody}</p>
           <CopyUsage
-            label="theme usage"
+            label={t.themeUsage}
             code={'<main className="c40" data-theme="light">…</main>'}
           />
         </div>
@@ -141,9 +127,9 @@ export function Components() {
         asset="Assets/Patterns/Pattern_Oscilloscope.svg"
         className="statement"
       >
-        <p className="eyebrow">BUILT TO BE TAKEN APART</p>
-        <h2>Question the interface.</h2>
-        <p>Keep the useful parts. Change the rest.</p>
+        <p className="eyebrow">{t.statementEyebrow}</p>
+        <h2>{t.statementTitle}</h2>
+        <p>{t.statementBody}</p>
       </Pattern>
     </>
   );

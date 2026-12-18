@@ -9,9 +9,11 @@ import {
   useLightbox,
   type AssetName,
 } from "../../../src";
+import { useSiteCopy } from "../../i18n";
 import { CopyUsage } from "../../shared/copy-usage";
 
 export function Gallery() {
+  const t = useSiteCopy().kit.gallery;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [preview, setPreview] = useState<"dark" | "pale">("dark");
@@ -31,32 +33,28 @@ export function Gallery() {
       src: artwork[asset],
       alt: name,
       title: name,
-      caption: `${asset} · official 40C3 artwork, CC0`,
+      caption: t.caption(asset),
     };
   });
   return (
-    <section aria-label="Official graphic gallery">
+    <section aria-label={t.label}>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">04 / VISUAL VOCABULARY</p>
-          <h2>Citizens, not stock art.</h2>
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h2>{t.title}</h2>
         </div>
-        <Badge>Official assets · CC0</Badge>
+        <Badge>{t.badge}</Badge>
       </div>
-      <p className="muted">
-        Unmodified source artwork from the Congress design package. Community
-        interface glyphs are a separate Lucide subset, not official Congress
-        icons.
-      </p>
+      <p className="muted">{t.intro}</p>
       <div className="gallery-tools">
         <FormControl
-          label="Search graphics"
-          placeholder="Try bip, Fairydust or Pattern…"
+          label={t.search}
+          placeholder={t.placeholder}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
         <label className="select-label">
-          Collection
+          {t.collection}
           <select
             value={category}
             onChange={(event) => setCategory(event.target.value)}
@@ -70,7 +68,9 @@ export function Gallery() {
               "Logos",
               "Banners",
             ].map((value) => (
-              <option key={value}>{value}</option>
+              <option key={value} value={value}>
+                {value === "All" ? t.all : value}
+              </option>
             ))}
           </select>
         </label>
@@ -80,15 +80,11 @@ export function Gallery() {
           variant="outline"
           onClick={() => setPreview(preview === "dark" ? "pale" : "dark")}
         >
-          Preview on {preview === "dark" ? "pale" : "dark"}
+          {t.previewOn[preview === "dark" ? "pale" : "dark"]}
         </Button>
-        <span className="muted">
-          Switch surfaces to inspect dark or pale artwork.
-        </span>
+        <span className="muted">{t.previewNote}</span>
       </div>
-      <p role="status">
-        {filtered.length} {filtered.length === 1 ? "graphic" : "graphics"}
-      </p>
+      <p role="status">{t.count(filtered.length)}</p>
       <div className="gallery-grid">
         {filtered.map((asset, i) => {
           const name = asset.split("/").pop()!.replace(".svg", "");
@@ -98,16 +94,16 @@ export function Gallery() {
                 <button
                   {...viewer.trigger(i)}
                   className="c40-lightbox-trigger"
-                  aria-label={`Zoom: ${name}`}
+                  aria-label={t.zoom(name)}
                 >
                   <Artwork asset={asset} alt={name} />
                 </button>
               </div>
               <div className="graphic-meta">
                 <h3>{name}</h3>
-                <span>{asset.split("/")[1] ?? "Banner"} / CC0</span>
+                <span>{asset.split("/")[1] ?? t.banner} / CC0</span>
                 <CopyUsage
-                  label={`usage for ${name}`}
+                  label={t.usage(name)}
                   code={`<Artwork asset="${asset}" alt="${name}" />`}
                 />
               </div>
@@ -115,14 +111,12 @@ export function Gallery() {
           );
         })}
       </div>
-      {filtered.length === 0 && (
-        <p>No graphics match. Try another name or collection.</p>
-      )}
+      {filtered.length === 0 && <p>{t.empty}</p>}
       <Lightbox
         items={items}
         index={viewer.index}
         onIndexChange={viewer.onIndexChange}
-        label="Artwork viewer"
+        label={t.viewer}
       />
     </section>
   );

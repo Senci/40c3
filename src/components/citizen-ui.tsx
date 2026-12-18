@@ -7,6 +7,7 @@ import {
   palette,
   type CitizenSpec,
 } from "../citizen/citizen";
+import { useCopy } from "../i18n";
 
 export type CitizenProps = Omit<ComponentProps<"img">, "src" | "alt"> & {
   spec: CitizenSpec;
@@ -119,6 +120,7 @@ export function Stepper({
   onChange,
   className = "",
 }: StepperProps) {
+  const t = useCopy("stepper");
   const id = useId();
   const index = Math.max(
     0,
@@ -135,7 +137,7 @@ export function Stepper({
         <button
           type="button"
           className="c40-button c40-button--outline"
-          aria-label={`Previous ${label}`}
+          aria-label={t.previous(label)}
           onClick={() => step(-1)}
         >
           ‹
@@ -154,7 +156,7 @@ export function Stepper({
         <button
           type="button"
           className="c40-button c40-button--outline"
-          aria-label={`Next ${label}`}
+          aria-label={t.next(label)}
           onClick={() => step(1)}
         >
           ›

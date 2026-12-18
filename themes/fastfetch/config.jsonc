@@ -56,7 +56,22 @@
     {
       "type": "command",
       "key": "40c3   ",
-      "text": "s=$(date -d 2026-12-27 +%s); e=$(date -d 2026-12-31 +%s); n=$(date +%s); if [ $n -lt $s ]; then d=$(( (s-n+86399)/86400 )); echo \"$d day$([ $d = 1 ] || echo s) to go\"; elif [ $n -lt $e ]; then echo \"day $(( (n-s)/86400+1 )) of 4 — you are there\"; else echo \"see you at 41C3\"; fi",
+      "text": "~/.config/fastfetch/congress.sh countdown",
+    },
+    {
+      "type": "command",
+      "key": "ethic  ",
+      "text": "~/.config/fastfetch/congress.sh ethic",
+    },
+    {
+      "type": "command",
+      "key": "citizen",
+      "text": "~/.config/fastfetch/congress.sh citizen",
+    },
+    {
+      "type": "command",
+      "key": "chaos  ",
+      "text": "~/.config/fastfetch/congress.sh chaos",
     },
   ],
 }

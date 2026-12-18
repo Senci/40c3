@@ -2,6 +2,7 @@
 # greetd command wrapper: run the Dux greeter with its own embedded UI, patched for the 40C3 login screen
 # (wallpaper blur + scrim off, so the 40C3 panel wallpaper stays crisp). Re-extracts the UI from the
 # installed dms-greeter on every start, so greeter updates are picked up; any failure falls back to stock.
+export XCURSOR_THEME=40C3-Cursor XCURSOR_SIZE=24 HYPRCURSOR_THEME=40C3-Cursor HYPRCURSOR_SIZE=24  # cursor from /usr/share/icons (cursor/build.sh)
 C=/var/cache/dms-greeter
 P=$C/40c3-ui
 if dms-greeter --command extract-only --cache-dir "$C" >/dev/null 2>&1; [ -n "$(ls -d "$C"/.cache/dms-greeter-shell/*/ 2>/dev/null)" ]; then

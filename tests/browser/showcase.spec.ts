@@ -575,32 +575,38 @@ test("Konami code engages the Heart of Gold, Escape lands it", async ({
   await expect(app).not.toHaveClass(/heart-of-gold/);
 });
 
-test("slow page code: Don't Panic; failed page code: Marvin", async ({
-  page,
-}) => {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/\/assets\/kit-[^/]*\.js$/, async (route) => {
-    await held;
-    await route.continue();
-  });
-  await page.goto("/");
-  const loading = page.getByRole("status").filter({ hasText: /Don.t Panic\./ });
-  await expect(loading).toBeVisible();
-  await expect(page.locator(".dont-panic")).toHaveCSS(
-    "font-family",
-    /Jersey 10/,
-  );
-  release();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(loading).toHaveCount(0);
+test.describe(() => {
+  // the service worker precaches every chunk and would bypass page.route
+  test.use({ serviceWorkers: "block" });
+  test("slow page code: Don't Panic; failed page code: Marvin", async ({
+    page,
+  }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/assets\/kit-[^/]*\.js$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    // abort the desktop chunk from the start: the header may prefetch it while idle
+    await page.route(/\/assets\/desktop-[^/]*\.js$/, (route) => route.abort());
+    await page.goto("/");
+    const loading = page
+      .getByRole("status")
+      .filter({ hasText: /Don.t Panic\./ });
+    await expect(loading).toBeVisible();
+    await expect(page.locator(".dont-panic")).toHaveCSS(
+      "font-family",
+      /Jersey 10/,
+    );
+    release();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(loading).toHaveCount(0);
 
-  await page.unrouteAll();
-  await page.route(/\/assets\/desktop-[^/]*\.js$/, (route) => route.abort());
-  await page.getByRole("link", { name: "Desktop theme" }).click();
-  const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Brain the size of a planet");
-  await expect(alert.getByRole("button", { name: "Reload" })).toBeVisible();
+    await page.getByRole("link", { name: "Desktop theme" }).click();
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText("Brain the size of a planet");
+    await expect(alert.getByRole("button", { name: "Reload" })).toBeVisible();
+  });
 });
 
 test("install button appears only when the browser offers it", async ({

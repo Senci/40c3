@@ -62,3 +62,42 @@ test("showcase links to the desktop theme page", async ({ page }) => {
     page.getByRole("heading", { name: "Boot to citizen." }),
   ).toBeVisible();
 });
+test("screenshot lightbox: zoom, vim keys, command line, yank link", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/desktop.html");
+  await page.getByRole("button", { name: /^Zoom: LUKS2 disk unlock$/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const pos = dialog.locator(".c40-lightbox-pos");
+  await expect(pos).toContainText(/^3\/\d+/);
+  const fitted = await pos.textContent();
+  await page.keyboard.press("+");
+  await page.keyboard.press("+");
+  await expect(pos).not.toHaveText(fitted ?? "");
+  await page.keyboard.press("0");
+  await page.keyboard.press("n");
+  await expect(pos).toContainText(/^4\//);
+  await page.keyboard.press("g");
+  await page.keyboard.press("g");
+  await expect(pos).toContainText(/^1\//);
+  await page.keyboard.press(":");
+  await page.keyboard.type("5");
+  await page.keyboard.press("Enter");
+  await expect(pos).toContainText(/^5\//);
+  await page.keyboard.press("Y");
+  await expect(dialog.getByRole("status")).toContainText("yanked http");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^http:\/\/127\.0\.0\.1:4173\//,
+  );
+  await page.keyboard.press("?");
+  await expect(
+    dialog.getByRole("region", { name: "Keyboard shortcuts" }),
+  ).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("q");
+  await expect(dialog).toBeHidden();
+});

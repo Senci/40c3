@@ -9,6 +9,7 @@ export default defineConfig({
         main: "index.html",
         desktop: "desktop.html",
         consumer: "consumer.html",
+        generator: "generator.html",
       },
     },
   },

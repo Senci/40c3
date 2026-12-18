@@ -66,6 +66,15 @@ for (const mode of ["dark", "light"])
     await page.getByRole("tab", { name: "Components", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(
+      page.getByRole("tab", { name: "Citizens", exact: true }),
+    ).toBeFocused();
+    await expect(
+      page.getByRole("img", {
+        name: "A citizen assembled from official parts",
+      }),
+    ).toHaveAttribute("src", /^data:image\/svg\+xml/);
+    await page.keyboard.press("ArrowRight");
+    await expect(
       page.getByRole("tab", { name: "Graphics", exact: true }),
     ).toBeFocused();
     await page.getByLabel("Search graphics").fill("bip");

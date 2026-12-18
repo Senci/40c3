@@ -624,3 +624,33 @@ footer svg {
     scroll-behavior: auto;
   }
 }
+.citizen-demo-controls {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+.graphic-preview .c40-lightbox-trigger {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+footer p .footer-inline {
+  display: inline;
+  color: var(--c40-fg);
+}
+.app {
+  position: relative;
+}
+.site-header {
+  padding-right: calc(4vw + 96px);
+}
+@media (max-width: 560px) {
+  .site-header {
+    padding-right: calc(4vw + 60px);
+    flex-wrap: wrap;
+  }
+  .site-header .header-actions {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}

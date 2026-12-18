@@ -1,0 +1,65 @@
+# 40C3 · Model Citizens — Hermes skin (CLI, TUI and desktop from one file).
+# Unofficial community theme built from the 40C3 sRGB palette
+# (design-assets/40C3_sRGB_Palette.gpl): B #031202 background, A #DFEED5 text,
+# primary 0 #75B54B accent, one secondary per meaning.
+#
+# Install:  cp themes/hermes/40c3.yaml "${HERMES_HOME:-$HOME/.hermes}/skins/"
+#           hermes config set display.skin 40c3
+# Revert:   hermes config set display.skin default
+
+name: 40c3
+description: 40C3 Model Citizens — primary green on deep B, pale A text
+
+colors:
+  background: "#031202"
+
+  ui_accent: "#75B54B"
+  banner_accent: "#75B54B"
+  ui_tool: "#13AEA3"
+  ui_thinking: "#7EAE83"
+
+  banner_title: "#DFEED5"
+  ui_primary: "#DFEED5"
+  banner_text: "#DFEED5"
+  ui_text: "#DFEED5"
+  ui_label: "#DFEED5"
+  banner_dim: "#7EAE83"
+  banner_border: "#3B5831"
+  ui_border: "#3B5831"
+
+  ui_ok: "#75B54B"
+  ui_warn: "#FAB93E"
+  ui_error: "#EB6F83"
+
+  prompt: "#75B54B"
+  input_rule: "#75B54B"
+  response_border: "#3B5831"
+  status_bar_bg: "#071A06"
+  status_bar_text: "#DFEED5"
+  status_bar_good: "#75B54B"
+  status_bar_warn: "#FAB93E"
+  status_bar_bad: "#F28931"
+  status_bar_critical: "#EB6F83"
+  session_label: "#75B54B"
+  session_border: "#3B5831"
+
+  syntax_string: "#13AEA3"
+  syntax_number: "#FAB93E"
+  syntax_keyword: "#75B54B"
+  syntax_comment: "#7EAE83"
+
+  diff_added: "#75B54B"
+  diff_removed: "#EB6F83"
+  diff_added_word: "#A6D883"
+  diff_removed_word: "#EB5D9D"
+
+  completion_menu_bg: "#0A1F09"
+  completion_menu_current_bg: "#3B5831"
+  completion_menu_meta_bg: "#071A06"
+
+branding:
+  agent_name: Hermes Agent
+  prompt_symbol: "❯"
+  help_header: "Difficult to model. Commands"
+
+tool_prefix: "┊"

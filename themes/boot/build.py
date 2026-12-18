@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent / "plymouth/40c3"
+LOCK = Path(__file__).resolve().parents[1] / "lock/40c3-lock-1920x1200.png"
 LOGO = ROOT / "design-assets/Assets/Logos/40C3_LogoText_0.svg"
 CYCLE = ["#75B54B", "#13AEA3", "#999FCD", "#B78FBF", "#EB5D9D", "#EB6F83", "#F28931", "#FAB93E"]
 BG, FIELD, GREEN, LIGHT, AMBER = "#031202", "#0A1F09", "#75B54B", "#A6D883", "#FAB93E"
@@ -33,46 +34,72 @@ def svg(path, height):
     return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
-def prompt_images():
-    """LUKS prompt: terminal-style panel (box.png) around a pixel padlock + passphrase field."""
-    hack = ROOT / "src/assets/fonts/Hack-Bold.woff2"
-    hack_r = ROOT / "src/assets/fonts/Hack-Regular.woff2"
-    jersey = ROOT / "skills/40c3-design/assets/fonts/jersey-10-latin-400-normal.woff2"
-    W, H, HEAD, NOTCH = 780, 300, 44, 10
+HACK = ROOT / "src/assets/fonts/Hack-Bold.woff2"
+HACK_R = ROOT / "src/assets/fonts/Hack-Regular.woff2"
+JERSEY = ROOT / "skills/40c3-design/assets/fonts/jersey-10-latin-400-normal.woff2"
 
-    # panel: notched corners, green frame, header bar, CRT scanlines
+
+def notched(x0, y0, x1, y1, n):
+    return [(x0 + n, y0), (x1 - n, y0), (x1, y0 + n), (x1, y1 - n), (x1 - n, y1), (x0 + n, y1), (x0, y1 - n), (x0, y0 + n)]
+
+
+def pixel_eyes(h=20):
+    """Two pixel eyes (the 40C3 'watching' motif) drawn on the green header."""
+    art = ["..XXXXXX..", ".XX....XX.", "XX..OO..XX", "XX..OO..XX", ".XX....XX.", "..XXXXXX.."]
+    px = h // len(art)
+    one = len(art[0]) * px
+    img = Image.new("RGBA", (one * 2 + px * 3, len(art) * px), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for e in (0, one + px * 3):
+        for r, row in enumerate(art):
+            for c, ch in enumerate(row):
+                if ch != ".":
+                    d.rectangle([e + c * px, r * px, e + c * px + px - 1, r * px + px - 1], fill=BG)
+    return img
+
+
+def panel(W, H, title, lines, hints, citizens=("Luckycat", "Blahaj"), eyes=True):
+    """Terminal-style 40C3 window: green header, scanlines, notched corners, glow, citizens on the sides.
+    lines = [(y, text, colour, size)] relative to the panel; returns (image, panel_x, panel_y) offsets."""
+    HEAD, NOTCH, SIDE, GLOW = 44, 12, 150, 10
     box = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(box)
-    notched = [(NOTCH, 0), (W - 1 - NOTCH, 0), (W - 1, NOTCH), (W - 1, H - 1 - NOTCH), (W - 1 - NOTCH, H - 1),
-               (NOTCH, H - 1), (0, H - 1 - NOTCH), (0, NOTCH)]
-    d.polygon(notched, fill=FIELD + "F2", outline=GREEN, width=3)
+    d.polygon(notched(0, 0, W - 1, H - 1, NOTCH), fill=FIELD + "F2")
     for y in range(HEAD + 4, H - 6, 4):
         d.line([(6, y), (W - 7, y)], fill="#0D260B")
-    d.polygon([(NOTCH, 0), (W - 1 - NOTCH, 0), (W - 1, NOTCH), (W - 1, HEAD), (0, HEAD), (0, NOTCH)], fill=GREEN)
-    d.text((22, HEAD // 2 + 1), "LUKS2 :: ENCRYPTED_VOLUME", fill=BG, font=ImageFont.truetype(jersey, 34), anchor="lm")
-    eyes = svg(ROOT / "design-assets/Assets/Boxes/Box_Eyes.svg", 26)
-    eyes = tinted(eyes.getchannel("A"), rgb(BG))
-    box.alpha_composite(eyes, (W - eyes.width - 18, (HEAD - eyes.height) // 2))
-    small = ImageFont.truetype(hack_r, 14)
-    d.text((W // 2, HEAD + 38), "> a citizen is knocking. prove you are one_", fill=LIGHT, font=ImageFont.truetype(hack_r, 16), anchor="mm")
-    d.text((W // 2, H // 2 + 58), "no brute force please. hacker ethics apply.", fill="#5E7F52", font=small, anchor="mm")
-    # footer: colour pixels left, key hints right
-    fy = H - 34
+    d.polygon(notched(0, 0, W - 1, HEAD + NOTCH, NOTCH)[:3] + [(W - 1, HEAD), (0, HEAD)] + notched(0, 0, W - 1, HEAD + NOTCH, NOTCH)[-1:], fill=GREEN)
+    d.polygon(notched(0, 0, W - 1, H - 1, NOTCH), outline=GREEN, width=3)  # frame on top -> clean corners
+    d.text((22, HEAD // 2 + 1), title, fill=BG, font=ImageFont.truetype(JERSEY, 34), anchor="lm")
+    if eyes:
+        e = pixel_eyes(18)
+        box.alpha_composite(e, (W - e.width - 22, (HEAD - e.height) // 2))
+    for y, text, colour, size in lines:
+        d.text((W // 2, y), text, fill=colour, font=ImageFont.truetype(HACK_R, size), anchor="mm")
+    small = ImageFont.truetype(HACK_R, 14)
+    fy = H - 30
     for i, c in enumerate(CYCLE):
         d.rectangle([24 + i * 18, fy - 6, 24 + i * 18 + 11, fy + 5], fill=c)
-    d.text((W - 24, fy), "[ENTER] decrypt  [ESC] boot log", fill="#7EAE83", font=small, anchor="rm")
-    # soft CRT glow around the panel, then two citizens standing guard on either side
-    SIDE, GLOW = 150, 8
+    d.text((W - 24, fy), hints, fill="#7EAE83", font=small, anchor="rm")
+
     full = Image.new("RGBA", (W + 2 * SIDE, H + 2 * GLOW), (0, 0, 0, 0))
     g = ImageDraw.Draw(full)
-    for k in range(GLOW, 0, -1):
-        g.rounded_rectangle([SIDE - k, GLOW - k, SIDE + W - 1 + k, GLOW + H - 1 + k], radius=NOTCH + k,
-                            outline=GREEN + format(int(70 * (1 - k / (GLOW + 1)) ** 2), "02X"), width=1)
+    for k in range(GLOW, 0, -1):  # glow follows the notched outline
+        a = int(90 * (1 - k / (GLOW + 1)) ** 2)
+        g.polygon(notched(SIDE - k, GLOW - k, SIDE + W - 1 + k, GLOW + H - 1 + k, NOTCH + k // 2), outline=GREEN + format(a, "02X"), width=1)
     full.alpha_composite(box, (SIDE, GLOW))
     size = 112
-    for name, x in (("Luckycat", SIDE - size - 18), ("Blahaj", SIDE + W + 18)):
-        cit = svg(ROOT / f"design-assets/Assets/Citizens/{name}.svg", size)
-        full.alpha_composite(cit, (x, GLOW + H - size))
+    for name, x in zip(citizens, (SIDE - size - 18, SIDE + W + 18)):
+        full.alpha_composite(svg(ROOT / f"design-assets/Assets/Citizens/{name}.svg", size), (x, GLOW + H - size))
+    return full, SIDE, GLOW
+
+
+def prompt_images():
+    """LUKS prompt: terminal-style panel (box.png) around a pixel padlock + passphrase field."""
+    W, H = 780, 300
+    full, _, _ = panel(W, H, "LUKS2 :: ENCRYPTED_VOLUME",
+                       [(82, "> a citizen is knocking. prove you are one_", LIGHT, 16),
+                        (H // 2 + 58, "no brute force please. hacker ethics apply.", "#5E7F52", 14)],
+                       "[ENTER] decrypt  [ESC] boot log")
     full.save(OUT / "box.png")
 
     # passphrase field: deep well with double frame
@@ -111,8 +138,31 @@ def prompt_images():
     lock.save(OUT / "lock.png")
 
     caps = Image.new("RGBA", (128, 28), AMBER)
-    ImageDraw.Draw(caps).text((64, 14), "CAPS LOCK ON", fill=BG, font=ImageFont.truetype(hack, 13), anchor="mm")
+    ImageDraw.Draw(caps).text((64, 14), "CAPS LOCK ON", fill=BG, font=ImageFont.truetype(HACK, 13), anchor="mm")
     caps.save(OUT / "capslock.png")
+
+
+def lock_wallpaper(path, size=(1920, 1200)):
+    """Login (greeter) + session lock background: same panel; Dux draws clock + password widget into the slots."""
+    SW, SH = size
+    bg = Image.new("RGBA", size, BG)
+    d = ImageDraw.Draw(bg)
+    for y in range(0, SH, 24):
+        for x in range(0, SW, 24):
+            d.rectangle([x, y, x + 1, y + 1], fill="#0B2709")
+    png = subprocess.run(["rsvg-convert", "-w", "420", str(LOGO)], check=True, capture_output=True).stdout
+    logo = tinted(Image.open(io.BytesIO(png)).getchannel("A"), rgb(GREEN))
+    bg.alpha_composite(logo, ((SW - logo.width) // 2, 215))
+    W, H = 1000, 330  # Dux password row (avatar + field) is ~760 px wide
+    full, ox, oy = panel(W, H, "AUTH :: CITIZEN_ACCESS",
+                         [(74, "> identify yourself, citizen_", LIGHT, 18),
+                          (H - 72, "be excellent to each other. especially to this machine.", "#5E7F52", 15)],
+                         "[ENTER] login  [CAPS] watch it", eyes=False)
+    px, py = (SW - full.width) // 2, 560
+    bg.alpha_composite(full, (px, py))
+    bg.convert("RGB").save(path)
+    # slot geometry for the Dux widgets (screen pixels)
+    return {"panel": (px + ox, py + oy, W, H), "header_right": (px + ox + W - 22, py + oy + 22)}
 
 
 def main():
@@ -139,6 +189,8 @@ def main():
         tinted(mask, rgb(GREEN), (k + 1) / 12).save(OUT / f"animation-{k:03d}.png")
 
     prompt_images()
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    print("lock slots:", lock_wallpaper(LOCK))
     # subtle pixel-grid background (two-step tiles this behind everything)
     tile = Image.new("RGBA", (24, 24), BG)
     ImageDraw.Draw(tile).rectangle([0, 0, 1, 1], fill="#0B2709")

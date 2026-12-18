@@ -1,0 +1,13 @@
+#!/bin/sh
+# greetd command wrapper: run the Dux greeter with its own embedded UI, patched for the 40C3 login screen
+# (wallpaper blur + scrim off, so the 40C3 panel wallpaper stays crisp). Re-extracts the UI from the
+# installed dms-greeter on every start, so greeter updates are picked up; any failure falls back to stock.
+C=/var/cache/dms-greeter
+P=$C/40c3-ui
+if dms-greeter --command extract-only --cache-dir "$C" >/dev/null 2>&1; [ -n "$(ls -d "$C"/.cache/dms-greeter-shell/*/ 2>/dev/null)" ]; then
+  U=$(ls -td "$C"/.cache/dms-greeter-shell/*/ | head -1)
+  { [ ! -d "$P" ] || chmod -R u+w "$P"; } && rm -rf "$P" && cp -r "$U" "$P" && chmod -R u+w "$P" &&
+    sed -i -e 's/lockScreenBlur: 0\.8$/lockScreenBlur: 0/' -e 's/lockScreenScrimAlpha: 0\.4$/lockScreenScrimAlpha: 0/' "$P/Common/Theme.qml" &&
+    exec dms-greeter -c "$P" "$@"
+fi
+exec dms-greeter "$@"

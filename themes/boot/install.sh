@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the 40C3 boot look: Plymouth splash + LUKS prompt, and Limine boot-menu colours.
+# Install the 40C3 boot look: Plymouth splash + LUKS prompt, Limine boot-menu colours, login-screen wrapper.
 #   sudo themes/boot/install.sh          install (backs up everything it touches as *.pre-40c3)
 #   themes/boot/preview-vm.sh             screenshot everything in a throwaway VM first (no sudo)
 #   sudo themes/boot/install.sh --undo   restore the backups and rebuild the initramfs
@@ -17,6 +17,7 @@ case "${1:-}" in
 --undo)
   [ -f /etc/plymouth/plymouthd.conf.pre-40c3 ] && cp /etc/plymouth/plymouthd.conf.pre-40c3 /etc/plymouth/plymouthd.conf
   [ -f $LIMINE.pre-40c3 ] && cp $LIMINE.pre-40c3 $LIMINE
+  [ -f /etc/greetd/config.toml.pre-40c3 ] && cp /etc/greetd/config.toml.pre-40c3 /etc/greetd/config.toml
   limine-mkinitcpio; exit 0 ;;
 esac
 
@@ -55,6 +56,11 @@ EOF
     {print}' $LIMINE
 } > $LIMINE.new
 mv $LIMINE.new $LIMINE
+
+# Login screen: run the Dux greeter through the 40C3 wrapper (crisp panel wallpaper, see themes/lock/)
+install -m755 "$D/../lock/dms-greeter-40c3" /usr/local/bin/dms-greeter-40c3
+[ -f /etc/greetd/config.toml.pre-40c3 ] || cp /etc/greetd/config.toml /etc/greetd/config.toml.pre-40c3
+sed -i 's#^command = "/usr/bin/dms-greeter #command = "/usr/local/bin/dms-greeter-40c3 #' /etc/greetd/config.toml
 
 limine-mkinitcpio  # rebuilds initramfs and updates Limine entries (plain mkinitcpio -P prompts on CachyOS)
 echo "done: reboot to see Limine + Plymouth. undo: sudo $0 --undo"

@@ -113,6 +113,7 @@ function groups(s: Spec): Record<string, string> {
   out["scene.laptop"] = j(s.laptop);
   out["scene.sparkles"] = j(s.sparkles);
   out["scene.frame"] = j(s.frame);
+  out["scene.order"] = j(s.order);
   return out;
 }
 const changedGroups = (a: Spec, b: Spec) => {

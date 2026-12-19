@@ -179,6 +179,244 @@ test("composeCitizen output for old specs is byte-identical to before transforms
     "2993e305f920822d28f133ce28b0bef2f5dc5fe99f3462ecabd86bdbfee7d233",
   );
 });
+test("paint order: default order, custom order, unlisted and absent items", async () => {
+  const { citizenItemLayer, citizenPaintOrder } = await import("../src/index");
+  const { createHash } = await import("node:crypto");
+  const hash = (svg: string) => createHash("sha256").update(svg).digest("hex");
+  const busy = {
+    ...defaultCitizen,
+    hair: "Hair/Hair_Punk",
+    hat: "Hat/Hat_Cap",
+    decoHead: ["Deco_Head/DecoHead_Horn", "Deco_Head/DecoHead_Catears"],
+    decoBody: ["Deco_Body/DecoBody_Mate"],
+  } as const;
+  // the built-in order, with Punk hair and cat ears behind the head
+  expect(citizenPaintOrder(busy)).toEqual([
+    "sparkles",
+    "body",
+    "Deco_Body/DecoBody_Mate",
+    "hair",
+    "Deco_Head/DecoHead_Catears",
+    "head",
+    "mouth",
+    "nose",
+    "eyes",
+    "Deco_Head/DecoHead_Horn",
+    "hat",
+    "laptop",
+  ]);
+  // an explicit order equal to the default renders byte for byte the same
+  for (const t of [0, 0.3, 0.75])
+    expect(
+      hash(
+        composeCitizen(
+          { ...busy, order: citizenPaintOrder(busy) },
+          sourcesFor(busy),
+          t,
+        ),
+      ),
+    ).toBe(hash(composeCitizen(busy, sourcesFor(busy), t)));
+  // where each part's nested <svg> sits in the output
+  const sources = sourcesFor(busy);
+  const at = (svg: string, name: string) => {
+    const vb = /viewBox="([^"]+)"/.exec(sources[name]!)![1]!;
+    const marker = `viewBox="${vb}">`;
+    expect(svg.split(marker).length).toBe(2);
+    return svg.indexOf(marker);
+  };
+  const lid = (svg: string) => svg.indexOf('<rect x="185" y="690"');
+  const plain = composeCitizen(busy, sources, 0.3);
+  expect(at(plain, "Hat/Hat_Cap")).toBeGreaterThan(at(plain, "Head/Head_Cat"));
+  expect(lid(plain)).toBeGreaterThan(at(plain, "Deco_Body/DecoBody_Mate"));
+  // hat behind the head, the mate in front of the laptop, horn at the very back
+  const order = [
+    "Deco_Head/DecoHead_Horn",
+    "sparkles",
+    "body",
+    "hair",
+    "Deco_Head/DecoHead_Catears",
+    "hat",
+    "head",
+    "mouth",
+    "nose",
+    "eyes",
+    "laptop",
+    "Deco_Body/DecoBody_Mate",
+  ] as const;
+  const custom = composeCitizen({ ...busy, order }, sources, 0.3);
+  expect(at(custom, "Hat/Hat_Cap")).toBeLessThan(at(custom, "Head/Head_Cat"));
+  expect(at(custom, "Deco_Body/DecoBody_Mate")).toBeGreaterThan(lid(custom));
+  expect(at(custom, "Deco_Head/DecoHead_Horn")).toBeLessThan(
+    at(custom, "Body/Body_Halfcircle"),
+  );
+  // every item keeps its own bob: the mate (body side) moves a third as much
+  // as the head side; the default has exactly one group per side
+  const bob = 9 * Math.sin(4 * Math.PI * 0.3);
+  const bodyBob = `<g transform="translate(0 ${(bob / 3).toFixed(2)})">`;
+  const headBob = `<g transform="translate(0 ${bob.toFixed(2)})">`;
+  const count = (svg: string, s: string) => svg.split(s).length - 1;
+  expect([count(plain, bodyBob), count(plain, headBob)]).toEqual([1, 1]);
+  expect(count(custom, bodyBob)).toBe(2);
+  expect(count(custom, headBob)).toBe(2);
+  const mate = at(custom, "Deco_Body/DecoBody_Mate");
+  expect(custom.lastIndexOf(bodyBob, mate)).toBeGreaterThan(lid(custom));
+  expect(custom.endsWith("</g></svg>")).toBe(true);
+  expect(count(custom, "<g")).toBe(count(custom, "</g>"));
+  // unlisted present items slot in after their default predecessor; keys for
+  // parts that aren't picked drop out
+  const partial = {
+    ...busy,
+    order: ["hat", "head", "laptop", "Deco_Head/DecoHead_Glasses", "nose"],
+  } as const;
+  expect(citizenPaintOrder(partial)).toEqual([
+    "sparkles",
+    "body",
+    "Deco_Body/DecoBody_Mate",
+    "hair",
+    "Deco_Head/DecoHead_Catears",
+    "hat",
+    "head",
+    "mouth",
+    "laptop",
+    "nose",
+    "eyes",
+    "Deco_Head/DecoHead_Horn",
+  ]);
+  // a new decoration lands right after its default predecessor (the horn,
+  // which this order moved to the back), not on top of everything
+  const added = {
+    ...busy,
+    decoHead: [...busy.decoHead, "Deco_Head/DecoHead_Glasses"],
+    order: [...order],
+  } as const;
+  expect(citizenPaintOrder(added).slice(0, 3)).toEqual([
+    "Deco_Head/DecoHead_Horn",
+    "Deco_Head/DecoHead_Glasses",
+    "sparkles",
+  ]);
+  const plainAdded = {
+    ...added,
+    order: [...order].filter((k) => k !== "Deco_Head/DecoHead_Horn"),
+  };
+  const g = citizenPaintOrder(plainAdded);
+  expect(g.indexOf("Deco_Head/DecoHead_Horn")).toBe(g.indexOf("eyes") + 1);
+  expect(g.indexOf("Deco_Head/DecoHead_Glasses")).toBe(g.indexOf("eyes") + 2);
+  expect(citizenPaintOrder({ ...defaultCitizen, order: [] })).toEqual(
+    citizenPaintOrder(defaultCitizen),
+  );
+  expect(citizenItemLayer("Deco_Head/DecoHead_Horn")).toBe("decoHead");
+  expect(citizenItemLayer("Deco_Body/DecoBody_Mate")).toBe("decoBody");
+  expect(citizenItemLayer("laptop")).toBe("laptop");
+  expect(citizenItemLayer("Head/Head_Cat")).toBeNull();
+  expect(citizenItemLayer("Deco_Head/Nope")).toBeNull();
+  expect(citizenItemLayer("toString")).toBeNull();
+});
+test("generator layer order: moves, normalising, dice, Mutate, locks and links", async () => {
+  const model = await import("../site/pages/generator/model");
+  const { decodeSpec, encodeSpec } =
+    await import("../site/pages/generator/spec-url");
+  const { citizenPaintOrder } = await import("../src/index");
+  const spec = {
+    ...defaultCitizen,
+    hat: "Hat/Hat_Cap",
+    decoBody: ["Deco_Body/DecoBody_Mate"],
+  } as const;
+  const base = citizenPaintOrder(spec);
+  const front = model.moveItem(spec, "hat", "front");
+  expect(citizenPaintOrder(front).at(-1)).toBe("hat");
+  expect(model.customOrder(front)).toBe(true);
+  const back = model.moveItem(front, "hat", "back");
+  expect(citizenPaintOrder(back)[0]).toBe("hat");
+  // one step at a time; at the ends a move is a no-op (same object)
+  const fwd = model.moveItem(spec, "eyes", "forward");
+  const i = base.indexOf("eyes");
+  expect(citizenPaintOrder(fwd)[i + 1]).toBe("eyes");
+  expect(model.moveItem(fwd, "eyes", "backward").order).toBeUndefined();
+  expect(model.moveItem(spec, "laptop", "front")).toBe(spec);
+  expect(model.moveItem(spec, "sparkles", "back")).toBe(spec);
+  expect(model.moveItem(spec, "hair", "front")).toBe(spec);
+  // a numeric target is a back-to-front index
+  expect(citizenPaintOrder(model.moveItem(spec, "laptop", 0))[0]).toBe(
+    "laptop",
+  );
+  // back to default drops the field (short links, exact old renders)
+  expect(model.withOrder(front, null)).not.toHaveProperty("order");
+  expect(model.withOrder(spec, base)).not.toHaveProperty("order");
+  expect(model.customOrder(spec)).toBe(false);
+  // dice keep the stacking; gone items drop, new ones go to their defaults
+  const rolled = { ...defaultCitizen, hat: "Hat/Hat_Beanie" } as const;
+  const kept = model.keepOrder(rolled, back);
+  expect(citizenPaintOrder(kept)[0]).toBe("hat");
+  expect(kept.order).not.toContain("Deco_Body/DecoBody_Mate");
+  expect(model.keepOrder(rolled, spec)).toBe(rolled);
+  // the order lock: in the scene row, never rolled per row, Mutate swaps two
+  expect(model.rowKeys("scene")).toContain("scene.order");
+  expect(model.rollable("scene", new Set())).not.toContain("scene.order");
+  expect(
+    model.rollRow(front, "scene", spec, new Set(), () => 0.3).order,
+  ).toEqual(front.order);
+  const others = new Set(model.allLockKeys.filter((k) => k !== "scene.order"));
+  const m = model.mutate(spec, others, () => 0.5);
+  expect(m.changed).toEqual(["scene.order"]);
+  expect(model.customOrder(m.spec)).toBe(true);
+  expect(model.mutate(spec, new Set(model.allLockKeys)).changed).toEqual([]);
+  expect(model.describeChange(spec, front)).toBe("Layer order");
+  expect(model.lockName("scene.order")).toBe("Layer order");
+  // the rail item behind a row, and what the Layers tab moves
+  expect(model.itemOfKey("Deco_Body/DecoBody_Mate")).toBe("decoBody");
+  expect(model.activeItem(spec, "hat", null)).toBe("hat");
+  expect(model.activeItem(spec, "colours", null)).toBeNull();
+  expect(model.activeItem({ ...spec, hat: null }, "hat", null)).toBeNull();
+  expect(model.activeItem(spec, "decoBody", null)).toBe(
+    "Deco_Body/DecoBody_Mate",
+  );
+  expect(model.activeItem(spec, "decoHead", null)).toBeNull();
+  expect(model.activeItem(spec, "decoHead", "Deco_Head/DecoHead_Horn")).toBe(
+    "Deco_Head/DecoHead_Horn",
+  );
+  // links: the order round-trips; junk keys, repeats and non-arrays go
+  expect(decodeSpec(encodeSpec(front))).toEqual(front);
+  const enc = (o: unknown) => btoa(JSON.stringify(o));
+  expect(
+    decodeSpec(
+      enc({
+        ...spec,
+        order: [
+          "hat",
+          3,
+          "nope",
+          "hat",
+          "Head/Head_Cat",
+          "Deco_Head/DecoHead_Horn",
+          "constructor",
+        ],
+      }),
+    )!.order,
+  ).toEqual(["hat", "Deco_Head/DecoHead_Horn"]);
+  expect(decodeSpec(enc({ ...spec, order: "hat" }))).not.toHaveProperty(
+    "order",
+  );
+  expect(
+    decodeSpec(enc({ ...spec, order: Array(200).fill("hat") }))!.order,
+  ).toEqual(["hat"]);
+  const many = [
+    ...Object.keys((await import("../src/index")).citizenParts).filter((n) =>
+      n.startsWith("Deco_"),
+    ),
+    "body",
+    "head",
+    "eyes",
+    "nose",
+    "mouth",
+    "hair",
+    "hat",
+    "laptop",
+    "sparkles",
+  ];
+  expect(decodeSpec(enc({ ...spec, order: many }))!.order).toEqual(
+    many as never,
+  );
+});
 test("citizen layer transforms, frame, tint, gradient and pattern options", async () => {
   const { citizenLayers, isIdentity, transformLimits } =
     await import("../src/index");

@@ -2,6 +2,7 @@
 // the save file and it can sit next to the `#/generator` route. Dice locks ride
 // along as `&l=part.head,color.main` (old links without `l` simply have no locks).
 import {
+  citizenItemLayer,
   citizenLayers,
   citizenParts,
   citizenPatterns,
@@ -37,6 +38,8 @@ const NUMBERS = [
   "backgroundAngle",
 ] as const;
 const TRANSFORM_NUMBERS = ["x", "y", "scale", "rotate"] as const;
+/** More than every item key there is (9 layers + 24 decorations). */
+const ORDER_MAX = 64;
 
 function cleanTransform(v: unknown) {
   if (!isObject(v)) return undefined;
@@ -50,7 +53,7 @@ function cleanTransform(v: unknown) {
 /**
  * A hand-edited or truncated link must not blank the stage or crash the page:
  * unknown parts fall back (required) or drop (optional), and colours, numbers,
- * tints and transforms of the wrong type are dropped. Valid values and unknown
+ * tints, transforms and paint-order keys of the wrong type are dropped. Valid values and unknown
  * extra keys pass through untouched, so a link round-trips byte for byte.
  */
 export function sanitizeSpec(raw: Record<string, unknown>): CitizenSpec {
@@ -124,6 +127,19 @@ export function sanitizeSpec(raw: Record<string, unknown>): CitizenSpec {
     const frame = cleanTransform(s.frame);
     if (frame) s.frame = frame;
     else delete s.frame;
+  }
+  // paint order: known item keys only, each once, at most ORDER_MAX
+  if ("order" in s) {
+    if (Array.isArray(s.order))
+      s.order = [
+        ...new Set(
+          s.order.filter(
+            (k): k is string =>
+              typeof k === "string" && citizenItemLayer(k) !== null,
+          ),
+        ),
+      ].slice(0, ORDER_MAX);
+    else delete s.order;
   }
   return s as CitizenSpec;
 }

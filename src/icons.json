@@ -462,5 +462,87 @@
         "r": "1"
       }
     }
+  ],
+  "arrow-up": [
+    {
+      "tag": "path",
+      "attrs": {
+        "d": "m5 12l7-7l7 7m-7 7V5"
+      }
+    }
+  ],
+  "arrow-down": [
+    {
+      "tag": "path",
+      "attrs": {
+        "d": "M12 5v14m7-7l-7 7l-7-7"
+      }
+    }
+  ],
+  "arrow-up-to-line": [
+    {
+      "tag": "path",
+      "attrs": {
+        "d": "M5 3h14m-1 10l-6-6l-6 6m6-6v14"
+      }
+    }
+  ],
+  "arrow-down-to-line": [
+    {
+      "tag": "path",
+      "attrs": {
+        "d": "M12 17V3m-6 8l6 6l6-6m1 10H5"
+      }
+    }
+  ],
+  "grip-vertical": [
+    {
+      "tag": "circle",
+      "attrs": {
+        "cx": "9",
+        "cy": "12",
+        "r": "1"
+      }
+    },
+    {
+      "tag": "circle",
+      "attrs": {
+        "cx": "9",
+        "cy": "5",
+        "r": "1"
+      }
+    },
+    {
+      "tag": "circle",
+      "attrs": {
+        "cx": "9",
+        "cy": "19",
+        "r": "1"
+      }
+    },
+    {
+      "tag": "circle",
+      "attrs": {
+        "cx": "15",
+        "cy": "12",
+        "r": "1"
+      }
+    },
+    {
+      "tag": "circle",
+      "attrs": {
+        "cx": "15",
+        "cy": "5",
+        "r": "1"
+      }
+    },
+    {
+      "tag": "circle",
+      "attrs": {
+        "cx": "15",
+        "cy": "19",
+        "r": "1"
+      }
+    }
   ]
 }

@@ -495,6 +495,177 @@
   );
 }
 
+/* --------------------------------------------------------- layers tab */
+/* four inspector tabs (Teil · Farbe · Position · Ebenen) fit one row on phones */
+@container insp (max-width: 420px) {
+  .gen-inspector .c40-tabs [role="tab"] {
+    padding-inline: 8px;
+  }
+}
+.gen-layers {
+  gap: 12px;
+}
+.gen-layers-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.gen-layers-reset {
+  min-height: 36px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gen-layers-reset .c40-icon {
+  width: 16px;
+  height: 16px;
+}
+.gen-layers-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gen-layers-move {
+  width: 44px;
+  padding: 0;
+}
+.gen-layers-move[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.gen-layers-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  max-width: 34rem;
+  border-top: 1px solid var(--c40-line);
+  padding-top: 6px;
+}
+.gen-layers-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 10px 2px 2px;
+  border-left: 4px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gen-layers-row:focus-visible {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 2px;
+}
+.gen-layers-row[aria-selected="true"] {
+  border-left-color: var(--c40-fg);
+  background: var(--color-primary);
+  color: var(--color-dark);
+}
+.gen-layers-row[data-group] {
+  border-left-color: var(--color-primary);
+}
+.gen-layers-row[data-lifted] {
+  opacity: 0.55;
+}
+/* the drop line sits in the gap the row will land in */
+.gen-layers-row[data-drop]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 4px;
+  background: var(--c40-fg);
+  box-shadow: 0 0 0 1px var(--c40-bg);
+  pointer-events: none;
+}
+.gen-layers-row[data-drop="before"]::after {
+  top: -3px;
+}
+.gen-layers-row[data-drop="after"]::after {
+  bottom: -3px;
+}
+.gen-layers-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  align-self: stretch;
+  cursor: grab;
+  touch-action: none;
+  color: var(--c40-muted);
+}
+.gen-layers-row[aria-selected="true"] .gen-layers-grip {
+  color: inherit;
+}
+.gen-layers-list[data-dragging],
+.gen-layers-list[data-dragging] .gen-layers-row,
+.gen-layers-list[data-dragging] .gen-layers-grip {
+  cursor: grabbing;
+}
+.gen-layers-grip .c40-icon {
+  width: 18px;
+  height: 18px;
+}
+.gen-layers-thumb {
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid var(--c40-line);
+  overflow: hidden;
+}
+.gen-layers-thumb img {
+  padding: 3px;
+}
+.gen-layers-lid {
+  display: block;
+  box-sizing: border-box;
+  width: 28px;
+  height: 18px;
+  margin: 10px auto 0;
+  border: 3px solid;
+  border-radius: 3px;
+}
+.gen-layers-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.gen-layers-sub {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--c40-muted);
+}
+.gen-layers-row[aria-selected="true"] .gen-layers-sub {
+  color: inherit;
+}
+.gen-layers-help .c40-kbd {
+  min-width: 0;
+  padding: 0 5px;
+}
+/* touch-only devices: the keyboard hints are noise */
+@media (hover: none) and (pointer: coarse) {
+  .gen-layers-keys {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .gen-layers-row:not([aria-selected="true"]):hover {
+    background: var(--c40-surface);
+  }
+}
+
 /* --------------------------------------------------------------- export */
 .gen-export {
   display: grid;

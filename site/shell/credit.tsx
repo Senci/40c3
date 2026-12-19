@@ -37,6 +37,16 @@ export function SourceLink() {
   );
 }
 
+/** Senci on Mastodon; rel="me" verifies the site on the profile. */
+export function MastodonLink() {
+  return (
+    <a href="https://chaos.social/@senci" rel="me">
+      @senci@chaos.social
+      <Icon name="arrow-up-right" />
+    </a>
+  );
+}
+
 /** Shell command to get the desktop theme files. */
 export const cloneCommand = `git clone ${repo} && cd 40c3/themes`;
 

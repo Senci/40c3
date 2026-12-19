@@ -1,12 +1,15 @@
 // Pure generator logic: rail items, lock keys, dice merging, Mutate, change descriptions.
 import {
+  citizenItemLayer,
   citizenOptions,
+  citizenPaintOrder,
   hexToHsv,
   hsvToHex,
   isIdentity,
   palette,
   partLabel,
   transformLimits,
+  type CitizenItemKey,
   type CitizenLayer,
   type CitizenPartName,
   type CitizenSpec,
@@ -161,7 +164,7 @@ const isDeco = (id: string): id is DecoSlot =>
 
 export type ColourKey = "main" | "accent" | "outline";
 export type SceneKey =
-  "background" | "pattern" | "laptop" | "sparkles" | "frame";
+  "background" | "pattern" | "laptop" | "sparkles" | "frame" | "order";
 /**
  * One lockable option. Dice, Mutate and per-row dice leave locked options alone.
  * `part.*` = the part choice, `tint.*` / `place.*` = a layer's tint / placement.
@@ -177,7 +180,7 @@ export type LockKey =
 export function rowKeys(id: ItemId): LockKey[] {
   if (id === "colours") return ["color.main", "color.accent", "color.outline"];
   if (id === "scene")
-    return ["scene.background", "scene.pattern", "scene.frame"];
+    return ["scene.background", "scene.pattern", "scene.frame", "scene.order"];
   const own: LockKey =
     id === "laptop" || id === "sparkles" ? `scene.${id}` : `part.${id}`;
   return [own, `tint.${id}`, `place.${id}`];
@@ -196,7 +199,7 @@ export function lockName(key: LockKey): string {
   if (kind === "scene")
     return what === "laptop" || what === "sparkles"
       ? itemLabel(what)
-      : msg().sceneNames[what as "background" | "pattern" | "frame"];
+      : msg().sceneNames[what as "background" | "pattern" | "frame" | "order"];
   const label = itemLabel(what as ItemId);
   return kind === "part"
     ? msg().lockName.part(label)
@@ -226,6 +229,7 @@ const SCENE_FIELDS: Record<SceneKey, readonly (keyof CitizenSpec)[]> = {
   laptop: ["laptop"],
   sparkles: ["sparkles"],
   frame: ["frame"],
+  order: ["order"],
 };
 
 /** Copy the fields behind one lock key from `from` into a copy of `to`. */
@@ -327,6 +331,8 @@ export function describeChange(a: CitizenSpec, b: CitizenSpec): string {
   const keys = changedKeys(a, b);
   const rows = items.filter((i) => rowKeys(i.id).some((k) => keys.includes(k)));
   const t = msg().change;
+  if (keys.length === 1 && keys[0] === "scene.order")
+    return msg().sceneNames.order;
   if (rows.length === 0) return t.nothing;
   if (rows.length === 1) return rows[0]!.label;
   if (rows.length === 2) return t.two(rows[0]!.label, rows[1]!.label);
@@ -598,6 +604,18 @@ function mutateKey(
       return spec.laptop
         ? { ...spec, laptop: nudgeColour(spec.laptop, random) }
         : null;
+    case "order": {
+      // one item swaps places with its neighbour
+      const order = citizenPaintOrder(spec);
+      if (order.length < 2) return null;
+      const i = Math.floor(random() * (order.length - 1));
+      return withOrder(spec, [
+        ...order.slice(0, i),
+        order[i + 1]!,
+        order[i]!,
+        ...order.slice(i + 2),
+      ]);
+    }
     case "frame":
       return withFrame(spec, {
         rotate: within(
@@ -654,12 +672,12 @@ function rerollPart(
 }
 
 const isPlacement = (key: LockKey) =>
-  key.startsWith("place.") || key === "scene.frame";
+  key.startsWith("place.") || key === "scene.frame" || key === "scene.order";
 
 /**
  * Per-row dice: a new part (or lid colour), maybe a palette tint; the colour and
  * scene rows reroll from `fresh`. Locked options stay, and so does placement
- * (layer placement and the scene's frame: zoom/position is not a dice roll).
+ * (layer placement, the scene's frame and the layer order are not dice rolls).
  */
 export function rollRow(
   spec: CitizenSpec,
@@ -699,3 +717,102 @@ export function rollRow(
 /** Rollable options left in a row (placement never rolls). */
 export const rollable = (id: ItemId, locks: ReadonlySet<LockKey>) =>
   rowKeys(id).filter((k) => !isPlacement(k) && !locks.has(k));
+
+/* ----------------------------------------------------------- layer order */
+
+/** Moves in the Layers tab: one step or all the way, towards the front or back. */
+export type OrderMove = "front" | "forward" | "backward" | "back";
+
+/** The built-in paint order of what the spec shows (ignoring `spec.order`). */
+export function defaultOrder(spec: CitizenSpec): CitizenItemKey[] {
+  const rest = { ...spec };
+  delete rest.order;
+  return citizenPaintOrder(rest);
+}
+/** True when the effective paint order differs from the built-in one. */
+export const customOrder = (spec: CitizenSpec) =>
+  !same(citizenPaintOrder(spec), defaultOrder(spec));
+
+/**
+ * `spec` painted in `order` (back to front). An order equal to the built-in one
+ * (or `null`) drops the field, so links stay short and old renders stay exact.
+ */
+export function withOrder(
+  spec: CitizenSpec,
+  order: readonly CitizenItemKey[] | null,
+): CitizenSpec {
+  const out = { ...spec };
+  delete out.order;
+  if (!order) return out;
+  const resolved = citizenPaintOrder({ ...out, order });
+  if (!same(resolved, citizenPaintOrder(out))) out.order = resolved;
+  return out;
+}
+
+/**
+ * `key` moved one step or to an end (`OrderMove`), or to back-to-front index
+ * `to` (counted after taking it out). Unchanged if the key isn't painted.
+ */
+export function moveItem(
+  spec: CitizenSpec,
+  key: CitizenItemKey,
+  to: OrderMove | number,
+): CitizenSpec {
+  const order = citizenPaintOrder(spec);
+  const from = order.indexOf(key);
+  if (from < 0) return spec;
+  const rest = order.filter((k) => k !== key);
+  const last = rest.length;
+  const at =
+    to === "front"
+      ? last
+      : to === "back"
+        ? 0
+        : to === "forward"
+          ? Math.min(last, from + 1)
+          : to === "backward"
+            ? Math.max(0, from - 1)
+            : Math.min(last, Math.max(0, Math.round(to)));
+  if (at === from) return spec;
+  rest.splice(at, 0, key);
+  return withOrder(spec, rest);
+}
+
+/**
+ * Dice keep the current stacking: `rolled` painted in `current`'s order, with
+ * new items at their default spots and gone ones dropped.
+ */
+export function keepOrder(
+  rolled: CitizenSpec,
+  current: CitizenSpec,
+): CitizenSpec {
+  if (!current.order) return rolled;
+  return withOrder(
+    rolled,
+    citizenPaintOrder({ ...rolled, order: current.order }),
+  );
+}
+
+/** The rail item that edits a paint-order item. */
+export const itemOfKey = (key: CitizenItemKey): CitizenLayer =>
+  citizenItemLayer(key) ?? "body";
+
+/**
+ * The item the Layers tab (and the ] [ shortcuts) move for the rail selection:
+ * the layer itself, or for a decoration row the chosen item, or the only one.
+ * `null` when the layer isn't painted or a deco slot has \"All\" of several.
+ */
+export function activeItem(
+  spec: CitizenSpec,
+  id: ItemId,
+  decoItem: CitizenPartName | null,
+): CitizenItemKey | null {
+  if (!isLayer(id)) return null;
+  const order = citizenPaintOrder(spec);
+  if (isDeco(id)) {
+    const list = (spec[id] ?? []).filter((n) => order.includes(n));
+    if (decoItem && list.includes(decoItem)) return decoItem;
+    return list.length === 1 ? list[0]! : null;
+  }
+  return order.includes(id as CitizenItemKey) ? (id as CitizenItemKey) : null;
+}

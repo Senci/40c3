@@ -100,7 +100,7 @@ function Note({ children }: { children: ReactNode }) {
 }
 
 /** The lock for one option group, with its name: sits at the top of each group. */
-function LockLine({ edit, k }: { edit: Edit; k: LockKey }) {
+export function LockLine({ edit, k }: { edit: Edit; k: LockKey }) {
   const copy = useMessages(generatorCopy);
   const locked = edit.locks.has(k);
   return (
@@ -625,6 +625,8 @@ export type InspectorProps = {
   onRoll: () => void;
   onPreset: () => void;
   headingId: string;
+  /** The Layers tab (paint order); shared by every layer's inspector. */
+  layers?: ReactNode;
 };
 
 export function Inspector({
@@ -635,6 +637,7 @@ export function Inspector({
   onRoll,
   onPreset,
   headingId,
+  layers,
 }: InspectorProps) {
   const lang = useLang();
   const t = useT();
@@ -737,6 +740,9 @@ export function Inspector({
               </div>
             ),
           },
+          ...(layers
+            ? [{ id: "layers", label: copy.layers.tab, content: layers }]
+            : []),
         ]}
       />
     );

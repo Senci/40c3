@@ -712,6 +712,11 @@ test("shell gimmicks keep out of the way: footer and motion slots", async ({
   await page.goto("/");
   await expect(page.locator(".site-footer")).toContainText("Mostly harmless.");
   await expect(page.locator(".site-footer abbr")).toHaveText("42");
+  await expect(
+    page.locator(
+      '.site-footer a[rel="me"][href="https://chaos.social/@senci"]',
+    ),
+  ).toHaveText("@senci@chaos.social");
   // the crowd's citizens are buttons, so its slot is a labelled landmark;
   // purely decorative loop slots stay hidden from assistive tech
   const crowd = page.getByRole("complementary", { name: "Citizen crowd" });

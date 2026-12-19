@@ -46,7 +46,7 @@ test("all official assets retain inventoried upstream bytes and safe SVG documen
   ).toBe(false);
 });
 test("offline Iconify subset permits only safe SVG shapes and attributes", () => {
-  expect(Object.keys(icons).length).toBe(35);
+  expect(Object.keys(icons).length).toBe(40);
   for (const shapes of Object.values(icons))
     for (const shape of shapes) {
       expect([

@@ -152,7 +152,31 @@ export type CitizenSpec = {
   backgroundTo?: string | null;
   /** Gradient direction in degrees, CSS-style (default 180 = top to bottom). */
   backgroundAngle?: number;
+  /**
+   * Paint order of the citizen's items, back to front (background and pattern
+   * always stay behind). Keys are `CitizenItemKey`s: a layer name, or a
+   * decoration's part name. Keys for parts that aren't picked are ignored, and
+   * picked items the list leaves out keep their default place relative to their
+   * default neighbours (see `citizenPaintOrder`). Omit for the default order.
+   */
+  order?: readonly CitizenItemKey[];
 };
+
+/**
+ * One paintable item: a single-part layer (`"hair"`), `"sparkles"`,
+ * `"laptop"`, or one decoration by its part name (`"Deco_Body/DecoBody_Mate"`).
+ */
+export type CitizenItemKey =
+  | "sparkles"
+  | "body"
+  | "head"
+  | "eyes"
+  | "nose"
+  | "mouth"
+  | "hair"
+  | "hat"
+  | "laptop"
+  | CitizenPartName;
 
 /** Offset (canvas units), scale, rotation (degrees) and horizontal mirror of a layer. */
 export type LayerTransform = {
@@ -613,6 +637,81 @@ function nest(
 const around = (x: number, y: number, sx: number, sy: number) =>
   `translate(${x} ${y}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(${-x} ${-y})`;
 
+const SINGLE_ITEMS: readonly string[] = [
+  "sparkles",
+  "body",
+  "head",
+  "eyes",
+  "nose",
+  "mouth",
+  "hair",
+  "hat",
+  "laptop",
+];
+/**
+ * The layer an item key belongs to (`"Deco_Head/DecoHead_Horn"` → `"decoHead"`),
+ * or `null` for anything that is not a valid `CitizenItemKey`.
+ */
+export function citizenItemLayer(key: string): CitizenLayer | null {
+  if (SINGLE_ITEMS.includes(key)) return key as CitizenLayer;
+  if (!Object.hasOwn(citizenParts, key)) return null;
+  if (key.startsWith("Deco_Head/")) return "decoHead";
+  if (key.startsWith("Deco_Body/")) return "decoBody";
+  return null;
+}
+const isBackPart = (name: string) => !!PLACE[name.split("/")[1] ?? ""]?.back;
+
+/** The built-in back-to-front order of the items a spec actually shows. */
+function defaultPaintOrder(spec: CitizenSpec): CitizenItemKey[] {
+  const decoHead = spec.decoHead ?? [];
+  const out: CitizenItemKey[] = [];
+  if (spec.sparkles) out.push("sparkles");
+  out.push("body", ...(spec.decoBody ?? []));
+  // hair styles and head decorations that sit behind the head (Punk, cat ears)
+  if (spec.hair && isBackPart(spec.hair)) out.push("hair");
+  out.push(...decoHead.filter(isBackPart), "head");
+  if (spec.mouth) out.push("mouth");
+  if (spec.nose) out.push("nose");
+  if (spec.eyes) out.push("eyes");
+  out.push(...decoHead.filter((n) => !isBackPart(n)));
+  if (spec.hair && !isBackPart(spec.hair)) out.push("hair");
+  if (spec.hat) out.push("hat");
+  if (spec.laptop) out.push("laptop");
+  return [...new Set(out)];
+}
+
+/**
+ * The effective back-to-front paint order of a spec's items (background and
+ * pattern excluded: they always stay behind). Without `spec.order` this is the
+ * built-in order: sparkles, body, body decorations, back hair/head decorations,
+ * head, mouth, nose, eyes, head decorations, hair, hat, laptop. With it, the
+ * listed keys that are present keep their listed order; keys of parts that are
+ * not picked are dropped, and present items the list leaves out (a decoration
+ * added later) slot in right after their nearest default predecessor, or at
+ * the very back if they have none. Pure; needs no sources.
+ */
+export function citizenPaintOrder(spec: CitizenSpec): CitizenItemKey[] {
+  const base = defaultPaintOrder(spec);
+  if (!spec.order) return base;
+  const present = new Set<string>(base);
+  const out = [
+    ...new Set(spec.order.filter((k) => present.has(k))),
+  ] as CitizenItemKey[];
+  base.forEach((key, i) => {
+    if (out.includes(key)) return;
+    let at = 0;
+    for (let j = i - 1; j >= 0; j--) {
+      const p = out.indexOf(base[j]!);
+      if (p >= 0) {
+        at = p + 1;
+        break;
+      }
+    }
+    out.splice(at, 0, key);
+  });
+  return out;
+}
+
 /**
  * Composes a citizen into one standalone 1000×1000 SVG document.
  * `t` (0–1) is the position in the animation loop: head bob, blink, heartbeat, sparkles.
@@ -655,11 +754,6 @@ export function composeCitizen(
     }
     return wrapIn(transformAt(tf[layer], place.x, place.y), inner);
   };
-  const isBack = (name: string) => PLACE[name.split("/")[1] ?? ""]?.back;
-  const decoHead = spec.decoHead ?? [];
-  const backs = [spec.hair, ...decoHead].filter(
-    (n): n is CitizenPartName => !!n && !!isBack(n),
-  );
   const loop = 2 * Math.PI * t;
   const bob = 9 * Math.sin(2 * loop);
   const blink =
@@ -710,7 +804,7 @@ export function composeCitizen(
   }
   const frame = transformAt(spec.frame, 500, 500);
   if (frame) out.push(`<g transform="${frame}">`);
-  if (spec.sparkles) {
+  const sparkles = () => {
     const stars: string[] = [];
     for (const sp of SPARKS) {
       const k = Math.max(0, Math.sin(2 * Math.PI * (t + sp.phase)));
@@ -724,55 +818,73 @@ export function composeCitizen(
         `<g transform="${around(sp.x, sp.y, k, k)}">${nest(sources[STAR] ?? "", `c${uid++}`, { x: sp.x, y: sp.y, w: sp.w }, { "#75b54b": star })}</g>`,
       );
     }
-    out.push(wrapIn(transformAt(tf.sparkles, 500, 500), stars.join("")));
-  }
-  const back = (n: CitizenPartName) =>
-    part(n, n === spec.hair ? "hair" : "decoHead");
-  out.push(`<g transform="translate(0 ${(bob / 3).toFixed(2)})">`);
-  out.push(
-    part(spec.body, "body"),
-    ...(spec.decoBody ?? []).map((n) => part(n, "decoBody")),
-    "</g>",
-  );
-  out.push(`<g transform="translate(0 ${bob.toFixed(2)})">`);
-  out.push(
-    ...backs.map(back),
-    part(spec.head, "head"),
-    part(spec.mouth, "mouth"),
-    part(spec.nose, "nose"),
-  );
-  if (spec.eyes)
-    out.push(
-      part(
-        spec.eyes,
-        "eyes",
-        (inner) => `<g transform="${around(500, 460, 1, blink)}">${inner}</g>`,
-      ),
-    );
-  out.push(
-    ...decoHead.filter((n) => !isBack(n)).map((n) => part(n, "decoHead")),
-  );
-  if (spec.hair && !isBack(spec.hair)) out.push(part(spec.hair, "hair"));
-  out.push(part(spec.hat, "hat"), "</g>");
-  if (spec.laptop) {
-    const laptop: string[] = [];
+    return wrapIn(transformAt(tf.sparkles, 500, 500), stars.join(""));
+  };
+  const laptop = () => {
+    const parts: string[] = [];
     const edge = tints.laptop ? safe(tints.laptop) : main;
     const p = (t * 2) % 1;
     const beat =
       Math.exp(-((p - 0.1) ** 2) / 0.002) +
       0.6 * Math.exp(-((p - 0.25) ** 2) / 0.002);
-    laptop.push(
+    parts.push(
       `<path d="M150 965 H850 L895 1000 H105 Z" fill="${edge}" opacity=".55" stroke="${edge}" stroke-width="10"/>`,
       `<rect x="185" y="690" width="630" height="285" rx="22" fill="${safe(spec.laptop)}" stroke="${edge}" stroke-width="10"/>`,
     );
     for (const st of STICKERS) {
       const k = st.asset.includes("Blinkenheart") ? 1 + 0.18 * beat : 1;
-      laptop.push(
+      parts.push(
         `<g transform="${around(st.x, st.y, k, k)}">${nest(sources[st.asset] ?? "", `c${uid++}`, st, { "#75b54b": st.color })}</g>`,
       );
     }
-    out.push(wrapIn(transformAt(tf.laptop, 500, 845), laptop.join("")));
+    return wrapIn(transformAt(tf.laptop, 500, 845), parts.join(""));
+  };
+  const item = (key: CitizenItemKey): string => {
+    switch (key) {
+      case "sparkles":
+        return sparkles();
+      case "laptop":
+        return laptop();
+      case "eyes":
+        return part(
+          spec.eyes,
+          "eyes",
+          (inner) =>
+            `<g transform="${around(500, 460, 1, blink)}">${inner}</g>`,
+        );
+      case "body":
+      case "head":
+      case "nose":
+      case "mouth":
+      case "hair":
+      case "hat":
+        return part(spec[key], key);
+      default:
+        return part(key, citizenItemLayer(key) ?? "decoHead");
+    }
+  };
+  // Body-side items bob a third as much as head-side ones; consecutive items of
+  // one side share a group, so the default order yields exactly two groups.
+  const sideOf = (key: CitizenItemKey) =>
+    key === "sparkles" || key === "laptop"
+      ? null
+      : key === "body" || citizenItemLayer(key) === "decoBody"
+        ? "body"
+        : "head";
+  let open: "body" | "head" | null = null;
+  for (const key of citizenPaintOrder(spec)) {
+    const side = sideOf(key);
+    if (side !== open || side === null) {
+      if (open !== null) out.push("</g>");
+      if (side !== null)
+        out.push(
+          `<g transform="translate(0 ${(side === "body" ? bob / 3 : bob).toFixed(2)})">`,
+        );
+      open = side;
+    }
+    out.push(item(key));
   }
+  if (open !== null) out.push("</g>");
   if (frame) out.push("</g>");
   out.push("</svg>");
   return out.join("");

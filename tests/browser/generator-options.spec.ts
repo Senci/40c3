@@ -1179,6 +1179,82 @@ test.describe("locks and randomness", { tag: "@slow" }, () => {
   });
 });
 
+/* ---------------------------------------------------------- layer order */
+
+const STAR_VB = /viewBox="([^"]+)"/.exec(
+  readFileSync(
+    new URL("../../design-assets/Assets/Icons_Deco/Star.svg", import.meta.url),
+    "utf8",
+  ),
+)![1]!;
+const LOGO_VB = /viewBox="([^"]+)"/.exec(
+  readFileSync(
+    new URL(
+      "../../design-assets/Assets/Logos/40C3_Logo_0.svg",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+)![1]!;
+/** The nested <svg> viewBoxes an item paints (laptop: its first and last sticker). */
+const itemVbs = (spec: Spec, key: string): string[] =>
+  key === "sparkles"
+    ? [STAR_VB]
+    : key === "laptop"
+      ? [LOGO_VB, STAR_VB]
+      : [viewBoxOf(key.includes("/") ? key : (spec[key] as string))];
+
+test.describe("layer order", { tag: "@slow" }, () => {
+  test("every item goes to the back and to the front of the stage image", async ({
+    page,
+  }) => {
+    await open(page, full);
+    await select(page, "Head", "Layers");
+    const keys = await page
+      .locator(".gen-layers-row")
+      .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.key!));
+    expect(keys.length).toBe(11);
+    const at = (order: string[], vbs: string[], last: boolean) => {
+      const hits = order.flatMap((v, i) => (vbs.includes(v) ? [i] : []));
+      return last ? Math.max(...hits) : Math.min(...hits);
+    };
+    for (const key of keys) {
+      const mine = itemVbs(full, key);
+      for (const [button, last] of [
+        ["Send to back", false],
+        ["Bring to front", true],
+      ] as const) {
+        const before = await rawState(page);
+        await page.locator(`.gen-layers-row[data-key="${key}"]`).click();
+        const tool = page.getByRole("button", { name: button, exact: true });
+        if ((await tool.getAttribute("aria-disabled")) !== "true") {
+          await tool.click();
+          await settle(page, (s) => !same(s.order, before.spec.order), {
+            prev: before.src,
+          });
+        }
+        const after = await rawState(page);
+        const r = await inspect(page, after.src, before.src);
+        healthy(r, `${key} ${button}`);
+        for (const other of keys) {
+          if (other === key) continue;
+          const theirs = itemVbs(full, other).filter((v) => !mine.includes(v));
+          if (!theirs.length) continue;
+          const a = at(r.order, mine, last);
+          const b = at(r.order, theirs, last);
+          if (last) expect(a, `${key} in front of ${other}`).toBeGreaterThan(b);
+          else expect(a, `${key} behind ${other}`).toBeLessThan(b);
+        }
+      }
+    }
+    // Reset order brings back the built-in stacking and an order-free link
+    await page
+      .getByRole("button", { name: "Reset order", exact: true })
+      .click();
+    await expect.poll(() => specIn(page.url()).order).toBeUndefined();
+  });
+});
+
 /* ------------------------------------------------- decoration layout */
 
 test.describe("decoration layout", { tag: "@slow" }, () => {

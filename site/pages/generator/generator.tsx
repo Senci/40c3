@@ -18,6 +18,8 @@ import {
   LockToggle,
   Panel,
   Tooltip,
+  citizenItemLayer,
+  citizenPaintOrder,
   citizenSources,
   defaultCitizen,
   loadCitizenSources,
@@ -25,6 +27,7 @@ import {
   shuffleCitizen,
   useHistory,
   useShuffle,
+  type CitizenItemKey,
   type CitizenPartName,
   type CitizenSpec,
   type IconName,
@@ -35,22 +38,29 @@ import { useLang, useMessages } from "../../i18n";
 import { generatorCopy } from "./copy";
 import type { ExportFormat } from "./export";
 import { Inspector, type Edit } from "./inspector";
+import { LayersPanel, itemKeyLabel } from "./layers";
 import {
+  activeItem,
   allLockKeys,
   applyLocks,
   changed,
   decoTarget,
   describeChange,
   hasAnswer,
+  itemOfKey,
   items,
   itemLabel,
+  keepOrder,
   lockName,
+  moveItem,
   mutate,
   rollRow,
   rowKeys,
   summary,
+  withOrder,
   type ItemId,
   type LockKey,
+  type OrderMove,
 } from "./model";
 import { locksFromUrl, specFromUrl, urlWithSpec } from "./spec-url";
 import { DragSurface } from "./stage";
@@ -88,6 +98,8 @@ type Status =
   | { kind: "text"; text: string }
   | { kind: "undo" | "redo"; before: CitizenSpec };
 
+/** One roll in eight announces its improbability. */
+const improbable = () => Math.random() < 1 / 8;
 /** "2^276,709": a big, dry, deterministic-under-seed improbability. */
 const improbability = (random: () => number, locale: string) =>
   Math.floor(100000 + random() * 900000).toLocaleString(locale);
@@ -223,14 +235,16 @@ export default function GeneratorPage() {
 
   const roll = () => {
     if (locks.size >= allLockKeys.length) return say(copy.status.allLocked);
-    reelNote.current =
-      Math.random() < 1 / 8
-        ? copy.status.improbability(improbability(Math.random, copy.locale))
-        : locks.size
-          ? copy.status.rolledLocked(locks.size)
-          : copy.status.rolled;
+    reelNote.current = improbable()
+      ? copy.status.improbability(improbability(Math.random, copy.locale))
+      : locks.size
+        ? copy.status.rolledLocked(locks.size)
+        : copy.status.rolled;
     setReelKind("dice");
-    reel.shuffle({ transform: (rolled) => applyLocks(rolled, spec, locks) });
+    // the stacking is not a dice roll: new items slot in at their default spots
+    reel.shuffle({
+      transform: (rolled) => applyLocks(keepOrder(rolled, spec), spec, locks),
+    });
   };
   const doMutate = () => {
     const m = mutate(spec, locks);
@@ -247,7 +261,9 @@ export default function GeneratorPage() {
     reel.shuffle({
       frames,
       transform: (rolled, i) =>
-        i === frames - 1 ? m.spec : applyLocks(rolled, spec, locks),
+        i === frames - 1
+          ? m.spec
+          : applyLocks(keepOrder(rolled, spec), spec, locks),
     });
   };
   const undo = () => {
@@ -262,6 +278,36 @@ export default function GeneratorPage() {
     history.redo();
     setStatus({ kind: "redo", before: spec });
   };
+  // Layers: one undo step per move, announced like "Hat moved in front of Hair."
+  const decoItem = decoTarget(spec, selected, decoPick[selected]);
+  const active = activeItem(spec, selected, decoItem);
+  const nameOf = (key: CitizenItemKey) => itemKeyLabel(key, lang);
+  const moveLayer = (key: CitizenItemKey, to: OrderMove | number) => {
+    const next = moveItem(spec, key, to);
+    if (next === spec) return;
+    const before = citizenPaintOrder(spec).indexOf(key);
+    const after = citizenPaintOrder(next);
+    const i = after.indexOf(key);
+    const l = copy.layers;
+    push(() => next);
+    say(
+      i === after.length - 1
+        ? l.movedFront(nameOf(key))
+        : i === 0
+          ? l.movedBack(nameOf(key))
+          : i > before
+            ? l.movedAbove(nameOf(key), nameOf(after[i - 1]!))
+            : l.movedBelow(nameOf(key), nameOf(after[i + 1]!)),
+    );
+  };
+  const selectItem = (key: CitizenItemKey) => {
+    const layer = itemOfKey(key);
+    setSelected(layer);
+    const slot = citizenItemLayer(key);
+    if (slot === "decoHead" || slot === "decoBody")
+      setDecoPick((p) => ({ ...p, [layer]: key as CitizenPartName }));
+  };
+
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(urlWithSpec(spec, locks));
@@ -272,8 +318,20 @@ export default function GeneratorPage() {
   };
 
   // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y; text fields keep their own undo.
+  // ] / [ restack the selected layer (Shift: to the front / back), with or
+  // without Ctrl/Cmd as in Figma and Photoshop.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || isTextField(e.target)) return;
+    if (isTextField(e.target)) return;
+    const bracket = { "]": 1, "}": 2, "[": -1, "{": -2 }[e.key];
+    if (bracket && active) {
+      e.preventDefault();
+      const far = e.shiftKey || Math.abs(bracket) === 2;
+      return moveLayer(
+        active,
+        bracket > 0 ? (far ? "front" : "forward") : far ? "back" : "backward",
+      );
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
     if (key === "z" && !e.shiftKey) undo();
     else if ((key === "z" && e.shiftKey) || (key === "y" && e.ctrlKey)) redo();
@@ -358,7 +416,6 @@ export default function GeneratorPage() {
       : (status.kind === "undo" ? copy.status.undid : copy.status.redid)(
           describeChange(status.before, spec),
         );
-  const decoItem = decoTarget(spec, selected, decoPick[selected]);
   const moveTarget =
     selected === "scene"
       ? s.wholeCitizen
@@ -680,6 +737,19 @@ export default function GeneratorPage() {
               decoItem={decoItem}
               onDecoItem={(n) => setDecoPick((p) => ({ ...p, [selected]: n }))}
               headingId={headingId}
+              layers={
+                <LayersPanel
+                  edit={edit}
+                  selected={selected}
+                  active={active}
+                  onSelect={selectItem}
+                  onMove={moveLayer}
+                  onReset={() => {
+                    push((x) => withOrder(x, null));
+                    say(copy.layers.resetDone);
+                  }}
+                />
+              }
               onRoll={() => {
                 push((x) => rollRow(x, selected, shuffleCitizen(), locks));
                 say(copy.status.rowRolled(itemLabel(selected)));

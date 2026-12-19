@@ -1,7 +1,7 @@
 import { Icon } from "../../src";
 import { useSiteCopy } from "../i18n";
 import type { PageId } from "../router";
-import { MadeAt, SourceLink } from "./credit";
+import { MadeAt, MastodonLink, SourceLink } from "./credit";
 import { UpdateNotice } from "./update";
 
 export function Footer({ page }: { page: PageId }) {
@@ -24,6 +24,7 @@ export function Footer({ page }: { page: PageId }) {
           <Icon name="arrow-up-right" />
         </a>
         <SourceLink />
+        <MastodonLink />
       </div>
       <UpdateNotice />
     </footer>

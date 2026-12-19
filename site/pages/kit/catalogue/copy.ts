@@ -149,7 +149,7 @@ const en = {
       a11y: "A `<section>`: give it a heading or `aria-label` so it shows up as a region.",
     },
     Icon: {
-      purpose: "35 Lucide glyphs, bundled offline, in the current text colour.",
+      purpose: "40 Lucide glyphs, bundled offline, in the current text colour.",
       a11y: 'Decorative and `aria-hidden` unless you pass `label`, which makes it `role="img"`.',
     },
     Kbd: {
@@ -484,7 +484,7 @@ const de: CatalogueCopy = {
     },
     Icon: {
       purpose:
-        "35 Lucide-Glyphen, offline gebündelt, in der aktuellen Textfarbe.",
+        "40 Lucide-Glyphen, offline gebündelt, in der aktuellen Textfarbe.",
       a11y: 'Dekorativ und `aria-hidden`, außer du gibst `label` mit, dann wird sie `role="img"`.',
     },
     Kbd: {

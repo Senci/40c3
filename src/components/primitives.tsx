@@ -43,6 +43,11 @@ export const iconNames = [
   "plus",
   "minus",
   "ellipsis",
+  "arrow-up",
+  "arrow-down",
+  "arrow-up-to-line",
+  "arrow-down-to-line",
+  "grip-vertical",
 ] as const;
 export type IconName = (typeof iconNames)[number];
 export type IconProps = { name: IconName; label?: string; className?: string };

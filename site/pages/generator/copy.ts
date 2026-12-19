@@ -154,7 +154,7 @@ export const copy = {
     sparklesDefault: "Gold and white, as shipped",
     outline: "outline",
     tintNote:
-      "Replaces the skin green in this layer only. Parts without green shrug it off. Hatched swatch = back to global.",
+      "Recolours this layer only: the skin green, or for parts without green (eyes, hair, nose, mouth) their light or line colour. Hatched swatch = back to global.",
     sparklesTintNote:
       "Tints every star. Hatched swatch = back to gold and white.",
     position: (label: string) => `${label} position`,
@@ -449,7 +449,7 @@ export const copyDe: GeneratorCopy = {
     sparklesDefault: "Gold und Weiß, wie ausgeliefert",
     outline: "Kontur",
     tintNote:
-      "Ersetzt das Haut-Grün nur in dieser Ebene. Teile ohne Grün zucken mit den Schultern. Schraffiertes Feld = zurück zur globalen Farbe.",
+      "Färbt nur diese Ebene um: das Haut-Grün, bei Teilen ohne Grün (Augen, Haare, Nase, Mund) ihre helle oder Linienfarbe. Schraffiertes Feld = zurück zur globalen Farbe.",
     sparklesTintNote:
       "Tönt jeden Stern. Schraffiertes Feld = zurück zu Gold und Weiß.",
     position: (label: string) => `${label}: Position`,

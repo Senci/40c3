@@ -144,8 +144,9 @@ export type CitizenSpec = {
   /** Transforms the whole citizen (all but background and pattern) around 500,500. */
   frame?: LayerTransform;
   /**
-   * Replaces the official primary green inside one layer only (overrides `main`
-   * there). `laptop` tints the base and lid outline; `sparkles` tints every star.
+   * Recolours one layer only (overrides `main` there): the primary green, or for
+   * parts without green their light neutral or dark lines (`citizenTintTarget`).
+   * `laptop` tints the base and lid outline; `sparkles` tints every star.
    */
   tint?: Partial<Record<CitizenLayer, string>>;
   /** With `background` set: linear gradient from `background` to this colour. */
@@ -599,6 +600,27 @@ export async function loadCitizenSources(
 }
 
 const COLOR_RE = /#[0-9a-f]{6}/gi;
+
+/**
+ * The official colour a layer tint replaces in one part's SVG source. Parts with
+ * the primary green tint that; parts without it (eyes, hair, most face parts and
+ * many decorations) tint their light neutral instead, and noses, mouths and
+ * line-only parts their dark lines, so a tint always changes something visible.
+ * `null` for a source that uses none of the three official colours.
+ */
+export function citizenTintTarget(
+  svg: string,
+  layer: CitizenLayer,
+): "#75b54b" | "#dfeed5" | "#031202" | null {
+  const has = (hex: string) => svg.toLowerCase().includes(hex);
+  if (has("#75b54b")) return "#75b54b";
+  const order =
+    layer === "nose" || layer === "mouth"
+      ? (["#031202", "#dfeed5"] as const)
+      : (["#dfeed5", "#031202"] as const);
+  return order.find(has) ?? null;
+}
+
 function nest(
   svg: string,
   uid: string,
@@ -731,8 +753,10 @@ export function composeCitizen(
   const tints = spec.tint ?? {};
   const tf = spec.transforms ?? {};
   const layout = decoLayout(spec, sources);
-  const colorsFor = (layer: CitizenLayer) =>
-    tints[layer] ? { ...colors, "#75b54b": safe(tints[layer]) } : colors;
+  const colorsFor = (layer: CitizenLayer, svg: string) => {
+    const target = tints[layer] ? citizenTintTarget(svg, layer) : null;
+    return target ? { ...colors, [target]: safe(tints[layer]!) } : colors;
+  };
   let uid = 0;
   const part = (
     name: string | null | undefined,
@@ -745,7 +769,7 @@ export function composeCitizen(
     const deco = layer === "decoHead" || layer === "decoBody";
     const laid = deco ? layout.get(name) : undefined;
     const place = laid?.place ?? placeOf(name);
-    let inner = wrap(nest(svg, `c${uid++}`, place, colorsFor(layer)));
+    let inner = wrap(nest(svg, `c${uid++}`, place, colorsFor(layer, svg)));
     if (deco) {
       const at = (t: LayerTransform | undefined) =>
         transformAt(t, place.x, place.y);

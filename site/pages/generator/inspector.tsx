@@ -129,11 +129,16 @@ function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
         a.localeCompare(b, "en", { numeric: true }),
       )
     : [];
-  const thumbs = useThumbs(names, {
-    "#75b54b": spec.tint?.[layer] ?? spec.main ?? OFFICIAL.main,
-    "#dfeed5": spec.accent ?? OFFICIAL.accent,
-    "#031202": spec.outline ?? OFFICIAL.outline,
-  });
+  const thumbs = useThumbs(
+    names,
+    {
+      "#75b54b": spec.main ?? OFFICIAL.main,
+      "#dfeed5": spec.accent ?? OFFICIAL.accent,
+      "#031202": spec.outline ?? OFFICIAL.outline,
+    },
+    undefined,
+    spec.tint?.[layer] ? { layer, color: spec.tint[layer] } : undefined,
+  );
   const bg = backdrop(spec);
   const options = names.map((value) => ({
     value,
@@ -362,11 +367,16 @@ function DecoChooser({
   const t = useT();
   const { spec } = edit;
   const list = spec[layer] ?? [];
-  const thumbs = useThumbs(list, {
-    "#75b54b": spec.tint?.[layer] ?? spec.main ?? OFFICIAL.main,
-    "#dfeed5": spec.accent ?? OFFICIAL.accent,
-    "#031202": spec.outline ?? OFFICIAL.outline,
-  });
+  const thumbs = useThumbs(
+    list,
+    {
+      "#75b54b": spec.main ?? OFFICIAL.main,
+      "#dfeed5": spec.accent ?? OFFICIAL.accent,
+      "#031202": spec.outline ?? OFFICIAL.outline,
+    },
+    undefined,
+    spec.tint?.[layer] ? { layer, color: spec.tint[layer] } : undefined,
+  );
   const bg = backdrop(spec);
   return (
     <OptionGrid

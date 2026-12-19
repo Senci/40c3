@@ -75,6 +75,7 @@ export const helperNames = {
     "isIdentity",
     "citizenPaintOrder",
     "citizenItemLayer",
+    "citizenTintTarget",
     "loopAttrs",
     "loopData",
     "blinkenPlayer",

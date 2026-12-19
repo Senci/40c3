@@ -65,7 +65,6 @@ const PARTS = new URL(
 );
 const partSvg = (name: string) =>
   readFileSync(new URL(`${name}.svg`, PARTS), "utf8");
-const hasGreen = (name: string) => /#75b54b/i.test(partSvg(name));
 const viewBoxOf = (name: string) =>
   /viewBox="([^"]+)"/.exec(partSvg(name))?.[1] ?? "";
 const optionsOf = (folder: string) =>
@@ -681,22 +680,19 @@ test.describe("colours", { tag: "@slow" }, () => {
       ["sparkles", "Sparkles", null],
     ];
     const magenta = PALETTE[4]!;
-    for (const [id, label, part] of layers) {
+    for (const [id, label] of layers) {
       await select(page, label, "Colour");
       const picker = page.getByRole("group", {
         name: id === "laptop" ? "Edge tint" : `${label} tint`,
         exact: true,
       });
       await swatch(picker, magenta).check();
-      const visible = part ? hasGreen(part) : true;
-      const on = await settle(
-        page,
-        (s) => s.tint?.[id] === magenta[1],
-        visible ? { prev: start.src } : {},
-      );
+      // every layer tint visibly changes the stage, green or not (eyes, hair, nose, mouth)
+      const on = await settle(page, (s) => s.tint?.[id] === magenta[1], {
+        prev: start.src,
+      });
       healthy(await inspect(page, on.src, start.src), `${id} tint`);
-      if (!visible)
-        expect(on.src, `${id} has no green to tint`).toBe(start.src);
+      expect(on.src, `${id} tint changes the citizen`).not.toBe(start.src);
       // the hatched swatch says what it goes back to
       await picker
         .getByRole("radio", {

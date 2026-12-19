@@ -417,6 +417,45 @@ test("generator layer order: moves, normalising, dice, Mutate, locks and links",
     many as never,
   );
 });
+test("layer tints reach parts without green: eyes, hair, nose, mouth", async () => {
+  const { citizenOptions, citizenTintTarget } = await import("../src/index");
+  const src = (name: string) =>
+    readFileSync(`design-assets/Citizen_Creator_Assets/${name}.svg`, "utf8");
+  // green wins; otherwise light (eye whites, hair); noses and mouths: their lines
+  expect(citizenTintTarget(src("Head/Head_Round1"), "head")).toBe("#75b54b");
+  expect(citizenTintTarget(src("Eyes/Eyes4"), "eyes")).toBe("#dfeed5");
+  expect(citizenTintTarget(src("Eyes/Eyes10"), "eyes")).toBe("#031202");
+  expect(citizenTintTarget(src("Hair/Hair_Pot"), "hair")).toBe("#dfeed5");
+  expect(citizenTintTarget(src("Mouth/Mouth6"), "mouth")).toBe("#031202");
+  expect(citizenTintTarget("<svg/>", "eyes")).toBeNull();
+  // every part of every folder has something a tint can change
+  for (const folder of [
+    "Body",
+    "Head",
+    "Eyes",
+    "Nose",
+    "Mouth",
+    "Hair",
+    "Hat",
+    "Deco_Head",
+    "Deco_Body",
+  ])
+    for (const name of citizenOptions(folder))
+      expect(citizenTintTarget(src(name), "eyes"), name).not.toBeNull();
+  // on the stage: only the tinted layer changes, the rest keeps its colours
+  const spec = {
+    ...defaultCitizen,
+    eyes: "Eyes/Eyes4",
+    hair: "Hair/Hair_Pot",
+    tint: { eyes: "#eb5d9d", hair: "#13aea3" },
+  } as const;
+  const svg = composeCitizen(spec, sourcesFor(spec));
+  expect(svg).toContain("#eb5d9d");
+  expect(svg).toContain("#13aea3");
+  const untinted = composeCitizen({ ...spec, tint: {} }, sourcesFor(spec));
+  expect(untinted).not.toContain("#eb5d9d");
+});
+
 test("citizen layer transforms, frame, tint, gradient and pattern options", async () => {
   const { citizenLayers, isIdentity, transformLimits } =
     await import("../src/index");

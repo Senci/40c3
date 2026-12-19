@@ -2,7 +2,12 @@
 // the citizen's colours. Sources load lazily per slot (only the open picker) and
 // both the raw text and the recoloured data URLs are cached for the visit.
 import { useEffect, useState } from "react";
-import { citizenDataUrl, loadCitizenSources } from "../../../src";
+import {
+  citizenDataUrl,
+  citizenTintTarget,
+  loadCitizenSources,
+  type CitizenLayer,
+} from "../../../src";
 
 const raw = new Map<string, string>();
 const urls = new Map<string, string>();
@@ -33,9 +38,11 @@ export function useThumbs(
   colors: Readonly<Record<string, string>>,
   /** Replace every colour with this one (patterns are single-colour line art). */
   all?: string,
+  /** A layer tint, applied to each part's own tint target like the stage does. */
+  tint?: { layer: CitizenLayer; color: string },
 ): Record<string, string> {
   useSourceTexts(keys);
-  const sig = `${Object.entries(colors).join(";")}|${all ?? ""}`;
+  const sig = `${Object.entries(colors).join(";")}|${all ?? ""}|${tint ? `${tint.layer}:${tint.color}` : ""}`;
   const out: Record<string, string> = {};
   for (const key of keys) {
     const text = raw.get(key);
@@ -43,11 +50,10 @@ export function useThumbs(
     const cacheKey = `${key}|${sig}`;
     let url = urls.get(cacheKey);
     if (!url) {
+      const target = tint ? citizenTintTarget(text, tint.layer) : null;
+      const map = target ? { ...colors, [target]: tint!.color } : colors;
       url = citizenDataUrl(
-        text.replace(
-          /#[0-9a-f]{6}/gi,
-          (c) => all ?? colors[c.toLowerCase()] ?? c,
-        ),
+        text.replace(/#[0-9a-f]{6}/gi, (c) => all ?? map[c.toLowerCase()] ?? c),
       );
       urls.set(cacheKey, url);
     }

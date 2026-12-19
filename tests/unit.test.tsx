@@ -1490,3 +1490,87 @@ test("i18n: LocaleProvider switches built-in strings; props and messages win", (
   expect(de.lockToggle.locked).not.toBe("Fest");
   cleanup();
 });
+
+test("catalogue: one entry per exported component and hook, props from the types", async () => {
+  const barrel = await import("../src/index");
+  const { allNames, catalogueNames, categories } =
+    await import("../site/pages/kit/catalogue/names");
+  const { entries } = await import("../site/pages/kit/catalogue/entries");
+  const { siteMessages } = await import("../site/i18n");
+  // every PascalCase function (component) and use* function (hook) of the barrel
+  const exported = Object.entries(barrel)
+    .filter(
+      ([name, value]) =>
+        typeof value === "function" && /^(?:[A-Z]|use[A-Z])/.test(name),
+    )
+    .map(([name]) => name)
+    .sort();
+  expect(exported.length).toBeGreaterThan(40);
+  expect([...allNames].sort() as string[]).toEqual(exported);
+  expect(new Set(allNames).size).toBe(allNames.length);
+  expect(Object.keys(entries).sort() as string[]).toEqual(exported);
+  expect(categories.every((id) => catalogueNames[id].length > 0)).toBe(true);
+  // the source of every type, to check that no prop is invented
+  let source = "";
+  for await (const file of new Bun.Glob("src/**/*.{ts,tsx}").scan("."))
+    source += `\n${await Bun.file(file).text()}`;
+  const block = (type: string) => {
+    const start = source.search(
+      new RegExp(`\\btype ${type}\\b(<[^\\n]*?>)? =`),
+    );
+    if (start < 0) return "";
+    // up to the first `;` outside braces and parentheses
+    let depth = 0;
+    for (let i = start; i < source.length; i++) {
+      const c = source[i];
+      if (c === "{" || c === "(") depth++;
+      else if (c === "}" || c === ")") depth--;
+      else if (c === ";" && depth === 0) return source.slice(start, i);
+    }
+    return source.slice(start);
+  };
+  const typeText = (type: string, seen = new Set<string>()): string => {
+    if (seen.has(type)) return "";
+    seen.add(type);
+    const text = block(type);
+    const refs = text.match(/\b[A-Z]\w*(?:Props|Base)\b/g) ?? [];
+    return text + refs.map((ref) => typeText(ref, seen)).join("\n");
+  };
+  const native = new Set([
+    "type",
+    "disabled",
+    "children",
+    "loading",
+    "id",
+    "className",
+  ]);
+  for (const name of allNames) {
+    const entry = entries[name];
+    for (const lang of ["en", "de"] as const) {
+      const text = siteMessages[lang].kit.components.entries[name];
+      expect(text.purpose.length).toBeGreaterThan(10);
+      expect(text.a11y.length).toBeGreaterThan(10);
+    }
+    expect(entry.usage).toContain('from "@40c3/react"');
+    expect(entry.usage).toMatch(new RegExp(`import \\{[^}]*\\b${name}\\b`));
+    expect(entry.props.length).toBeGreaterThan(0);
+    expect(new Set(entry.props.map((row) => row.name)).size).toBe(
+      entry.props.length,
+    );
+    if (name.startsWith("use")) {
+      expect(entry.signature).toStartWith(`${name}`);
+      continue;
+    }
+    const types =
+      typeText(`${name}Props`) +
+      (entry.extends?.match(/\b[A-Z]\w*Props\b/g) ?? [])
+        .map((ref) => typeText(ref))
+        .join("\n");
+    if (!types) throw new Error(`${name}: no ${name}Props type found`);
+    for (const row of entry.props) {
+      if (entry.extends && native.has(row.name)) continue;
+      if (!new RegExp(`(?:^|[\\s{;])${row.name}\\??:`, "m").test(types))
+        throw new Error(`${name}: prop "${row.name}" is not in its type`);
+    }
+  }
+});

@@ -1,4 +1,4 @@
-/* Interface kit page: install, component demos, inputs bench, gallery, foundations. */
+/* Interface kit page: install, catalogue (catalogue/catalogue.css), inputs bench, gallery, foundations. */
 
 /* demo cards size their insides by their own width, not the viewport */
 .component-grid > *,
@@ -13,81 +13,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   gap: var(--space-m);
-}
-.monitor-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-m) var(--space-xl);
-  margin-block: 22px;
-}
-.monitor-stats > div {
-  display: grid;
-}
-.monitor-stats strong {
-  font:
-    400 clamp(2.75rem, 2rem + 4cqi, 3.5rem) / 1 "Jersey 10",
-    monospace;
-}
-.monitor-stats span {
-  font-size: var(--step-label);
-  color: var(--c40-muted);
-}
-.activity {
-  border-block-start: 1px solid var(--c40-line);
-}
-.activity > div {
-  display: grid;
-  grid-template-columns: 50px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding-block: 12px;
-  border-block-end: 1px solid var(--c40-line);
-  font-size: var(--step-label);
-}
-@container (max-width: 22rem) {
-  .activity > div {
-    grid-template-columns: 44px 1fr auto;
-  }
-}
-.activity > div > span:first-child {
-  color: var(--c40-muted);
-}
-.monitor-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-block-start: 16px;
-  font-size: var(--step-label);
-}
-.c40-panel form {
-  margin-block-start: 24px;
-}
-.c40-panel form > button {
-  margin-block-start: 20px;
-}
-.c40-panel form p {
-  font-size: var(--step-label);
-}
-.recipe-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  gap: var(--space-m);
-  margin-block: var(--space-l);
-}
-.recipe-grid .muted {
-  font-size: var(--step-label);
-}
-.statement {
-  border: 1px solid var(--c40-line);
-  padding: var(--space-l);
-}
-.statement h2 {
-  font-size: var(--step-statement);
-  margin: 20px 0 10px;
-}
-.statement p:last-child {
-  color: var(--c40-muted);
 }
 .citizen-demo-controls {
   display: grid;

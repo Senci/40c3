@@ -10,12 +10,14 @@ Jersey 10 headlines, Hack for everything you actually read, square frames, boxed
 
 Live at **[senci.github.io/40c3](https://senci.github.io/40c3/)**, deployed from `main` by `.github/workflows/pages.yml`. It is one page (`index.html` → `site/main.tsx`) with a shared header: page tabs, a theme toggle that remembers your choice (applied before first paint), and the green stepped corner that leads back here. Each tab is its own lazily loaded chunk, so the kit never downloads the GIF encoder or the desktop screenshots.
 
-| Tab                                                                        | Route         | Source                               | What it's for                                                                                                                                                                 |
-| -------------------------------------------------------------------------- | ------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Interface kit](https://senci.github.io/40c3/)                             | `#/`          | `site/pages/kit/`                    | Components, citizen parts, the searchable official graphics gallery and the foundations. Toolkit tabs link as `#/kit/citizens`, `#/kit/graphics`, …                           |
-| [Citizen generator](https://senci.github.io/40c3/#/generator)              | `#/generator` | `site/pages/generator/`              | Model yourself, then break the model. Starts from a fresh random citizen; the link (`?c=…#/generator`) is the save file. Take it home as SVG, PNG or a looping fediverse GIF. |
-| [Desktop theme](https://senci.github.io/40c3/#/desktop)                    | `#/desktop`   | `site/pages/desktop/`, `themes/`     | Boot to citizen: boot menu, disk unlock, login, shell, editors, icons, cursor and your own face. Every screenshot opens in the lightbox; install steps for every part.        |
-| [Consumer fixture](https://senci.github.io/40c3/consumer.html) (for tests) | —             | `consumer.html`, `site/consumer.tsx` | Imports the **built** package, not the source, so the published exports are what gets tested.                                                                                 |
+| Tab                                                                        | Route         | Source                               | What it's for                                                                                                                                                                    |
+| -------------------------------------------------------------------------- | ------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Interface kit](https://senci.github.io/40c3/)                             | `#/`          | `site/pages/kit/`                    | The component catalogue, inputs, motion, citizen parts, the searchable official graphics gallery and the foundations. Toolkit tabs link as `#/kit/citizens`, `#/kit/graphics`, … |
+| [Citizen generator](https://senci.github.io/40c3/#/generator)              | `#/generator` | `site/pages/generator/`              | Model yourself, then break the model. Starts from a fresh random citizen; the link (`?c=…#/generator`) is the save file. Take it home as SVG, PNG or a looping fediverse GIF.    |
+| [Desktop theme](https://senci.github.io/40c3/#/desktop)                    | `#/desktop`   | `site/pages/desktop/`, `themes/`     | Boot to citizen: boot menu, disk unlock, login, shell, editors, icons, cursor and your own face. Every screenshot opens in the lightbox; install steps for every part.           |
+| [Consumer fixture](https://senci.github.io/40c3/consumer.html) (for tests) | —             | `consumer.html`, `site/consumer.tsx` | Imports the **built** package, not the source, so the published exports are what gets tested.                                                                                    |
+
+The kit's **Components** tab is the catalogue (`site/pages/kit/catalogue/`): one entry for every exported component and hook, grouped by category, each with a live preview, a copyable `@40c3/react` import, a props table taken from the TypeScript types, and keyboard/a11y notes. Search filters by name, purpose or prop; entries deep-link as `#/kit/components/Slider`. A unit test fails when an export has no entry, or when a documented prop is missing from its type. The Inputs, Motion and Citizens tabs stay as deep dives.
 
 Old links keep working: `generator.html#c=…` (every citizen shared on Mastodon) redirects to `./?c=…#/generator`, and `desktop.html` to `./#/desktop`.
 
@@ -25,7 +27,7 @@ site/
   shell/    header, footer, credit (all outbound links), page title, loading, update notice
   shared/   copy-usage
   styles/   base.css (document, hero, sections), shell.css (header, tabs, footer)
-  pages/kit/        kit.tsx + components, citizens, gallery, foundations, kit.css
+  pages/kit/        kit.tsx + catalogue/, inputs, motion, citizens, gallery, foundations, kit.css
   pages/generator/  generator.tsx, spec-url.ts, export.ts (+ gifenc types), generator.css
   pages/desktop/    desktop.tsx, desktop.css
 ```

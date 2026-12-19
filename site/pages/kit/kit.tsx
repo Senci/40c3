@@ -15,7 +15,7 @@ import { PageLoading } from "../../shell/loading";
 import type { Theme } from "../../theme";
 import { CopyUsage } from "../../shared/copy-usage";
 import { Citizens } from "./citizens";
-import { Components } from "./components";
+import { Catalogue } from "./catalogue";
 import { Foundations } from "./foundations";
 import { Gallery } from "./gallery";
 import { Inputs } from "./inputs";
@@ -197,7 +197,7 @@ export default function KitPage({
             {
               id: "components",
               label: copy.tabs.components,
-              content: <Components />,
+              content: <Catalogue />,
             },
             { id: "inputs", label: copy.tabs.inputs, content: <Inputs /> },
             ...(Motion

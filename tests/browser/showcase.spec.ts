@@ -61,9 +61,10 @@ for (const mode of ["dark", "light"])
       fullPage: true,
     });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.getByRole("button", { name: "Pause sample feed" }).click();
-    await expect(page.getByText("Sample feed paused")).toBeVisible();
-    await page.getByRole("button", { name: "Resume sample feed" }).click();
+    // the Components tab is the catalogue (tests/browser/catalogue.spec.ts)
+    await expect(
+      page.getByRole("searchbox", { name: "Search components" }),
+    ).toBeVisible();
     await page.getByRole("tab", { name: "Components", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
     await expect(
@@ -117,21 +118,6 @@ for (const mode of ["dark", "light"])
     expect(external).toEqual([]);
     expect(errors).toEqual([]);
   });
-test("demo registration validates and acknowledges local-only submission", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Reserve a seat" }).click();
-  await expect(page.getByText("Enter a call sign.")).toBeVisible();
-  await page.getByLabel("Call sign").fill("citizen-42");
-  await page.getByRole("button", { name: "Reserve a seat" }).click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Seat reserved locally for citizen-42." }),
-  ).toBeVisible();
-});
-
 test("all gallery collections, empty search, foundations and local example", async ({
   page,
 }, testInfo) => {
@@ -414,7 +400,8 @@ for (const route of ["/", "/#/desktop"])
       visits.push((await hero.getAttribute("src"))!);
     }
     expect(visits[0]).not.toBe(visits[1]);
-    await page.getByRole("button", { name: "Shuffle" }).click();
+    // the hero's button comes first (the catalogue has its own ShuffleCitizen)
+    await page.getByRole("button", { name: "Shuffle" }).first().click();
     await expect(hero).not.toHaveAttribute("src", visits[1]!);
     await expect(hero).toHaveAttribute("src", /^data:image\/svg/);
     await expect(
@@ -566,7 +553,7 @@ test("Konami code engages the Heart of Gold, Escape lands it", async ({
   await page.getByRole("button", { name: /Heart of Gold/ }).click();
   await expect(app).not.toHaveClass(/heart-of-gold/);
   // typing the code into a text field doesn't count
-  await page.getByLabel("Call sign").focus();
+  await page.getByLabel("Search components").focus();
   for (const key of ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown"])
     await page.keyboard.press(key);
   for (const key of ["ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"])

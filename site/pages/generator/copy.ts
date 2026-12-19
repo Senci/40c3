@@ -157,6 +157,13 @@ export const copy = {
       "Recolours this layer only: the skin green, or for parts without green (eyes, hair, nose, mouth) their light or line colour. Hatched swatch = back to global.",
     sparklesTintNote:
       "Tints every star. Hatched swatch = back to gold and white.",
+    moreColours: (n: number, set: number) =>
+      `All other colours of this part (${n})${set ? ` · ${set} set` : ""}`,
+    roleNames: { main: "fill", accent: "light", outline: "lines" },
+    partColour: (name: string, role: string) => `${name} ${role}`,
+    roleGlobal: (hex: string) => `Use the global colour (${hex})`,
+    partColoursNote:
+      "Each official colour of this part on its own: fill = skin green, light = whites and highlights, lines = the dark outline. Only this layer changes.",
     position: (label: string) => `${label} position`,
     scale: "Scale",
     rotate: "Rotate",
@@ -452,6 +459,13 @@ export const copyDe: GeneratorCopy = {
       "Färbt nur diese Ebene um: das Haut-Grün, bei Teilen ohne Grün (Augen, Haare, Nase, Mund) ihre helle oder Linienfarbe. Schraffiertes Feld = zurück zur globalen Farbe.",
     sparklesTintNote:
       "Tönt jeden Stern. Schraffiertes Feld = zurück zu Gold und Weiß.",
+    moreColours: (n: number, set: number) =>
+      `Alle weiteren Farben dieses Teils (${n})${set ? ` · ${set} gesetzt` : ""}`,
+    roleNames: { main: "Fläche", accent: "Hell", outline: "Linien" },
+    partColour: (name: string, role: string) => `${name}: ${role}`,
+    roleGlobal: (hex: string) => `Globale Farbe nutzen (${hex})`,
+    partColoursNote:
+      "Jede offizielle Farbe dieses Teils einzeln: Fläche = Haut-Grün, Hell = Weiß und Glanzlichter, Linien = die dunkle Kontur. Nur diese Ebene ändert sich.",
     position: (label: string) => `${label}: Position`,
     scale: "Größe",
     rotate: "Drehung",

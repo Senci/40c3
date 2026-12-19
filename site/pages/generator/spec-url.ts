@@ -100,6 +100,27 @@ export function sanitizeSpec(raw: Record<string, unknown>): CitizenSpec {
       ),
     );
   }
+  if ("partColors" in s) {
+    const all = isObject(s.partColors) ? s.partColors : {};
+    s.partColors = Object.fromEntries(
+      Object.entries(all).flatMap(([layer, roles]) => {
+        if (
+          !(citizenLayers as readonly string[]).includes(layer) ||
+          !isObject(roles)
+        )
+          return [];
+        const clean = Object.fromEntries(
+          Object.entries(roles).filter(
+            ([role, hex]) =>
+              (role === "main" || role === "accent" || role === "outline") &&
+              typeof hex === "string" &&
+              HEX.test(hex),
+          ),
+        );
+        return Object.keys(clean).length ? [[layer, clean]] : [];
+      }),
+    );
+  }
   if ("transforms" in s) {
     const all = isObject(s.transforms) ? s.transforms : {};
     s.transforms = Object.fromEntries(

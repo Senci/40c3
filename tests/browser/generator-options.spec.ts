@@ -22,6 +22,7 @@ type Spec = Record<string, unknown> & {
   transforms?: Record<string, Record<string, unknown>>;
   decoTransforms?: Record<string, Record<string, unknown>>;
   tint?: Record<string, string>;
+  partColors?: Record<string, Record<string, string>>;
   frame?: Record<string, unknown>;
 };
 
@@ -728,6 +729,44 @@ test.describe("colours", { tag: "@slow" }, () => {
       page.getByRole("button", { name: "No layer tints" }),
     ).toBeDisabled();
     await undoRedo(page, tinted, cleared);
+  });
+
+  test("fine-grained part colours: collapsed, per role, cleared with tints", async ({
+    page,
+  }) => {
+    // Eyes0 = light whites + dark lines; the eye tint takes the whites,
+    // so the collapsed section offers the lines
+    const start = await open(page, full);
+    await select(page, "Eyes", "Colour");
+    const more = page.locator("details.gen-more");
+    await expect(more).toHaveCount(1);
+    await expect(more).not.toHaveAttribute("open", "");
+    const summary = more.locator("summary");
+    await expect(summary).toHaveText("All other colours of this part (1)");
+    await summary.click();
+    const lines = page.getByRole("group", { name: "Eyes lines", exact: true });
+    await expect(lines).toBeVisible();
+    const teal = PALETTE.find(([, hex]) => hex === "#13aea3")!;
+    await swatch(lines, teal).check();
+    const on = await settle(
+      page,
+      (s) => s.partColors?.eyes?.outline === "#13aea3",
+      { prev: start.src },
+    );
+    healthy(await inspect(page, on.src, start.src), "eyes lines");
+    expect(decodeURIComponent(on.src)).toContain("#13aea3");
+    await expect(summary).toHaveText(
+      "All other colours of this part (1) · 1 set",
+    );
+    // the colour survives a reload via the link
+    await page.reload();
+    await expect
+      .poll(async () => (await state(page)).spec.partColors?.eyes?.outline)
+      .toBe("#13aea3");
+    // Colours → clear removes it with the tints
+    await select(page, "Colours");
+    await page.getByRole("button", { name: "Clear 1 layer tint" }).click();
+    await settle(page, (s) => same(s, start.spec), { src: start.src });
   });
 });
 

@@ -32,6 +32,17 @@ function useSourceTexts(keys: readonly string[]) {
   }, [id]);
 }
 
+/** `{ key: svgText }` for every loaded key (loads missing ones). */
+export function usePartTexts(keys: readonly string[]): Record<string, string> {
+  useSourceTexts(keys);
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const text = raw.get(key);
+    if (text) out[key] = text;
+  }
+  return out;
+}
+
 /** `{ key: dataUrl }` for every loaded key, with official colours swapped via `colors`. */
 export function useThumbs(
   keys: readonly string[],

@@ -1130,3 +1130,47 @@
     animation: none;
   }
 }
+/* collapsed fine-grained colours under a layer's tint */
+.gen-more {
+  border-block-start: 1px solid var(--c40-line);
+}
+.gen-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: var(--tap);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.gen-more > summary::-webkit-details-marker {
+  display: none;
+}
+.gen-more > summary::before {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1px solid currentColor;
+  line-height: 1;
+}
+.gen-more[open] > summary::before {
+  content: "\2212";
+  background: var(--color-primary);
+  color: var(--color-dark);
+  border-color: var(--color-primary);
+}
+.gen-more > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.gen-more > summary:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.gen-more > .gen-stack {
+  padding-block: 8px 4px;
+}

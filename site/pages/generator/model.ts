@@ -10,7 +10,9 @@ import {
   partLabel,
   transformLimits,
   type CitizenItemKey,
+  type CitizenColorRole,
   type CitizenLayer,
+  type CitizenPartColors,
   type CitizenPartName,
   type CitizenSpec,
   type LayerTransform,
@@ -244,7 +246,11 @@ export function copyKey(
     copyField(out, from, what as keyof CitizenSpec);
   else if (kind === "tint") {
     const layer = what as CitizenLayer;
-    return withTint(out, layer, from.tint?.[layer] ?? null);
+    return withPartColors(
+      withTint(out, layer, from.tint?.[layer] ?? null),
+      layer,
+      from.partColors?.[layer],
+    );
   } else if (kind === "place") {
     const layer = what as CitizenLayer;
     const placed = withTransform(out, layer, from.transforms?.[layer] ?? null);
@@ -314,6 +320,7 @@ export function changed(spec: CitizenSpec, id: ItemId): boolean {
     return (
       !isIdentity(spec.transforms?.[id]) ||
       !!spec.tint?.[id] ||
+      !!spec.partColors?.[id] ||
       (isDeco(id) &&
         (spec[id] ?? []).some((n) => !isIdentity(spec.decoTransforms?.[n])))
     );
@@ -471,6 +478,40 @@ export function withTint(
   if (Object.keys(next).length === 0) delete out.tint;
   return out;
 }
+
+/** Sets (or with `null` clears) one colour role inside one layer. */
+export function withPartColor(
+  spec: CitizenSpec,
+  layer: CitizenLayer,
+  role: CitizenColorRole,
+  hex: string | null,
+): CitizenSpec {
+  const roles = { ...(spec.partColors?.[layer] ?? {}) };
+  if (hex) roles[role] = hex;
+  else delete roles[role];
+  return withPartColors(spec, layer, roles);
+}
+
+/** Replaces every fine-grained colour of one layer (empty = none). */
+export function withPartColors(
+  spec: CitizenSpec,
+  layer: CitizenLayer,
+  roles: CitizenPartColors | null | undefined,
+): CitizenSpec {
+  const next = { ...(spec.partColors ?? {}) };
+  if (roles && Object.keys(roles).length) next[layer] = { ...roles };
+  else delete next[layer];
+  const out: CitizenSpec = { ...spec, partColors: next };
+  if (Object.keys(next).length === 0) delete out.partColors;
+  return out;
+}
+
+/** Layers with a tint or any fine-grained colour. */
+export const recoloured = (spec: CitizenSpec): number =>
+  new Set([
+    ...Object.keys(spec.tint ?? {}),
+    ...Object.keys(spec.partColors ?? {}),
+  ]).size;
 
 export type BackgroundMode = "none" | "solid" | "gradient";
 export const backgroundMode = (spec: CitizenSpec): BackgroundMode =>

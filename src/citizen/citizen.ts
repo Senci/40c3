@@ -149,6 +149,12 @@ export type CitizenSpec = {
    * `laptop` tints the base and lid outline; `sparkles` tints every star.
    */
   tint?: Partial<Record<CitizenLayer, string>>;
+  /**
+   * Fine-grained per-layer colours: replaces one official colour role (`main` =
+   * green fill, `accent` = light neutral, `outline` = dark lines) inside one
+   * layer only. A `tint` wins on the role it targets.
+   */
+  partColors?: Partial<Record<CitizenLayer, CitizenPartColors>>;
   /** With `background` set: linear gradient from `background` to this colour. */
   backgroundTo?: string | null;
   /** Gradient direction in degrees, CSS-style (default 180 = top to bottom). */
@@ -601,6 +607,23 @@ export async function loadCitizenSources(
 
 const COLOR_RE = /#[0-9a-f]{6}/gi;
 
+/** The three official colours a part can use, by role. */
+export const citizenColorRoles = {
+  main: "#75b54b",
+  accent: "#dfeed5",
+  outline: "#031202",
+} as const;
+export type CitizenColorRole = keyof typeof citizenColorRoles;
+export type CitizenPartColors = Partial<Record<CitizenColorRole, string>>;
+
+/** The colour roles one part's SVG source actually uses, in role order. */
+export function citizenColorRolesOf(svg: string): CitizenColorRole[] {
+  const text = svg.toLowerCase();
+  return (Object.keys(citizenColorRoles) as CitizenColorRole[]).filter((r) =>
+    text.includes(citizenColorRoles[r]),
+  );
+}
+
 /**
  * The official colour a layer tint replaces in one part's SVG source. Parts with
  * the primary green tint that; parts without it (eyes, hair, most face parts and
@@ -754,8 +777,15 @@ export function composeCitizen(
   const tf = spec.transforms ?? {};
   const layout = decoLayout(spec, sources);
   const colorsFor = (layer: CitizenLayer, svg: string) => {
+    const own = spec.partColors?.[layer];
     const target = tints[layer] ? citizenTintTarget(svg, layer) : null;
-    return target ? { ...colors, [target]: safe(tints[layer]!) } : colors;
+    if (!target && !own) return colors;
+    const out = { ...colors };
+    if (own)
+      for (const role of Object.keys(citizenColorRoles) as CitizenColorRole[])
+        if (own[role]) out[citizenColorRoles[role]] = safe(own[role]);
+    if (target) out[target] = safe(tints[layer]!);
+    return out;
   };
   let uid = 0;
   const part = (

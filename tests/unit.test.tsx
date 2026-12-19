@@ -456,6 +456,42 @@ test("layer tints reach parts without green: eyes, hair, nose, mouth", async () 
   expect(untinted).not.toContain("#eb5d9d");
 });
 
+test("partColors recolour one role of one layer; a tint wins on its target", async () => {
+  const { citizenColorRolesOf } = await import("../src/index");
+  const { sanitizeSpec } = await import("../site/pages/generator/spec-url");
+  const eyes = readFileSync(
+    "design-assets/Citizen_Creator_Assets/Eyes/Eyes4.svg",
+    "utf8",
+  );
+  expect(citizenColorRolesOf(eyes)).toEqual(["accent", "outline"]);
+  const spec = {
+    ...defaultCitizen,
+    eyes: "Eyes/Eyes4",
+    partColors: { eyes: { outline: "#13aea3", accent: "#123456" } },
+  } as CitizenSpec;
+  const svg = composeCitizen(spec, sourcesFor(spec));
+  expect(svg).toContain("#13aea3");
+  expect(svg).toContain("#123456");
+  // the tint targets the eye whites (light), so it beats the light override
+  const both = composeCitizen(
+    { ...spec, tint: { eyes: "#eb5d9d" } },
+    sourcesFor(spec),
+  );
+  expect(both).toContain("#eb5d9d");
+  expect(both).not.toContain("#123456");
+  expect(both).toContain("#13aea3");
+  // links: unknown layers/roles and non-hex values are dropped
+  const clean = sanitizeSpec({
+    ...defaultCitizen,
+    partColors: {
+      eyes: { outline: "#13aea3", glow: "#ffffff", accent: "red" },
+      nope: { main: "#000000" },
+      hair: "x",
+    },
+  } as unknown as CitizenSpec);
+  expect(clean.partColors).toEqual({ eyes: { outline: "#13aea3" } });
+});
+
 test("citizen layer transforms, frame, tint, gradient and pattern options", async () => {
   const { citizenLayers, isIdentity, transformLimits } =
     await import("../src/index");

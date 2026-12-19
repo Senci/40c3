@@ -13,11 +13,15 @@ import {
   Toggle,
   Tooltip,
   XYPad,
+  citizenColorRoles,
+  citizenColorRolesOf,
   citizenOptions,
   citizenPatterns,
+  citizenTintTarget,
   isIdentity,
   partLabel,
   transformLimits,
+  type CitizenColorRole,
   type CitizenLayer,
   type CitizenPartName,
   type CitizenPattern,
@@ -40,6 +44,8 @@ import {
   summary,
   withFrame,
   withTint,
+  withPartColor,
+  recoloured,
   pruneDecoTransforms,
   withDecoTransform,
   withTransform,
@@ -47,7 +53,7 @@ import {
   type ItemId,
   type LockKey,
 } from "./model";
-import { useThumbs } from "./thumbs";
+import { usePartTexts, useThumbs } from "./thumbs";
 
 /** The inspector strings in the current site language. */
 const useT = () => useMessages(generatorCopy).inspector;
@@ -132,9 +138,11 @@ function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
   const thumbs = useThumbs(
     names,
     {
-      "#75b54b": spec.main ?? OFFICIAL.main,
-      "#dfeed5": spec.accent ?? OFFICIAL.accent,
-      "#031202": spec.outline ?? OFFICIAL.outline,
+      "#75b54b": spec.partColors?.[layer]?.main ?? spec.main ?? OFFICIAL.main,
+      "#dfeed5":
+        spec.partColors?.[layer]?.accent ?? spec.accent ?? OFFICIAL.accent,
+      "#031202":
+        spec.partColors?.[layer]?.outline ?? spec.outline ?? OFFICIAL.outline,
     },
     undefined,
     spec.tint?.[layer] ? { layer, color: spec.tint[layer] } : undefined,
@@ -265,7 +273,78 @@ function TintPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
         onChangeEnd={end}
       />
       <Note>{layer === "sparkles" ? t.sparklesTintNote : t.tintNote}</Note>
+      {layer !== "laptop" && layer !== "sparkles" && (
+        <PartColours edit={edit} layer={layer} />
+      )}
     </div>
+  );
+}
+
+const ROLE_ORDER: readonly CitizenColorRole[] = ["main", "accent", "outline"];
+
+/** Names of the layer's picked parts (one slot part, or every decoration). */
+function partsOf(spec: CitizenSpec, layer: CitizenLayer): string[] {
+  const v = (spec as Record<string, unknown>)[layer];
+  if (Array.isArray(v)) return v as string[];
+  return typeof v === "string" ? [v] : [];
+}
+
+/**
+ * Fine-grained colours, collapsed: one picker per official colour role the
+ * picked part uses, except the role the main tint picker already covers.
+ */
+function PartColours({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
+  const t = useT();
+  const { spec, live, end } = edit;
+  const parts = partsOf(spec, layer);
+  const texts = usePartTexts(parts);
+  const loaded = parts.map((p) => texts[p]).filter((x): x is string => !!x);
+  const used = new Set(loaded.flatMap((svg) => citizenColorRolesOf(svg)));
+  const targets = loaded.map((svg) => {
+    const hex = citizenTintTarget(svg, layer);
+    return ROLE_ORDER.find((r) => citizenColorRoles[r] === hex) ?? null;
+  });
+  const roles = ROLE_ORDER.filter(
+    (r) =>
+      used.has(r) && !(targets.length > 0 && targets.every((x) => x === r)),
+  );
+  const own = spec.partColors?.[layer] ?? {};
+  const set = Object.keys(own).length;
+  if (roles.length === 0) return null;
+  const name = itemLabel(layer);
+  const global: Record<CitizenColorRole, string> = {
+    main: spec.main ?? OFFICIAL.main,
+    accent: spec.accent ?? OFFICIAL.accent,
+    outline: spec.outline ?? OFFICIAL.outline,
+  };
+  return (
+    <details className="gen-more" open={set > 0 || undefined}>
+      <summary>{t.moreColours(roles.length, set)}</summary>
+      <div className="gen-stack">
+        {roles.map((role) => (
+          <ColorPicker
+            key={role}
+            label={t.partColour(name, t.roleNames[role])}
+            value={own[role] ?? NO_COLOR}
+            defaultValue={NO_COLOR}
+            allowNone={t.roleGlobal(global[role])}
+            {...(role === "outline"
+              ? {}
+              : {
+                  contrastWith: own.outline ?? global.outline,
+                  contrastLabel: t.outline,
+                })}
+            onChange={(hex) =>
+              live((s) =>
+                withPartColor(s, layer, role, hex === NO_COLOR ? null : hex),
+              )
+            }
+            onChangeEnd={end}
+          />
+        ))}
+        <Note>{t.partColoursNote}</Note>
+      </div>
+    </details>
   );
 }
 
@@ -370,9 +449,11 @@ function DecoChooser({
   const thumbs = useThumbs(
     list,
     {
-      "#75b54b": spec.main ?? OFFICIAL.main,
-      "#dfeed5": spec.accent ?? OFFICIAL.accent,
-      "#031202": spec.outline ?? OFFICIAL.outline,
+      "#75b54b": spec.partColors?.[layer]?.main ?? spec.main ?? OFFICIAL.main,
+      "#dfeed5":
+        spec.partColors?.[layer]?.accent ?? spec.accent ?? OFFICIAL.accent,
+      "#031202":
+        spec.partColors?.[layer]?.outline ?? spec.outline ?? OFFICIAL.outline,
     },
     undefined,
     spec.tint?.[layer] ? { layer, color: spec.tint[layer] } : undefined,
@@ -413,7 +494,7 @@ function DecoChooser({
 function Colours({ edit, onPreset }: { edit: Edit; onPreset: () => void }) {
   const t = useT();
   const { spec, live, end, push } = edit;
-  const tints = Object.keys(spec.tint ?? {}).length;
+  const tints = recoloured(spec);
   const outline = spec.outline ?? OFFICIAL.outline;
   return (
     <div className="gen-stack">
@@ -452,6 +533,7 @@ function Colours({ edit, onPreset }: { edit: Edit; onPreset: () => void }) {
             push((s) => {
               const next = { ...s };
               delete next.tint;
+              delete next.partColors;
               return next;
             })
           }

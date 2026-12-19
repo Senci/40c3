@@ -1,13 +1,14 @@
 import {
   lazy,
   Suspense,
+  useEffect,
   useState,
   type ComponentType,
   type SyntheticEvent,
 } from "react";
 import { Badge, Blinkenlights, Chaospost, Icon, Tabs } from "../../../src";
 import { useSiteCopy } from "../../i18n";
-import { replaceUrl, routeHref } from "../../router";
+import { replaceUrl, routeHref, useHash } from "../../router";
 import { MotionSlot } from "../../shell/motion-slot";
 import { HeroCitizen } from "../../shell/hero-citizen";
 import { PageTitle } from "../../shell/page-title";
@@ -19,6 +20,7 @@ import { Catalogue } from "./catalogue";
 import { Foundations } from "./foundations";
 import { Gallery } from "./gallery";
 import { Inputs } from "./inputs";
+import { claimHash, followKitHash, parseKitHash } from "./landing";
 import "./kit.css";
 
 // The Motion tab appears once site/pages/kit/motion.tsx (MotionSection) exists;
@@ -39,14 +41,18 @@ const sections = [
   "foundations",
 ];
 
-/** Keep `#/kit/<section>` in the address bar, so a toolkit tab can be linked. */
+/**
+ * Keep `#/kit/<section>` in the address bar, so a toolkit tab can be linked. A
+ * deeper link into the same tab (`#/kit/inputs/Slider`) stays as it is.
+ */
 function syncSection(event: SyntheticEvent) {
   const from =
     event.type === "click" ? (event.target as Element) : document.activeElement;
   const tab = from?.closest?.("[role='tab']");
   if (!tab || !event.currentTarget.contains(tab)) return;
   const id = sections.find((name) => tab.id.endsWith(`-tab-${name}`));
-  if (id) replaceUrl(routeHref({ page: "kit", section: id }));
+  if (!id || parseKitHash(window.location.hash)?.tab === id) return;
+  replaceUrl(routeHref({ page: "kit", section: id }));
 }
 
 /** 25 May: Towel Day. */
@@ -84,10 +90,15 @@ export default function KitPage({
   theme: Theme;
   section?: string | undefined;
 }) {
-  // Read once: tab clicks rewrite the URL themselves, without remounting.
+  // The first tab comes from the URL; later route changes (Back/Forward, typed
+  // hashes, deep links) select their tab and land on their target below.
   const [initial] = useState(() =>
     section && sections.includes(section) ? section : "components",
   );
+  const hash = useHash();
+  useEffect(() => {
+    if (claimHash(hash)) followKitHash(hash);
+  }, [hash]);
   const [towel] = useState(() => isTowelDay());
   const copy = useSiteCopy().kit;
   return (

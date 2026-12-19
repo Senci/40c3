@@ -38,6 +38,7 @@ function Demo({
   return (
     <article
       className="recipe-card motion-demo"
+      data-demo={title}
       style={wide ? { gridColumn: "1 / -1" } : undefined}
     >
       <h3>{title}</h3>

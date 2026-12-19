@@ -535,6 +535,45 @@ test("toolbar moves focus with arrows, Home and End", () => {
   expect(document.activeElement?.textContent).toBe("A");
   expect(getByRole("toolbar", { name: "Tools" })).toBeTruthy();
 });
+test("toolbar is one tab stop: roving tabindex follows arrows, clicks and disabled buttons (C-02)", async () => {
+  const { useState } = await import("react");
+  function Tools() {
+    const [off, setOff] = useState(false);
+    return (
+      <>
+        <Toolbar label="Tools">
+          <button type="button" disabled={off}>
+            A
+          </button>
+          <button type="button">B</button>
+          <button type="button">C</button>
+        </Toolbar>
+        <button type="button" onClick={() => setOff(true)}>
+          disable A
+        </button>
+      </>
+    );
+  }
+  const { getByRole } = render(<Tools />);
+  const [a, b, c] = ["A", "B", "C"].map((name) =>
+    getByRole("button", { name }),
+  ) as [HTMLElement, HTMLElement, HTMLElement];
+  const stops = () => [a, b, c].map((el) => el.tabIndex);
+  expect(stops()).toEqual([0, -1, -1]);
+  a.focus();
+  fireEvent.keyDown(a, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(b);
+  expect(stops()).toEqual([-1, 0, -1]);
+  fireEvent.keyDown(b, { key: "End" });
+  expect(document.activeElement).toBe(c);
+  expect(stops()).toEqual([-1, -1, 0]);
+  // focusing a button another way (a click) moves the stop as well
+  fireEvent.focusIn(a);
+  expect(stops()).toEqual([0, -1, -1]);
+  // the tab stop never stays on a disabled button
+  fireEvent.click(getByRole("button", { name: "disable A" }));
+  expect(stops()).toEqual([-1, 0, -1]);
+});
 test("lightbox: labelled tools, vim keys, counts, command line and close", () => {
   const seen: (number | null)[] = [];
   const items = ["one", "two", "three", "four"].map((name) => ({
@@ -573,6 +612,34 @@ test("lightbox: labelled tools, vim keys, counts, command line and close", () =>
   rerender(<Lightbox items={items} index={null} onIndexChange={() => {}} />);
   expect(container.querySelector(".c40-lightbox-bar")).toBeNull();
   render(<Kbd>q</Kbd>);
+});
+test("lightbox toolbar: one tab stop, arrows move inside it, vim keys still work from it (C-02)", () => {
+  const seen: (number | null)[] = [];
+  const items = ["one", "two", "three"].map((name) => ({
+    src: `/${name}.png`,
+    alt: name,
+  }));
+  const { getByRole } = render(
+    <Lightbox items={items} index={0} onIndexChange={(i) => seen.push(i)} />,
+  );
+  const toolbar = getByRole("toolbar");
+  const buttons = [...toolbar.querySelectorAll("button")];
+  expect(buttons.length).toBeGreaterThan(5);
+  expect(buttons.filter((b) => b.tabIndex === 0)).toHaveLength(1);
+  const first = buttons.find((b) => b.tabIndex === 0)!;
+  first.focus();
+  // an arrow moves within the toolbar and does not pan or page the image
+  fireEvent.keyDown(first, { key: "ArrowRight" });
+  expect(document.activeElement).not.toBe(first);
+  expect(toolbar.contains(document.activeElement)).toBe(true);
+  expect(buttons.filter((b) => b.tabIndex === 0)).toEqual([
+    document.activeElement as HTMLButtonElement,
+  ]);
+  expect(seen).toEqual([]);
+  // vim keys bubble from a focused tool to the viewer
+  fireEvent.keyDown(document.activeElement!, { key: "j" });
+  fireEvent.keyDown(document.activeElement!, { key: "q" });
+  expect(seen).toEqual([1, null]);
 });
 test("corner link is one named link with a decorative fold", async () => {
   const { CornerLink } = await import("../src/index");
@@ -1389,6 +1456,7 @@ test("i18n: en and de dictionaries have identical key sets (library, site, gener
   const { c40Messages } = await import("../src/index");
   const { siteMessages, withLangParam } = await import("../site/i18n");
   const { generatorCopy } = await import("../site/pages/generator/copy");
+  const { catalogueCopy } = await import("../site/pages/kit/catalogue/copy");
   /** Every leaf path with its kind: arrays compare by length, functions by arity. */
   const shape = (value: unknown, path = ""): string[] => {
     if (typeof value === "function") return [`${path}:fn${value.length}`];
@@ -1405,7 +1473,7 @@ test("i18n: en and de dictionaries have identical key sets (library, site, gener
         );
     return [`${path}:${typeof value}`];
   };
-  for (const set of [c40Messages, siteMessages, generatorCopy]) {
+  for (const set of [c40Messages, siteMessages, generatorCopy, catalogueCopy]) {
     const en = shape(set.en);
     expect(en.length).toBeGreaterThan(20);
     expect(shape(set.de)).toEqual(en);
@@ -1493,10 +1561,10 @@ test("i18n: LocaleProvider switches built-in strings; props and messages win", (
 
 test("catalogue: one entry per exported component and hook, props from the types", async () => {
   const barrel = await import("../src/index");
-  const { allNames, catalogueNames, categories } =
+  const { allNames, catalogueNames, categories, helperNames } =
     await import("../site/pages/kit/catalogue/names");
   const { entries } = await import("../site/pages/kit/catalogue/entries");
-  const { siteMessages } = await import("../site/i18n");
+  const { catalogueCopy } = await import("../site/pages/kit/catalogue/copy");
   // every PascalCase function (component) and use* function (hook) of the barrel
   const exported = Object.entries(barrel)
     .filter(
@@ -1510,6 +1578,21 @@ test("catalogue: one entry per exported component and hook, props from the types
   expect(new Set(allNames).size).toBe(allNames.length);
   expect(Object.keys(entries).sort() as string[]).toEqual(exported);
   expect(categories.every((id) => catalogueNames[id].length > 0)).toBe(true);
+  // the rest of the barrel is listed as helpers & constants, sorted by kind, so
+  // the catalogue accounts for every runtime export
+  const runtime = Object.keys(barrel).sort();
+  const listed: string[] = [
+    ...allNames,
+    ...helperNames.functions,
+    ...helperNames.constants,
+  ].sort();
+  expect(listed).toEqual(runtime);
+  for (const name of helperNames.functions)
+    expect(typeof (barrel as Record<string, unknown>)[name]).toBe("function");
+  for (const name of helperNames.constants)
+    expect(typeof (barrel as Record<string, unknown>)[name]).not.toBe(
+      "function",
+    );
   // the source of every type, to check that no prop is invented
   let source = "";
   for await (const file of new Bun.Glob("src/**/*.{ts,tsx}").scan("."))
@@ -1547,7 +1630,7 @@ test("catalogue: one entry per exported component and hook, props from the types
   for (const name of allNames) {
     const entry = entries[name];
     for (const lang of ["en", "de"] as const) {
-      const text = siteMessages[lang].kit.components.entries[name];
+      const text = catalogueCopy[lang].entries[name];
       expect(text.purpose.length).toBeGreaterThan(10);
       expect(text.a11y.length).toBeGreaterThan(10);
     }
@@ -1559,6 +1642,19 @@ test("catalogue: one entry per exported component and hook, props from the types
     );
     if (name.startsWith("use")) {
       expect(entry.signature).toStartWith(`${name}`);
+      // every field of a named return type has a `→` row (C-05)
+      const returned = /\): (\w+)(?:<\w+>)?$/.exec(entry.signature ?? "")?.[1];
+      const body = returned ? block(returned) : "";
+      if (body.includes("{")) {
+        const fields = [...body.matchAll(/^\s+(\w+)\??:/gm)].map((m) => m[1]!);
+        const documented = entry.props
+          .filter((row) => row.name.startsWith("→ "))
+          .flatMap((row) => row.name.slice(2).split(" / "));
+        expect(fields.length).toBeGreaterThan(1);
+        for (const field of fields)
+          if (!documented.includes(field))
+            throw new Error(`${name}: return field "${field}" is undocumented`);
+      }
       continue;
     }
     const types =
@@ -1573,4 +1669,124 @@ test("catalogue: one entry per exported component and hook, props from the types
         throw new Error(`${name}: prop "${row.name}" is not in its type`);
     }
   }
+});
+
+test("catalogue: deep dives point at a tab that shows the entry (C-06)", async () => {
+  const { entries } = await import("../site/pages/kit/catalogue/entries");
+  const files: Record<string, string> = {
+    inputs: "site/pages/kit/inputs.tsx",
+    motion: "site/pages/kit/motion.tsx",
+    citizens: "site/pages/kit/citizens.tsx",
+    graphics: "site/pages/kit/gallery.tsx",
+    foundations: "site/pages/kit/foundations.tsx",
+  };
+  let generator = "";
+  for await (const file of new Bun.Glob("site/pages/generator/*.tsx").scan("."))
+    generator += await Bun.file(file).text();
+  let dives = 0;
+  for (const [name, entry] of Object.entries(entries)) {
+    if (!entry.deepDive) continue;
+    dives++;
+    const source =
+      entry.deepDive === "generator"
+        ? generator
+        : await Bun.file(files[entry.deepDive]!).text();
+    if (!new RegExp(`\\b${name}\\b`).test(source))
+      throw new Error(`${name}: the ${entry.deepDive} tab never uses it`);
+    // kit tabs mark the demo, so the link can land on it (C-30)
+    if (entry.deepDive !== "generator") expect(source).toMatch(/data-demo=/);
+  }
+  expect(dives).toBeGreaterThan(20);
+});
+
+test("catalogue search: synonyms, both languages, typos, phrases, ranking (C-07)", async () => {
+  const { normalize, editDistance } =
+    await import("../site/pages/kit/catalogue/search");
+  const { rankAll } = await import("../site/pages/kit/catalogue/search-index");
+  expect(normalize("Colour Größe")).toBe("color grosse");
+  expect(editDistance("sliderr", "slider")).toBe(1);
+  expect(editDistance("colr", "color")).toBe(1);
+  expect(editDistance("abc", "xyz")).toBe(2);
+  const find = (query: string) =>
+    Object.entries(rankAll(query))
+      .filter(([, rank]) => rank > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([name]) => name);
+  const expectFinds = (query: string, names: string[]) => {
+    const hits = find(query);
+    for (const name of names)
+      if (!hits.includes(name))
+        throw new Error(`"${query}" misses ${name}: ${hits.join(", ")}`);
+  };
+  // every query the audit saw fail, plus German words
+  expectFinds("dialog", ["Lightbox"]);
+  expectFinds("modal", ["Lightbox"]);
+  expectFinds("checkbox", ["Toggle", "OptionGrid"]);
+  expectFinds("radio", ["SegmentedControl", "Swatches", "OptionGrid"]);
+  expectFinds("dropdown", ["Stepper"]);
+  expectFinds("keyboard", ["Kbd"]);
+  expectFinds("Escape", ["Slider", "Tooltip", "Lightbox"]);
+  expectFinds("spinbutton", ["NumberField"]);
+  expectFinds("aria-pressed", ["LockToggle", "ChipGroup"]);
+  expectFinds("animation", ["Blinkenlights", "useLoop"]);
+  expectFinds("translate", ["LocaleProvider", "useCopy"]);
+  expectFinds("sliderr", ["Slider"]);
+  expectFinds("colr", ["ColorPicker"]);
+  expectFinds("Schieberegler", ["Slider"]);
+  expectFinds("Regler", ["Slider"]);
+  expectFinds("Tastatur", ["Kbd"]);
+  expectFinds("Farbe", ["ColorPicker", "Swatches"]);
+  expectFinds("würfeln", ["ShuffleCitizen"]);
+  expectFinds("wurfeln", ["ShuffleCitizen"]);
+  expectFinds("onChangeEnd", ["Slider", "NumberField", "ColorPicker", "XYPad"]);
+  expectFinds("hook undo", ["useHistory"]);
+  expect(find("hook undo")).toEqual(["useHistory"]);
+  // colour and color find the same entries
+  expect(find("colour").sort()).toEqual(find("color").sort());
+  expectFinds("colour", ["Icon", "Blinkenlights", "ColorPicker", "Swatches"]);
+  // the placeholder's examples all work
+  for (const example of ["Slider", "colour", "dialog", "Farbe"])
+    expect(find(example).length).toBeGreaterThan(0);
+  // less noise: no substring hits inside words, i18n only for the i18n entries
+  expect(find("use")).not.toContain("CitizenCrowd");
+  expect(find("i18n")).not.toContain("useHistory");
+  expect(find("towel")).toEqual([]);
+  // an exact name ranks first
+  expect(find("slider")[0]).toBe("Slider");
+  expect(find("toggle")[0]).toBe("Toggle");
+});
+
+test("catalogue docs: real TypeScript, complete snippets, copy out of the entry chunk (C-22..C-26)", async () => {
+  const { entries } = await import("../site/pages/kit/catalogue/entries");
+  const { siteMessages } = await import("../site/i18n");
+  // the catalogue's ~30 KB of strings live in the lazy kit chunk, not site/i18n.ts
+  expect("components" in siteMessages.en.kit).toBe(false);
+  for (const [name, entry] of Object.entries(entries)) {
+    for (const row of entry.props)
+      // no pseudo-TS such as `{ frames?, transform? }`
+      expect(row.type, `${name}.${row.name}`).not.toMatch(/\w\?\s*[,}]/);
+    // a snippet that calls a React hook imports it
+    for (const hook of ["useRef", "useState", "useEffect"])
+      if (entry.usage.includes(`${hook}(`) || entry.usage.includes(`${hook}<`))
+        expect(entry.usage, name).toMatch(
+          new RegExp(`import \\{[^}]*\\b${hook}\\b[^}]*\\} from "react"`),
+        );
+  }
+  const row = (name: keyof typeof entries, prop: string) =>
+    entries[name].props.find((r) => r.name === prop)!;
+  expect(row("useShuffle", "→ shuffle").type).toBe(
+    "(run?: ShuffleRunOptions) => void",
+  );
+  expect(row("useShuffle", "→ urls / index").type).toContain(
+    "readonly string[] | null",
+  );
+  expect(row("useHistory", "initial").description).toMatch(/lazy initializer/);
+  expect(row("OptionGrid", "onChange").type).toContain(
+    "(value: string) => void",
+  );
+  expect(row("OptionGrid", "onChange").type).toContain(
+    "with multiple: (value: string[]) => void",
+  );
+  // the LocaleProvider example overrides something visible
+  expect(entries.LocaleProvider.usage).not.toContain('label: "Würfeln"');
 });

@@ -85,7 +85,7 @@ export function Gallery() {
         <span className="muted">{t.previewNote}</span>
       </div>
       <p role="status">{t.count(filtered.length)}</p>
-      <div className="gallery-grid">
+      <div className="gallery-grid" data-demo="Artwork useLightbox">
         {filtered.map((asset, i) => {
           const name = asset.split("/").pop()!.replace(".svg", "");
           return (

@@ -4,6 +4,8 @@ import { useSiteCopy } from "../i18n";
 // Every outbound link of the site lives in this file. They are plain links:
 // nothing is requested until someone clicks one.
 const repo = "https://github.com/Senci/40c3";
+/** The README's table of every public export (signatures and contracts). */
+export const readmeExports = `${repo}#public-exports`;
 
 /** Where this was made. */
 export function MadeAt() {

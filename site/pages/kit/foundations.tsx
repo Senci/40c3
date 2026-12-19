@@ -47,7 +47,7 @@ export function Foundations({ theme }: { theme: Theme }) {
           <p className="muted">{t.colorNote}</p>
         </Panel>
       </div>
-      <h3>{t.glyphs}</h3>
+      <h3 data-demo="Icon">{t.glyphs}</h3>
       <div className="button-row">
         {iconNames.map((name) => (
           <span className="c40-badge" key={name}>
@@ -61,7 +61,7 @@ export function Foundations({ theme }: { theme: Theme }) {
         code={'<Icon name="terminal" label="Terminal" />'}
       />
       <p className="muted">{t.iconNote}</p>
-      <h3>{t.bannerTitle}</h3>
+      <h3 data-demo="Banner">{t.bannerTitle}</h3>
       <Banner theme={theme} alt={t.bannerAlt} />
       <CopyUsage
         label={t.bannerUsage}

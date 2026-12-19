@@ -62,8 +62,9 @@ export function Citizens() {
         </a>
         {t.intro[2]}
       </p>
+      {/* data-demo: catalogue deep dives land here (#/kit/citizens/Stepper) */}
       <div className="component-grid">
-        <Panel>
+        <Panel data-demo="Citizen">
           <Citizen spec={spec} animate={animate} round alt={t.demoAlt} />
           <CopyUsage
             label={t.citizenUsage}
@@ -72,7 +73,10 @@ export function Citizens() {
             }
           />
         </Panel>
-        <Panel className="citizen-demo-controls">
+        <Panel
+          className="citizen-demo-controls"
+          data-demo="Stepper ChipGroup Swatches Toggle"
+        >
           <Stepper
             label={t.head}
             options={heads}
@@ -105,7 +109,10 @@ export function Citizens() {
             }
           />
         </Panel>
-        <Panel className="citizen-demo-controls">
+        <Panel
+          className="citizen-demo-controls"
+          data-demo="Lightbox Toolbar ZoomPan Kbd"
+        >
           <div className="panel-top">
             <h3>{t.lookCloser}</h3>
             <Badge>Lightbox</Badge>

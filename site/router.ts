@@ -36,10 +36,14 @@ function subscribe(onChange: () => void) {
 }
 const snapshot = () => window.location.hash;
 
+/** The raw hash, re-read on link clicks, back/forward and typed hashes. */
+export function useHash(): string {
+  return useSyncExternalStore(subscribe, snapshot, () => "");
+}
+
 /** The current route, re-rendered on link clicks, back/forward and typed hashes. */
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribe, snapshot, () => "");
-  return parseRoute(hash);
+  return parseRoute(useHash());
 }
 
 // Set when a navigation changes the page, so the new page focuses its h1
@@ -70,6 +74,15 @@ export function navigate(href: string) {
   if (url.href === window.location.href) return;
   history.pushState(null, "", url);
   window.dispatchEvent(new Event(CHANGE));
+}
+
+/**
+ * Add a history entry for an in-page jump (catalogue entry, deep dive) without
+ * re-rendering the app: Back returns to where the jump started.
+ */
+export function pushUrl(href: string) {
+  const url = keepLang(new URL(href, window.location.href));
+  if (url.href !== window.location.href) history.pushState(null, "", url);
 }
 
 /** Rewrite the current entry (kit sub-tabs, generator spec) without a new history step. */
@@ -132,6 +145,59 @@ export function focusElement(target: HTMLElement) {
   });
   target.focus({ preventScroll: true });
 }
+
+let stopLanding: (() => void) | null = null;
+/**
+ * Put `target` at the top of the viewport (below its `scroll-margin`) at once and
+ * focus it, then keep it there while the page above it is still settling: lazy
+ * previews mounting and `content-visibility` estimates turning into real sizes
+ * move it after a single scroll. Re-checked every frame until it has not moved
+ * for 10 frames, 2.5 s have passed, or the user scrolls, touches or types.
+ */
+export function landOn(target: HTMLElement) {
+  stopLanding?.();
+  if (!target.hasAttribute("tabindex") && !isFocusable(target))
+    target.setAttribute("tabindex", "-1");
+  const place = () => {
+    target.scrollIntoView({ block: "start", behavior: "instant" });
+    return target.getBoundingClientRect().top;
+  };
+  let top = place();
+  target.focus({ preventScroll: true });
+  const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+  const started = performance.now();
+  let still = 0;
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const type of inputs) window.removeEventListener(type, stop, true);
+    if (stopLanding === stop) stopLanding = null;
+  };
+  stopLanding = stop;
+  for (const type of inputs)
+    window.addEventListener(type, stop, { capture: true, passive: true });
+  let scrolled = window.scrollY;
+  const check = () => {
+    const now = target.getBoundingClientRect().top;
+    if (!target.isConnected || performance.now() - started > 2500)
+      return stop();
+    if (Math.abs(now - top) <= 1) {
+      scrolled = window.scrollY;
+      if (++still >= 10) return stop();
+    } else if (Math.abs(window.scrollY - scrolled) > 1) {
+      // the page was scrolled (scrollbar, script): that is the user's call now
+      return stop();
+    } else {
+      // the layout above moved the target: put it back
+      top = place();
+      scrolled = window.scrollY;
+      still = 0;
+    }
+    frame = requestAnimationFrame(check);
+  };
+  frame = requestAnimationFrame(check);
+}
+
 function isFocusable(el: HTMLElement) {
   return /^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
 }

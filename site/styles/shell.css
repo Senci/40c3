@@ -215,6 +215,12 @@
   padding: var(--space-xl) var(--gutter);
   text-align: center;
 }
+/* A whole page on its way fills the screen, so the footer (and its marching
+   crowd) starts below the fold instead of jumping down when the page arrives. */
+#main > .page-loading {
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+}
 .dont-panic {
   font:
     400 clamp(3.5rem, 2rem + 8vw, 8rem) / 0.9 "Jersey 10",

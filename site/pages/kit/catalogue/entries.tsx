@@ -1,6 +1,6 @@
 // One object per public component and hook of `@40c3/react`. Props come from the
 // actual TypeScript types in `src/` (JSDoc wording kept where it exists); purposes
-// and a11y notes are translated in site/i18n.ts (`kit.components.entries`).
+// and a11y notes are translated in ./copy.ts (`entries`).
 // Row shorthand: `["label*", "string", "", "…"]` — a trailing `*` marks a required
 // prop, `""` means no default, `→ name` is a hook's return field.
 import type { ComponentType } from "react";
@@ -14,7 +14,9 @@ export type PropRow = {
   description: string;
   required: boolean;
 };
-export type DeepDive = "inputs" | "motion" | "citizens" | "graphics";
+/** A kit tab that shows the entry in context, or the Citizen generator page. */
+export type DeepDive =
+  "inputs" | "motion" | "citizens" | "graphics" | "foundations" | "generator";
 export type Entry = {
   /** Native attributes the component also accepts (spread onto its root). */
   extends?: string;
@@ -23,6 +25,12 @@ export type Entry = {
   props: readonly PropRow[];
   usage: string;
   deepDive?: DeepDive;
+  /**
+   * Mounted preview height in rem, `[phone-width card, wider card]` (measured at
+   * 390 and 1440 px, en and de), reserved before the lazy preview mounts so
+   * nothing below it moves.
+   */
+  previewSize: readonly [narrow: number, wide: number];
   Preview: ComponentType;
 };
 
@@ -83,6 +91,7 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("Button")}<Button onClick={join}>Join assembly</Button>\n<Button variant="outline">Later</Button>`,
+    previewSize: [8.5, 6.0],
     Preview: P.ButtonPreview,
   },
   IconButton: {
@@ -98,6 +107,7 @@ export const entries: Record<CatalogueName, Entry> = {
       ["variant", '"primary" | "outline"', '"primary"', "As on `Button`."],
     ),
     usage: `${imp("IconButton")}<IconButton icon="pause" label="Pause feed" variant="outline" onClick={pause} />`,
+    previewSize: [5.0, 6.0],
     Preview: P.IconButtonPreview,
   },
   LockToggle: {
@@ -137,7 +147,8 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("LockToggle")}<LockToggle label="Lock head" locked={locked} onChange={setLocked} />`,
-    deepDive: "inputs",
+    deepDive: "generator",
+    previewSize: [4.25, 5.0],
     Preview: P.LockTogglePreview,
   },
   CornerLink: {
@@ -155,6 +166,7 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("CornerLink")}<header style={{ position: "relative" }}>\n  <CornerLink href={repo} label="Source code on GitHub" />\n</header>`,
+    previewSize: [10.25, 11.0],
     Preview: P.CornerLinkPreview,
   },
 
@@ -174,6 +186,7 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("FormControl")}<FormControl label="Call sign" hint="Demo only" error={error} value={value} onChange={(e) => setValue(e.target.value)} />`,
+    previewSize: [10.25, 11.25],
     Preview: P.FormControlPreview,
   },
   Toggle: {
@@ -190,6 +203,8 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("Toggle")}<Toggle label="Sparkles" checked={on} onChange={setOn} />`,
+    deepDive: "citizens",
+    previewSize: [5.0, 5.75],
     Preview: P.TogglePreview,
   },
   Slider: {
@@ -255,6 +270,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Slider")}<Slider label="Rotation" min={-180} max={180} unit="°" ticks={[0]}\n  defaultValue={0} value={angle} onChange={setAngle} />`,
     deepDive: "inputs",
+    previewSize: [5.75, 6.75],
     Preview: P.SliderPreview,
   },
   NumberField: {
@@ -307,6 +323,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("NumberField")}<NumberField label="Scale" value={scale} onChange={setScale}\n  min={0.2} max={3} step={0.05} scale={100} unit="%" />`,
     deepDive: "inputs",
+    previewSize: [4.25, 5.0],
     Preview: P.NumberFieldPreview,
   },
   SegmentedControl: {
@@ -334,6 +351,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("SegmentedControl")}<SegmentedControl label="Background" value={mode} onChange={setMode}\n  options={[{ value: "solid", label: "Solid" }, { value: "gradient", label: "Gradient" }]} />`,
     deepDive: "inputs",
+    previewSize: [6.75, 7.0],
     Preview: P.SegmentedControlPreview,
   },
   ChipGroup: {
@@ -350,6 +368,8 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("ChipGroup")}<ChipGroup label="Tracks" options={tracks} value={picked} onChange={setPicked} />`,
+    deepDive: "citizens",
+    previewSize: [9.75, 7.5],
     Preview: P.ChipGroupPreview,
   },
   Stepper: {
@@ -372,6 +392,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Stepper")}<Stepper label="Head" options={heads} value={head} onChange={setHead} />`,
     deepDive: "citizens",
+    previewSize: [6.75, 7.5],
     Preview: P.StepperPreview,
   },
   Swatches: {
@@ -389,6 +410,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Swatches")}<Swatches label="Outline" value={hex} onChange={setHex} />`,
     deepDive: "citizens",
+    previewSize: [13.0, 10.75],
     Preview: P.SwatchesPreview,
   },
   ColorPicker: {
@@ -456,6 +478,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("ColorPicker")}<ColorPicker label="Main colour" value={hex} onChange={setHex}\n  contrastWith="#031202" contrastLabel="Outline" />`,
     deepDive: "inputs",
+    previewSize: [13.25, 14.0],
     Preview: P.ColorPickerPreview,
   },
   XYPad: {
@@ -518,6 +541,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("XYPad")}<XYPad label="Head position" value={pos} onChange={setPos}\n  x={{ min: -100, max: 100 }} y={{ min: -100, max: 100 }} defaultValue={{ x: 0, y: 0 }} />`,
     deepDive: "inputs",
+    previewSize: [20.75, 21.75],
     Preview: P.XYPadPreview,
   },
   OptionGrid: {
@@ -531,18 +555,28 @@ export const entries: Record<CatalogueName, Entry> = {
       ],
       [
         "multiple",
-        "boolean",
+        "false | true",
         "false",
-        "Checkboxes instead of radios; `value` becomes `readonly string[]`.",
+        "Checkboxes instead of radios. A discriminated union: it switches the types of `value`, `onChange` and `defaultValue` below.",
       ],
-      ["value*", "string | readonly string[]", "", "Selected value(s)."],
+      [
+        "value*",
+        "string  ·  with multiple: readonly string[]",
+        "",
+        "The selected value, or all checked values.",
+      ],
       [
         "onChange*",
-        "(value: string | string[]) => void",
+        "(value: string) => void  ·  with multiple: (value: string[]) => void",
         "",
         "Called with the new selection.",
       ],
-      ["defaultValue", "string | readonly string[]", "", "Reset target."],
+      [
+        "defaultValue",
+        "string  ·  with multiple: readonly string[]",
+        "",
+        "Reset target.",
+      ],
       ["tile", "number", "72", "Tile size in px (56 on coarse pointers)."],
       [
         "layout",
@@ -556,6 +590,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("OptionGrid")}<OptionGrid label="Head" options={heads} value={head} onChange={setHead} />`,
     deepDive: "inputs",
+    previewSize: [20.0, 11.0],
     Preview: P.OptionGridPreview,
   },
 
@@ -578,6 +613,7 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("Badge")}<Badge tone="accent">Live</Badge>`,
+    previewSize: [4.0, 4.75],
     Preview: P.BadgePreview,
   },
   Panel: {
@@ -587,6 +623,7 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("Panel")}<Panel aria-labelledby="bench">\n  <h3 id="bench">Workbench 06</h3>\n</Panel>`,
+    previewSize: [9.5, 9.75],
     Preview: P.PanelPreview,
   },
   Icon: {
@@ -601,12 +638,15 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("Icon")}<Icon name="terminal" />\n<Icon name="check" label="Done" />`,
+    deepDive: "foundations",
+    previewSize: [29.0, 22.0],
     Preview: P.IconPreview,
   },
   Kbd: {
     extends: 'ComponentProps<"kbd">',
     props: rows(["children", "ReactNode", "", "Key name."], className),
     usage: `${imp("Kbd")}<Kbd>Ctrl</Kbd> + <Kbd>Z</Kbd>`,
+    previewSize: [5.75, 6.75],
     Preview: P.KbdPreview,
   },
   Artwork: {
@@ -619,6 +659,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Artwork")}<Artwork asset="Assets/Citizens/bip.svg" alt="bip" />`,
     deepDive: "graphics",
+    previewSize: [8.25, 9.0],
     Preview: P.ArtworkPreview,
   },
   Banner: {
@@ -633,7 +674,8 @@ export const entries: Record<CatalogueName, Entry> = {
       ["alt*", "string", "", "Alt text of the banner."],
     ),
     usage: `${imp("Banner")}<Banner theme="light" alt="40C3 Model Citizens" />`,
-    deepDive: "graphics",
+    deepDive: "foundations",
+    previewSize: [12.0, 16.25],
     Preview: P.BannerPreview,
   },
   Pattern: {
@@ -653,8 +695,8 @@ export const entries: Record<CatalogueName, Entry> = {
       ],
       className,
     ),
-    usage: `${imp("Pattern")}<Pattern asset="Assets/Patterns/Pattern_Oscilloscope.svg">\n  <h2>Question the interface.</h2>\n</Pattern>`,
-    deepDive: "graphics",
+    usage: `${imp("Pattern")}<Pattern asset="Assets/Patterns/Pattern0.svg">\n  <h2>Question the interface.</h2>\n</Pattern>`,
+    previewSize: [10.25, 11.0],
     Preview: P.PatternPreview,
   },
 
@@ -666,6 +708,7 @@ export const entries: Record<CatalogueName, Entry> = {
       ["defaultId", "string", "first item", "Initially selected tab."],
     ),
     usage: `${imp("Tabs")}<Tabs label="Spec sheet" items={[\n  { id: "a", label: "Overview", content: <p>…</p> },\n  { id: "b", label: "Props", content: <p>…</p> },\n]} />`,
+    previewSize: [8.5, 9.25],
     Preview: P.TabsPreview,
   },
   Toolbar: {
@@ -676,11 +719,13 @@ export const entries: Record<CatalogueName, Entry> = {
         "children",
         "ReactNode",
         "",
-        "Buttons; only one of them is in the tab order.",
+        "Buttons. One tab stop: arrows, Home and End move between them (roving `tabindex`).",
       ],
       className,
     ),
     usage: `${imp("Toolbar", "IconButton")}<Toolbar label="Zoom">\n  <IconButton icon="zoom-in" label="Zoom in" />\n  <IconButton icon="zoom-out" label="Zoom out" />\n</Toolbar>`,
+    deepDive: "citizens",
+    previewSize: [5.0, 5.75],
     Preview: P.ToolbarPreview,
   },
   Tooltip: {
@@ -707,6 +752,7 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("Tooltip", "IconButton")}<Tooltip content="Undo (Ctrl+Z)">\n  <IconButton icon="undo-2" label="Undo" onClick={undo} />\n</Tooltip>`,
+    previewSize: [5.0, 6.0],
     Preview: P.TooltipPreview,
   },
   Lightbox: {
@@ -732,7 +778,8 @@ export const entries: Record<CatalogueName, Entry> = {
       ["label", "string", '"Image viewer"', "Dialog name (from the locale)."],
     ),
     usage: `${imp("Lightbox", "useLightbox")}const viewer = useLightbox(items.length);\n<button {...viewer.trigger(0)}>Open</button>\n<Lightbox items={items} index={viewer.index} onIndexChange={viewer.onIndexChange} />`,
-    deepDive: "graphics",
+    deepDive: "citizens",
+    previewSize: [5.0, 6.0],
     Preview: P.LightboxPreview,
   },
   ZoomPan: {
@@ -767,7 +814,9 @@ export const entries: Record<CatalogueName, Entry> = {
       ],
       className,
     ),
-    usage: `${imp("ZoomPan")}<ZoomPan src={url} alt="Poster" maxScale={8} />`,
+    usage: `import { useRef } from "react";\nimport { IconButton, ZoomPan, type ZoomPanHandle } from "@40c3/react";\n\nconst view = useRef<ZoomPanHandle>(null);\n<ZoomPan ref={view} src={url} alt="Poster" maxScale={8} />\n<IconButton icon="zoom-in" label="Zoom in" onClick={() => view.current?.zoomBy(1.5)} />`,
+    deepDive: "citizens",
+    previewSize: [19.5, 18.25],
     Preview: P.ZoomPanPreview,
   },
 
@@ -810,6 +859,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Citizen", "defaultCitizen")}<Citizen spec={{ ...defaultCitizen, main: "#eb5d9d" }} alt="My citizen" round />`,
     deepDive: "citizens",
+    previewSize: [10.25, 11.0],
     Preview: P.CitizenPreview,
   },
   ShuffleCitizen: {
@@ -856,7 +906,8 @@ export const entries: Record<CatalogueName, Entry> = {
       className,
     ),
     usage: `${imp("ShuffleCitizen")}<ShuffleCitizen size={160} round onChange={setSpec} />`,
-    deepDive: "citizens",
+    deepDive: "inputs",
+    previewSize: [15.25, 16.0],
     Preview: P.ShuffleCitizenPreview,
   },
   CitizenCrowd: {
@@ -910,6 +961,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("CitizenCrowd")}<CitizenCrowd count={12} size={72} label="Citizens marching past" />`,
     deepDive: "motion",
+    previewSize: [7.0, 7.75],
     Preview: P.CitizenCrowdPreview,
   },
 
@@ -945,6 +997,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Blinkenlights")}<Blinkenlights pattern="heart" cols={16} rows={9} label="Beating Blinkenheart" />`,
     deepDive: "motion",
+    previewSize: [12.75, 13.0],
     Preview: P.BlinkenlightsPreview,
   },
   CircuitPulse: {
@@ -980,6 +1033,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("CircuitPulse")}<CircuitPulse pattern={2} height={80} />`,
     deepDive: "motion",
+    previewSize: [6.75, 7.5],
     Preview: P.CircuitPulsePreview,
   },
   Chaospost: {
@@ -994,6 +1048,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Chaospost")}<Chaospost from="CCH" to="HH" />`,
     deepDive: "motion",
+    previewSize: [5.25, 6.25],
     Preview: P.ChaospostPreview,
   },
   TypeLine: {
@@ -1023,6 +1078,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("TypeLine")}<TypeLine lines={["make congress", "mate --cold"]} />`,
     deepDive: "motion",
+    previewSize: [5.25, 6.0],
     Preview: P.TypeLinePreview,
   },
   Sparkles: {
@@ -1055,6 +1111,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("Sparkles")}<div style={{ position: "relative" }}>\n  <Sparkles overlay count={12} />\n  …\n</div>`,
     deepDive: "motion",
+    previewSize: [8.25, 9.0],
     Preview: P.SparklesPreview,
   },
 
@@ -1067,7 +1124,7 @@ export const entries: Record<CatalogueName, Entry> = {
         "initial*",
         "T | (() => T)",
         "",
-        "Starting value (any immutable value, not a function).",
+        "Starting value, or a lazy initializer that returns it; `T` itself must not be a function.",
       ],
       ["options.limit", "number", "100", "Maximum undo entries."],
       [
@@ -1100,6 +1157,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("useHistory", "Slider")}const h = useHistory(0);\n<Slider label="Angle" min={0} max={360} value={h.value}\n  onChange={(v) => h.set(v, "replace")} onChangeEnd={h.commit} />`,
     deepDive: "inputs",
+    previewSize: [7.0, 8.0],
     Preview: P.UseHistoryPreview,
   },
   useShuffle: {
@@ -1138,16 +1196,34 @@ export const entries: Record<CatalogueName, Entry> = {
       ],
       [
         "→ shuffle",
-        "(run?: { frames?, transform? }) => void",
+        "(run?: ShuffleRunOptions) => void",
         "",
         "Start or restart a run.",
       ],
       ["→ cancel", "() => void", "", "Stop a run without settling."],
       [
-        "→ spec / urls / index",
-        "CitizenSpec | null, string[] | null, number",
+        "→ spec",
+        "CitizenSpec | null",
         "",
-        "The visible reel frame; stack `urls` and show `urls[index]`.",
+        "The reel frame to show instead of your own spec; `null` when idle.",
+      ],
+      [
+        "→ frame",
+        "number",
+        "",
+        "Increments on every swap: retrigger a glitch on it.",
+      ],
+      [
+        "→ sources",
+        "Readonly<Record<string, string>> | null",
+        "",
+        "Preloaded part sources for every reel spec; pass them to `Citizen` to avoid flicker.",
+      ],
+      [
+        "→ urls / index",
+        "readonly string[] | null, number",
+        "",
+        "Composed frames: stack `urls` and show `urls[index]`.",
       ],
       [
         "→ phase",
@@ -1163,8 +1239,9 @@ export const entries: Record<CatalogueName, Entry> = {
         "The run honours reduced motion (one crossfaded frame).",
       ],
     ),
-    usage: `${imp("useShuffle", "Citizen")}const reel = useShuffle(setSpec, { frames: 6 });\n<Citizen spec={reel.spec ?? spec} alt="Citizen" />\n<button onClick={() => reel.shuffle()}>Shuffle</button>`,
-    deepDive: "citizens",
+    usage: `${imp("useShuffle", "Citizen")}const reel = useShuffle(setSpec, { frames: 6 });\n<Citizen spec={reel.spec ?? spec} alt="Citizen"\n  {...(reel.sources ? { sources: reel.sources } : {})} />\n<button onClick={() => reel.shuffle()}>Shuffle</button>`,
+    deepDive: "generator",
+    previewSize: [10.25, 11.0],
     Preview: P.UseShufflePreview,
   },
   useLightbox: {
@@ -1192,6 +1269,7 @@ export const entries: Record<CatalogueName, Entry> = {
     ),
     usage: `${imp("useLightbox", "Lightbox")}const viewer = useLightbox(items.length);\n{items.map((item, i) => <button key={i} {...viewer.trigger(i)}>…</button>)}`,
     deepDive: "graphics",
+    previewSize: [6.25, 7.0],
     Preview: P.UseLightboxPreview,
   },
   useLoop: {
@@ -1218,8 +1296,8 @@ export const entries: Record<CatalogueName, Entry> = {
         "`prefers-reduced-motion: reduce`: render one static frame.",
       ],
     ),
-    usage: `${imp("useLoop", "loopAttrs")}const ref = useRef(null);\nconst state = useLoop(ref, paused);\n<div ref={ref} {...loopAttrs(state, "Radar sweep")} />`,
-    deepDive: "motion",
+    usage: `import { useRef } from "react";\n${imp("useLoop", "loopAttrs")}const ref = useRef<HTMLDivElement>(null);\nconst state = useLoop(ref, paused);\n<div ref={ref} {...loopAttrs(state, "Radar sweep")} />`,
+    previewSize: [11.75, 12.5],
     Preview: P.UseLoopPreview,
   },
   useReducedMotion: {
@@ -1231,6 +1309,7 @@ export const entries: Record<CatalogueName, Entry> = {
       "True when the OS asks for reduced motion; updates live.",
     ]),
     usage: `${imp("useReducedMotion")}const still = useReducedMotion();`,
+    previewSize: [3.5, 4.25],
     Preview: P.UseReducedMotionPreview,
   },
   LocaleProvider: {
@@ -1244,7 +1323,8 @@ export const entries: Record<CatalogueName, Entry> = {
       ],
       ["children", "ReactNode", "", "Every kit component below follows it."],
     ),
-    usage: `${imp("LocaleProvider")}<LocaleProvider locale="de" messages={{ shuffle: { label: "Würfeln" } }}>\n  <App />\n</LocaleProvider>`,
+    usage: `${imp("LocaleProvider")}<LocaleProvider locale="de" messages={{ shuffle: { label: "Neu würfeln" } }}>\n  <App />\n</LocaleProvider>`,
+    previewSize: [5.5, 6.25],
     Preview: P.LocaleProviderPreview,
   },
   useCopy: {
@@ -1264,6 +1344,7 @@ export const entries: Record<CatalogueName, Entry> = {
       ],
     ),
     usage: `${imp("useCopy")}const { close } = useCopy("lightbox");`,
+    previewSize: [4.5, 4.25],
     Preview: P.UseCopyPreview,
   },
   useLocale: {
@@ -1275,6 +1356,7 @@ export const entries: Record<CatalogueName, Entry> = {
       "The current kit locale.",
     ]),
     usage: `${imp("useLocale")}const locale = useLocale();`,
+    previewSize: [3.5, 4.25],
     Preview: P.UseLocalePreview,
   },
 };

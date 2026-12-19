@@ -283,7 +283,11 @@ export function Inputs() {
       </div>
 
       <div className="recipe-cards">
-        <Panel className="recipe-card shuffle-card" title={copy.improbable}>
+        <Panel
+          className="recipe-card shuffle-card"
+          title={copy.improbable}
+          data-demo="ShuffleCitizen"
+        >
           <div className="panel-top">
             <h3>ShuffleCitizen</h3>
             <Badge>
@@ -300,7 +304,11 @@ export function Inputs() {
           <p className="muted">{copy.shuffleNote}</p>
         </Panel>
         {recipes.map((recipe) => (
-          <article className="recipe-card" key={recipe.name}>
+          <article
+            className="recipe-card"
+            key={recipe.name}
+            data-demo={recipe.name}
+          >
             <h3>
               <code>{recipe.name}</code>
             </h3>

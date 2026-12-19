@@ -1,20 +1,20 @@
 import { Fragment } from "react";
-import { useSiteCopy } from "../../../i18n";
+import { useCatalogueCopy } from "./copy";
 import type { PropRow } from "./entries";
 
 /** `backticks` in the API notes become <code>; everything else stays text. */
 export function InlineCode({ text }: { text: string }) {
   return (
     <>
-      {text
-        .split(/(`[^`]+`)/)
-        .map((part, i) =>
-          part.startsWith("`") && part.endsWith("`") && part.length > 1 ? (
-            <code key={i}>{part.slice(1, -1)}</code>
-          ) : (
-            <Fragment key={i}>{part}</Fragment>
-          ),
-        )}
+      {text.split(/(`[^`]+`)/).map((part, i) =>
+        part.startsWith("`") && part.endsWith("`") && part.length > 1 ? (
+          <code key={i} translate="no">
+            {part.slice(1, -1)}
+          </code>
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        ),
+      )}
     </>
   );
 }
@@ -30,7 +30,7 @@ export function PropsTable({
   name: string;
   rows: readonly PropRow[];
 }) {
-  const t = useSiteCopy().kit.components;
+  const t = useCatalogueCopy();
   return (
     <div className="cat-props-scroll">
       <table className="cat-props-table">
@@ -47,16 +47,26 @@ export function PropsTable({
           {rows.map((row) => (
             <tr key={row.name}>
               <th scope="row">
-                <code>{row.name}</code>
+                <code lang="en" translate="no">
+                  {row.name}
+                </code>
                 {row.required && (
                   <span className="cat-required">{t.required}</span>
                 )}
               </th>
               <td data-label={t.columns.type}>
-                <code>{row.type}</code>
+                <code lang="en" translate="no">
+                  {row.type}
+                </code>
               </td>
               <td data-label={t.columns.default}>
-                {row.default ? <code>{row.default}</code> : "–"}
+                {row.default ? (
+                  <code lang="en" translate="no">
+                    {row.default}
+                  </code>
+                ) : (
+                  "–"
+                )}
               </td>
               <td data-label={t.columns.description} lang="en">
                 <InlineCode text={row.description} />

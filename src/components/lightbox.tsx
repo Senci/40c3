@@ -3,6 +3,7 @@ import {
   useEffect,
   useEffectEvent,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -22,28 +23,91 @@ export function Kbd({ className = "", ...props }: KbdProps) {
 
 /* ---------- Toolbar ---------- */
 export type ToolbarProps = ComponentProps<"div"> & { label: string };
-/** `role="toolbar"` with one tab stop; Left/Right/Home/End move between its buttons. */
+
+/** Enabled buttons that are actually shown (CSS may fold some away on narrow screens). */
+const toolbarItems = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")].filter(
+    (b) => b.checkVisibility?.() ?? true,
+  );
+
+/**
+ * `role="toolbar"` with one tab stop (WAI-ARIA roving tabindex): Tab enters on the
+ * last used button, Left/Right/Home/End move between the enabled, visible buttons,
+ * and Tab leaves. Other keys bubble, so shortcuts around it keep working.
+ */
 export function Toolbar({
   label,
   className = "",
   onKeyDown,
+  onFocus,
+  ref,
   ...props
 }: ToolbarProps) {
+  const root = useRef<HTMLDivElement | null>(null);
+  const current = useRef<HTMLButtonElement | null>(null);
+  // Exactly one usable button keeps tabIndex 0: the remembered one while it is
+  // still usable, else the first. Runs after renders and on DOM/size changes.
+  const sync = useCallback(() => {
+    const el = root.current;
+    if (!el) return;
+    const items = toolbarItems(el);
+    const keep =
+      current.current && items.includes(current.current)
+        ? current.current
+        : (items[0] ?? null);
+    current.current = keep;
+    for (const button of el.querySelectorAll<HTMLButtonElement>("button")) {
+      const index = button === keep ? 0 : -1;
+      if (button.tabIndex !== index) button.tabIndex = index;
+    }
+  }, []);
+  useLayoutEffect(sync);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const mutations =
+      typeof MutationObserver === "undefined"
+        ? null
+        : new MutationObserver(sync);
+    mutations?.observe(el, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["disabled", "hidden", "class", "style"],
+    });
+    // folded tools appear and disappear with the toolbar's size
+    const sizes =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    sizes?.observe(el);
+    return () => {
+      mutations?.disconnect();
+      sizes?.disconnect();
+    };
+  }, [sync]);
   return (
     <div
       role="toolbar"
       aria-label={label}
       className={`c40-toolbar ${className}`}
+      ref={(node) => {
+        root.current = node;
+        if (typeof ref === "function") return ref(node);
+        if (ref) ref.current = node;
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        // a click or programmatic focus moves the tab stop too
+        const button = (event.target as Element).closest?.("button");
+        if (button && button !== current.current) {
+          current.current = button;
+          sync();
+        }
+      }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
         if (event.defaultPrevented || !keys.includes(event.key)) return;
-        // skip buttons hidden by CSS (e.g. collapsed tools on narrow screens)
-        const buttons = [
-          ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
-            "button:not(:disabled)",
-          ),
-        ].filter((b) => b.checkVisibility?.() ?? true);
+        const buttons = toolbarItems(event.currentTarget);
         const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
         if (at < 0) return;
         event.preventDefault();
@@ -55,7 +119,11 @@ export function Toolbar({
               ? buttons.length - 1
               : (at + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) %
                 buttons.length;
-        buttons[next]?.focus();
+        const target = buttons[next];
+        if (!target) return;
+        current.current = target;
+        sync();
+        target.focus();
       }}
       {...props}
     />

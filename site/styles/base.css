@@ -325,6 +325,15 @@ body {
 .usage [role="status"]:empty {
   display: none;
 }
+.usage-swap {
+  display: inline-grid;
+}
+.usage-swap > * {
+  grid-area: 1 / 1;
+}
+.usage-swap > [data-off] {
+  visibility: hidden;
+}
 .fig {
   font-weight: 700;
   color: var(--c40-muted);

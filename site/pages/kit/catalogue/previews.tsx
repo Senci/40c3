@@ -1,6 +1,6 @@
 // Small live previews for the catalogue, one per entry. They mount lazily (see
 // entry.tsx), stay cheap and use the kit's own components only. Every visible
-// string comes from site/i18n.ts (`kit.components.demo`).
+// string comes from ./copy.ts (`demo`).
 import { useRef, useState } from "react";
 import {
   Artwork,
@@ -57,10 +57,11 @@ import {
   type CitizenPartName,
   type CitizenSpec,
   type XY,
+  type ZoomPanHandle,
 } from "../../../../src";
-import { useSiteCopy } from "../../../i18n";
+import { useCatalogueCopy } from "./copy";
 
-const useDemo = () => useSiteCopy().kit.components.demo;
+const useDemo = () => useCatalogueCopy().demo;
 
 /** A one-line code-style readout, e.g. `phase → "idle"`. */
 function Readout({ expr, value }: { expr: string; value: string }) {
@@ -268,7 +269,7 @@ export function OptionGridPreview() {
       label={d.tool}
       value={tool}
       onChange={setTool}
-      tile={64}
+      tile={80}
       options={icons.map((name, i) => ({
         value: name,
         label: d.toolNames[i]!,
@@ -338,10 +339,7 @@ export function BannerPreview() {
 export function PatternPreview() {
   const d = useDemo();
   return (
-    <Pattern
-      asset="Assets/Patterns/Pattern_Oscilloscope.svg"
-      className="cat-pattern"
-    >
+    <Pattern asset="Assets/Patterns/Pattern0.svg" className="cat-pattern">
       <strong>{d.patternText}</strong>
     </Pattern>
   );
@@ -438,18 +436,49 @@ export function LightboxPreview() {
     </>
   );
 }
+/** Keyboard users drive the viewport through its `ref`, as the a11y note advises. */
 export function ZoomPanPreview() {
   const d = useDemo();
+  const view = useRef<ZoomPanHandle>(null);
   const [scale, setScale] = useState(1);
   return (
     <div className="cat-zoompan">
       <ZoomPan
-        src={artwork["Assets/Citizens/Barbara.svg"]}
+        ref={view}
+        src={artwork["Assets/Boxes/Box_Blinken.svg"]}
         alt={d.zoomAlt}
         maxScale={6}
-        onViewChange={(view) => setScale(view.scale)}
+        onViewChange={(next) => setScale(next.scale)}
       />
-      <Readout expr="view.scale" value={scale.toFixed(2)} />
+      <div className="cat-toolbar">
+        <Toolbar label={d.zoomTools}>
+          <IconButton
+            variant="outline"
+            icon="zoom-out"
+            label={d.zoomOut}
+            onClick={() => view.current?.zoomBy(1 / 1.5)}
+          />
+          <IconButton
+            variant="outline"
+            icon="zoom-in"
+            label={d.zoomIn}
+            onClick={() => view.current?.zoomBy(1.5)}
+          />
+          <IconButton
+            variant="outline"
+            icon="rotate-cw"
+            label={d.rotate}
+            onClick={() => view.current?.rotateBy(90)}
+          />
+          <IconButton
+            variant="outline"
+            icon="scan"
+            label={d.fit}
+            onClick={() => view.current?.fit()}
+          />
+        </Toolbar>
+        <Readout expr="view.scale" value={scale.toFixed(2)} />
+      </div>
     </div>
   );
 }
@@ -516,7 +545,12 @@ export function ChaospostPreview() {
 }
 export function TypeLinePreview() {
   const d = useDemo();
-  return <TypeLine lines={d.typeLines} />;
+  // on a solid terminal strip: the eraser is painted in the page background
+  return (
+    <div className="cat-terminal">
+      <TypeLine lines={d.typeLines} background="var(--c40-bg)" />
+    </div>
+  );
 }
 export function SparklesPreview() {
   return <Sparkles height={96} count={12} />;

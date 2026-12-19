@@ -7,11 +7,44 @@
 .catalogue .section-lead {
   margin-block: 0 var(--space-l);
 }
+.catalogue .cat-api-note {
+  margin-block: calc(-1 * var(--space-s)) var(--space-l);
+  font-size: var(--step-label);
+}
+/* DOM order is search, skip link, index, entries (search is the first tab stop);
+   the grid puts the index beside or above the entries. */
 .cat-layout {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "tools" "index" "main";
   gap: var(--space-m) var(--space-l);
   align-items: start;
+}
+.cat-tools {
+  grid-area: tools;
+}
+.cat-index {
+  grid-area: index;
+}
+.cat-main {
+  grid-area: main;
+}
+.cat-skip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 5;
+  padding: 10px 14px;
+  background: var(--color-primary);
+  color: var(--color-dark);
+  font-weight: 700;
+  font-size: var(--step-label);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cat-skip:focus {
+  clip-path: none;
 }
 
 /* ---------- index: a chip row on narrow screens ---------- */
@@ -24,16 +57,47 @@
   background: var(--c40-bg);
   border-block-end: 1px solid var(--c40-line);
 }
+.cat-index {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .cat-index ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .cat-index-groups {
+  flex: 1;
+  min-inline-size: 0;
   display: flex;
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: thin;
+}
+.cat-index-search {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: var(--tap);
+  padding: 6px 10px;
+  border: 1px solid var(--c40-fg);
+  background: var(--c40-bg);
+  color: var(--c40-fg);
+  font: inherit;
+  font-size: var(--step-label);
+  font-weight: 700;
+  cursor: pointer;
+}
+.cat-index-search svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.cat-index-empty {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: var(--step-label);
 }
 .cat-index-groups > li {
   flex: none;
@@ -56,6 +120,16 @@
 .cat-index-cat:hover {
   border-color: var(--c40-fg);
 }
+/* scroll spy: where you are, filled (not only coloured: also bold and framed) */
+.cat-index-cat[aria-current] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-dark);
+}
+.cat-index-cat[aria-current] .cat-index-count {
+  background: var(--color-dark);
+  color: var(--color-primary);
+}
 .cat-index-count,
 .cat-group-count {
   font-weight: 700;
@@ -66,12 +140,16 @@
   line-height: 1.4;
 }
 
-/* ---------- index: a sticky sidebar from ~60rem ---------- */
-@container catalogue (min-width: 60rem) {
+/* ---------- index: a sticky sidebar from ~52rem ---------- */
+@container catalogue (min-width: 52rem) {
   .cat-layout {
     grid-template-columns: 13.5rem minmax(0, 1fr);
+    grid-template-areas: "index tools" "index main";
+    grid-template-rows: auto 1fr;
   }
   .cat-index {
+    display: block;
+    align-self: start;
     inset-block-start: var(--space-s);
     max-block-size: calc(100vh - 2 * var(--space-s));
     max-block-size: calc(100dvh - 2 * var(--space-s));
@@ -87,12 +165,18 @@
     gap: var(--space-s);
     overflow: visible;
   }
+  .cat-index-search {
+    display: none;
+  }
   .cat-index-cat {
     min-block-size: 28px;
     padding: 0;
     border: 0;
     text-decoration: underline;
     text-underline-offset: 4px;
+  }
+  .cat-index-cat[aria-current] {
+    padding-inline: 4px;
   }
   .cat-index-names {
     display: grid;
@@ -110,6 +194,11 @@
   .cat-index-names a:hover {
     border-inline-start-color: var(--color-primary);
     text-decoration: underline;
+  }
+  .cat-index-names a[aria-current] {
+    padding-inline-start: 10px;
+    border-inline-start: 3px solid var(--color-primary);
+    font-weight: 700;
   }
 }
 
@@ -159,10 +248,6 @@
   max-inline-size: 60ch;
   line-height: 1.7;
 }
-.cat-api-note {
-  margin-block-start: var(--space-l);
-  font-size: var(--step-label);
-}
 
 /* ---------- categories ---------- */
 .cat-group {
@@ -197,10 +282,23 @@
   min-inline-size: 0;
   border: 1px solid var(--c40-line);
   background: var(--c40-bg);
-  /* off-screen entries skip layout and paint until scrolled near */
+  /* Off-screen entries skip layout and paint until scrolled near. The estimate
+     is close to a real closed card, and `auto` makes the browser remember each
+     card's real size once it has been rendered, so jumps land where they aim. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 26rem;
+  contain-intrinsic-size: auto 27rem;
   scroll-margin-block-start: 4.5rem;
+}
+/* stacked cards (preview above the text) are taller: measured averages */
+@container catalogue (max-width: 46rem) {
+  .cat-entry {
+    contain-intrinsic-size: auto 41rem;
+  }
+}
+@container catalogue (min-width: 52rem) and (max-width: 62rem) {
+  .cat-entry {
+    contain-intrinsic-size: auto 35rem;
+  }
 }
 .cat-entry:focus-visible {
   outline-offset: 2px;
@@ -244,9 +342,11 @@
 }
 .cat-preview {
   display: grid;
-  align-items: center;
+  /* top-aligned: the placeholder and the mounted preview start at the same spot */
+  align-items: start;
   min-inline-size: 0;
-  min-block-size: 9rem;
+  /* the mounted preview's height, reserved up front (entries.tsx previewSize) */
+  min-block-size: var(--cat-preview-narrow, 9rem);
   padding: var(--space-m);
   border-block-end: 1px solid var(--c40-line);
   background-color: var(--c40-surface);
@@ -301,6 +401,8 @@
 }
 .cat-entry code {
   font-family: Hack, ui-monospace, monospace;
+  /* identifiers never get an automatic hyphen (`ca-nUndo`) */
+  hyphens: manual;
 }
 .cat-a11y code,
 .cat-props-table td code {
@@ -318,6 +420,11 @@
 .cat-deep-dive svg {
   inline-size: 16px;
   block-size: 16px;
+}
+@container (min-width: 30rem) {
+  .cat-preview {
+    min-block-size: var(--cat-preview-wide, 9rem);
+  }
 }
 @container (min-width: 46rem) {
   .cat-entry-body {
@@ -612,10 +719,27 @@
   block-size: 100%;
   object-fit: contain;
 }
+/* a radar: the boxed screen stays put, only the beam inside it sweeps */
 .cat-loop {
+  position: relative;
+  overflow: hidden;
   inline-size: 64px;
   block-size: 64px;
   border: 1px solid var(--c40-line);
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 30%,
+      var(--c40-line) 30% calc(30% + 1px),
+      transparent 0
+    ),
+    var(--c40-bg);
+}
+.cat-loop::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
   background: conic-gradient(
     from 0deg,
     var(--color-primary) 0 12%,
@@ -623,10 +747,10 @@
   );
   animation: cat-sweep 2s linear infinite;
 }
-.cat-loop[data-playing="false"] {
+.cat-loop[data-playing="false"]::before {
   animation-play-state: paused;
 }
-.cat-loop[data-reduced] {
+.cat-loop[data-reduced]::before {
   animation: none;
 }
 @keyframes cat-sweep {
@@ -634,6 +758,48 @@
     transform: rotate(1turn);
   }
 }
+.cat-terminal {
+  padding: 12px;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-bg);
+}
+.cat-pattern.c40-pattern > img {
+  opacity: 0.25;
+}
+
+/* ---------- helpers & constants ---------- */
+.cat-helpers > p {
+  max-inline-size: 70ch;
+  margin-block: 0 var(--space-m);
+  font-size: var(--step-label);
+  line-height: 1.7;
+}
+.cat-helper-list {
+  margin-block-end: var(--space-m);
+}
+.c40 .cat-helper-list h4 {
+  margin: 0 0 8px;
+  font-size: var(--step-label);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cat-helper-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cat-helper-list code {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid var(--c40-line);
+  font-size: var(--step-label);
+  overflow-wrap: anywhere;
+}
+
 .cat-locales {
   list-style: none;
   margin: 0;

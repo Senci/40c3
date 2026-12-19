@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent,
 } from "react";
 import type { CitizenSpec } from "../../citizen/citizen";
 import { shuffleCitizen } from "../../citizen/shuffle";
@@ -28,9 +29,11 @@ export type CitizenCrowdProps = {
   /** Accessible description; without it (and without `onSelect`) the crowd is decorative. */
   label?: string;
   /**
-   * Makes every citizen a real button (e.g. "open in the generator"). Hovering or
-   * focusing the crowd pauses the band (WCAG 2.2.2) and the hovered citizen hops.
-   * Receives the citizen as generated, background and frame included.
+   * Makes every citizen a real button (e.g. "open in the generator"), grouped as one
+   * `role="toolbar"` with a single tab stop: Left/Right/Home/End move between the
+   * citizens and bring the focused one fully into the band, Enter/Space picks it.
+   * Hovering or focusing the crowd pauses the band (WCAG 2.2.2) and the hovered
+   * citizen hops. Receives the citizen as generated, background and frame included.
    */
   onSelect?: (spec: CitizenSpec) => void;
   /** Accessible name and tooltip per citizen; default "Edit citizen N in generator". */
@@ -140,6 +143,62 @@ export function CitizenCrowd({
     return () => observer.disconnect();
   }, []);
   const copies = Math.max(2, Math.ceil(width / Math.max(1, lap)) + 1);
+  // roving tabindex: the crowd is one tab stop; arrows move between citizens
+  const [active, setActive] = useState(0);
+  const current = Math.min(active, members.length - 1);
+  const buttons = () => [
+    ...(ref.current?.querySelectorAll<HTMLButtonElement>(
+      ".c40-crowd-lane:first-child > button",
+    ) ?? []),
+  ];
+  // Bring a focused citizen wholly into the band. The march is paused while the
+  // crowd has focus, so wind it to where the citizen stands mid-band (it resumes
+  // from there, no jump); without a march (reduced motion) scroll the band.
+  const reveal = (button: HTMLElement) => {
+    const root = ref.current;
+    const track = root?.firstElementChild as HTMLElement | null;
+    if (!root || !track) return;
+    root.scrollLeft = 0;
+    const band = root.getBoundingClientRect();
+    const march = track
+      .getAnimations?.()
+      ?.find(
+        (a) =>
+          (a as CSSAnimation).animationName === "c40-crowd-march" &&
+          a.effect?.getComputedTiming().duration,
+      );
+    if (march && lap > 0) {
+      const at =
+        button.getBoundingClientRect().left -
+        track.getBoundingClientRect().left;
+      const shift = Math.min(
+        lap,
+        Math.max(0, at + button.offsetWidth / 2 - band.width / 2),
+      );
+      const duration = Number(march.effect!.getComputedTiming().duration);
+      const progress = shift / lap;
+      march.currentTime = (reverse ? 1 - progress : progress) * duration;
+    }
+    const box = button.getBoundingClientRect();
+    if (box.left < band.left) root.scrollLeft -= band.left - box.left;
+    else if (box.right > band.right) root.scrollLeft += box.right - band.right;
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    const list = buttons();
+    const at = list.indexOf(event.currentTarget);
+    if (at < 0) return;
+    event.preventDefault();
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? list.length - 1
+          : (at + (event.key === "ArrowRight" ? 1 : -1) + list.length) %
+            list.length;
+    list[next]?.focus({ preventScroll: true });
+  };
   const style = {
     "--crowd-size": `${size}px`,
     "--crowd-lap": `${lap.toFixed(2)}px`,
@@ -177,7 +236,14 @@ export function CitizenCrowd({
             {...props}
             aria-label={name}
             title={name}
+            tabIndex={i === current ? 0 : -1}
             onClick={() => onSelect(m.source)}
+            onKeyDown={onKeyDown}
+            onFocus={(event) => {
+              // a click or Tab lands here too: this citizen keeps the tab stop
+              setActive(i);
+              reveal(event.currentTarget);
+            }}
           >
             {image}
           </button>
@@ -192,7 +258,7 @@ export function CitizenCrowd({
   const a11y = onSelect
     ? {
         ...loopData(state),
-        role: "group" as const,
+        role: "toolbar" as const,
         "aria-label": label ?? t.label,
       }
     : loopAttrs(state, label);
@@ -207,8 +273,8 @@ export function CitizenCrowd({
       onBlur={
         onSelect
           ? (event) => {
-              // focus scrolls the clipped band to reveal a citizen; reset when leaving so
-              // the marquee copy still covers the seam
+              // focus may scroll the clipped band to reveal a citizen; reset when
+              // leaving so the marquee copy still covers the seam
               const root = event.currentTarget;
               if (!root.contains(event.relatedTarget as HTMLElement | null))
                 root.scrollLeft = 0;

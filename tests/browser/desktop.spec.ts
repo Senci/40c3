@@ -91,7 +91,8 @@ test("screenshot lightbox: zoom, vim keys, command line, yank link", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/#/desktop");
   await page.getByRole("button", { name: /^Zoom: LUKS2 disk unlock$/ }).click();
-  const dialog = page.getByRole("dialog");
+  // one viewer for screenshots, avatars and wallpapers alike: a neutral name
+  const dialog = page.getByRole("dialog", { name: "Image viewer" });
   await expect(dialog).toBeVisible();
   const pos = dialog.locator(".c40-lightbox-pos");
   await expect(pos).toContainText(/^3\/\d+/);
@@ -183,7 +184,9 @@ test("downloads link the latest release assets, in English and German", async ({
     "40C3-terminals.zip",
     "40C3-boot-lock.zip",
   ];
-  const latest = "https://github.com/Senci/40c3/releases/latest/download/";
+  // pinned to the tag, not releases/latest (a later release may lack these files)
+  const latest =
+    "https://github.com/Senci/40c3/releases/download/desktop-theme-v1/";
   for (const [path, label, heading] of [
     ["/#/desktop", (f: string) => `Download ${f}`, "Ready-made. No clone."],
     [
@@ -199,7 +202,9 @@ test("downloads link the latest release assets, in English and German", async ({
       .getByRole("link", { name: "Downloads" })
       .click();
     await expect(page.getByRole("heading", { name: heading })).toBeInViewport();
-    const links = section.locator('a[href*="/releases/latest/download/40C3-"]');
+    const links = section.locator(
+      'a[href*="/releases/download/desktop-theme-v1/40C3-"]',
+    );
     await expect(links).toHaveCount(assets.length);
     for (const file of assets) {
       const link = section.getByRole("link", {

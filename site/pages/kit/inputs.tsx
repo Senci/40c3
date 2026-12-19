@@ -22,7 +22,7 @@ import {
   type CitizenSpec,
   type XY,
 } from "../../../src";
-import { useSiteCopy } from "../../i18n";
+import { useLang, useSiteCopy, type Lang } from "../../i18n";
 import { CopyUsage } from "../../shared/copy-usage";
 
 type Backdrop = "none" | CitizenPattern;
@@ -42,11 +42,10 @@ const start: Rig = {
   backdrop: "none",
   head: "Head/Head_Cat",
 };
-const heads = (citizenOptions("Head") as CitizenPartName[])
-  .slice(0, 8)
-  .map((value) => ({
+const headsIn = (lang: Lang) =>
+  (citizenOptions("Head") as CitizenPartName[]).slice(0, 8).map((value) => ({
     value,
-    label: partLabel(value),
+    label: partLabel(value, lang),
     thumb: citizenParts[value],
   }));
 const patterns: Backdrop[] = [
@@ -150,6 +149,7 @@ type RecipeName = keyof ReturnType<
 
 export function Inputs() {
   const copy = useSiteCopy().kit.inputs;
+  const heads = headsIn(useLang());
   const backdrops: { value: Backdrop; label: string }[] = [
     { value: "none", label: copy.plain },
     ...patterns.map((value, i) => ({

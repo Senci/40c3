@@ -157,7 +157,7 @@ test("Lightbox chrome and :help in German", async ({ page }) => {
     .getByRole("button", { name: "Vergrößern: Limine-Bootmenü" })
     .click();
   const viewer = page.getByRole("dialog", {
-    name: "Screenshot-Betrachter: Limine-Bootmenü",
+    name: "Bildbetrachter: Limine-Bootmenü",
   });
   await expect(viewer).toBeVisible();
   await expect(
@@ -201,6 +201,15 @@ test("the Citizen generator in German", async ({ page }) => {
   await expect(
     rail.getByRole("button", { name: "Kopf komplett sperren" }),
   ).toBeVisible();
+  // part names are German too: "Augen 7", "Katze", never "Eyes 7" or "Cat"
+  await expect(rail).not.toContainText(/\b(Eyes|Mouth|Nose) \d/);
+  for (const name of ["Katze", "Einhorn", "Schädel", "Rund 0", "Ritter"])
+    await expect(
+      page.getByRole("radio", { name, exact: true }).first(),
+    ).toBeAttached();
+  await expect(
+    page.getByRole("radio", { name: "Skull", exact: true }),
+  ).toHaveCount(0);
   // the inspector tabs for the selected head
   const tabs = page.getByRole("tablist", { name: "Kopf: Einstellungen" });
   for (const tab of ["Teil", "Farbe", "Position"])

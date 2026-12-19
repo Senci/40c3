@@ -11,7 +11,13 @@ declare module "gifenc" {
       index: Uint8Array,
       width: number,
       height: number,
-      opts: { palette: Palette; delay?: number; repeat?: number },
+      opts: {
+        palette: Palette;
+        delay?: number;
+        repeat?: number;
+        transparent?: boolean;
+        transparentIndex?: number;
+      },
     ): void;
     finish(): void;
     bytes(): Uint8Array<ArrayBuffer>;

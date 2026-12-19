@@ -67,8 +67,24 @@ function save(blob: Blob, file: string): ExportResult {
 }
 
 /**
- * Download the citizen. `round` gives SVG and PNG transparent corners; the
- * GIF stays square (GIF has no soft alpha, and Mastodon crops avatars itself).
+ * Pixels outside the inscribed circle of a `size`² frame: the GIF's round crop.
+ * GIF has 1-bit alpha only, so the edge is hard; inside, nothing changes.
+ */
+export function outsideCircle(size: number): Uint8Array {
+  const mask = new Uint8Array(size * size);
+  const r = size / 2;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const dx = x + 0.5 - r;
+      const dy = y + 0.5 - r;
+      if (dx * dx + dy * dy > r * r) mask[y * size + x] = 1;
+    }
+  return mask;
+}
+
+/**
+ * Download the citizen. `round` gives SVG and PNG soft transparent corners and
+ * the GIF hard-edged transparent ones (GIF has 1-bit alpha).
  */
 export async function exportCitizen(
   spec: CitizenSpec,
@@ -107,14 +123,24 @@ export async function exportCitizen(
       frames[Math.floor((j * FRAMES) / 4)] ?? frames[0]!,
       j * size * size * 4,
     );
-  const palette = quantize(sample, 128);
+  // 255 colours for the citizen (less banding than the old 128), plus one
+  // transparent slot for the round crop's corners
+  const colours = quantize(sample, round ? 255 : 256);
+  const clear = colours.length;
+  const palette = round ? [...colours, [0, 0, 0]] : colours;
+  const outside = round ? outsideCircle(size) : null;
   const gif = GIFEncoder();
-  for (const data of frames)
-    gif.writeFrame(applyPalette(data, palette), size, size, {
+  for (const data of frames) {
+    const index = applyPalette(data, colours);
+    if (outside)
+      for (let i = 0; i < index.length; i++) if (outside[i]) index[i] = clear;
+    gif.writeFrame(index, size, size, {
       palette,
       delay: FRAME_MS,
       repeat: 0,
+      ...(outside ? { transparent: true, transparentIndex: clear } : {}),
     });
+  }
   gif.finish();
   return save(new Blob([gif.bytes()], { type: "image/gif" }), `${name}.gif`);
 }

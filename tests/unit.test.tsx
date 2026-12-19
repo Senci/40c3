@@ -1790,3 +1790,32 @@ test("catalogue docs: real TypeScript, complete snippets, copy out of the entry 
   // the LocaleProvider example overrides something visible
   expect(entries.LocaleProvider.usage).not.toContain('label: "Würfeln"');
 });
+
+test("partLabel names parts in English and German", () => {
+  expect(lib.partLabel("Eyes/Eyes7")).toBe("Eyes 7");
+  expect(lib.partLabel("Eyes/Eyes7", "de")).toBe("Augen 7");
+  expect(lib.partLabel("Head/Head_Round0", "de")).toBe("Rund 0");
+  expect(lib.partLabel("Head/Head_Skull", "de")).toBe("Schädel");
+  expect(lib.partLabel("Deco_Body/DecoBody_MagicWand", "de")).toBe(
+    "Zauberstab",
+  );
+  expect(lib.partLabel("Deco_Body/DecoBody_Agent_DECKT", "de")).toBe(
+    "Agent DECKT",
+  );
+  // every part has a German name; only words that are German too stay as they are
+  const same = new Set([
+    "Hoodie",
+    "Punk",
+    "GNOME",
+    "Agent DECKT",
+    "Mate",
+    "Horn",
+    "Headset",
+  ]);
+  for (const name of Object.keys(lib.citizenParts)) {
+    const en = lib.partLabel(name);
+    const de = lib.partLabel(name, "de");
+    expect(de, name).not.toMatch(/\b(Eyes|Mouth|Nose)\b/);
+    if (de === en) expect(same.has(en.replace(/ \d+$/, "")), name).toBe(true);
+  }
+});

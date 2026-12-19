@@ -53,6 +53,8 @@ function syncSection(event: SyntheticEvent) {
   const id = sections.find((name) => tab.id.endsWith(`-tab-${name}`));
   if (!id || parseKitHash(window.location.hash)?.tab === id) return;
   replaceUrl(routeHref({ page: "kit", section: id }));
+  // the tab is already where the user is: the new hash must not land again
+  claimHash(window.location.hash);
 }
 
 /** 25 May: Towel Day. */

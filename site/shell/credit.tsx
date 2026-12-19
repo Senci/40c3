@@ -40,9 +40,16 @@ export function SourceLink() {
 /** Shell command to get the desktop theme files. */
 export const cloneCommand = `git clone ${repo} && cd 40c3/themes`;
 
-/** Ready-made desktop theme archive from the newest GitHub release (desktop-theme-v1 …). */
-export const releaseAsset = (file: string) =>
-  `${repo}/releases/latest/download/${encodeURIComponent(file)}`;
+/**
+ * The release the desktop downloads come from. Pinned (not `releases/latest`):
+ * a later release without these assets (say, a kit npm release) must not break
+ * the links or the sizes the page states. Bump with scripts/release-themes.sh.
+ */
+export const desktopRelease = "desktop-theme-v1";
 
-/** The newest release page (notes, every asset, checksums). */
-export const releasePage = `${repo}/releases/latest`;
+/** A ready-made desktop theme archive from that release. */
+export const releaseAsset = (file: string) =>
+  `${repo}/releases/download/${desktopRelease}/${encodeURIComponent(file)}`;
+
+/** That release's page (notes, every asset, checksums). */
+export const releasePage = `${repo}/releases/tag/${desktopRelease}`;

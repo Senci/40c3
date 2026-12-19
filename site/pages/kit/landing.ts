@@ -29,7 +29,8 @@ export function parseKitHash(hash: string) {
   } catch {
     /* keep it raw */
   }
-  return { tab: tab || "components", target: name };
+  // `explicit`: the hash names a tab (`#/kit/graphics`), not just the page (`#/`)
+  return { tab: tab || "components", target: name, explicit: tab !== "" };
 }
 
 const tabButton = (tab: string) =>
@@ -47,7 +48,10 @@ export function findKitTarget(tab: string, target: string): HTMLElement | null {
 
 /**
  * Show the tab of `hash` and land on its target once it is rendered and visible
- * (lazy tabs such as Motion need a few frames). Returns false for non-kit hashes.
+ * (lazy tabs such as Motion need a few frames). A bare tab link (`#/kit/graphics`)
+ * lands on its selected tab, so the panel starts right below it instead of
+ * screens down under the hero. Tab clicks claim their hash first and never land.
+ * Returns false for non-kit hashes.
  */
 export function followKitHash(hash: string): boolean {
   const route = parseKitHash(hash);
@@ -55,12 +59,19 @@ export function followKitHash(hash: string): boolean {
   landed = hash;
   const button = tabButton(route.tab);
   if (button && button.getAttribute("aria-selected") !== "true") button.click();
-  if (!route.target) return true;
+  if (!route.target && !route.explicit) return true;
   let tries = 0;
   const attempt = () => {
     if (landed !== hash) return; // a newer navigation took over
-    const el = findKitTarget(route.tab, route.target);
-    if (el && (el.checkVisibility?.() ?? true)) return landOn(el);
+    const el = route.target
+      ? findKitTarget(route.tab, route.target)
+      : tabButton(route.tab);
+    if (
+      el &&
+      (el.checkVisibility?.() ?? true) &&
+      (route.target || el.getAttribute("aria-selected") === "true")
+    )
+      return landOn(el);
     if (++tries < 180) requestAnimationFrame(attempt);
   };
   requestAnimationFrame(attempt);

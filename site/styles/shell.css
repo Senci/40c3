@@ -12,54 +12,142 @@
 .skip:focus {
   transform: none;
 }
+/* Header: brand, page tabs, actions. `.site-head` is a size container, so the
+   bar picks its layout from its own width (not the viewport): below 77.5rem the
+   page tabs get a row of their own; the brand and the install label adapt to
+   the room they actually have. Install appears left of the right-aligned
+   switches and never changes the bar's height, so it shifts nothing (CLS). */
 .site-header {
   position: relative;
   box-sizing: border-box;
   inline-size: 100%;
-  /* full-bleed bar; the folded source corner owns the top-right 96px */
-  padding-block-start: env(safe-area-inset-top, 0px);
-  padding-inline: var(--bleed-start)
-    max(calc(var(--gutter-end) + 96px), var(--bleed-end));
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "brand nav toggle";
-  align-items: center;
-  column-gap: var(--space-l);
   border-block-end: 1px solid var(--c40-line);
 }
+.site-head {
+  container: site-head / inline-size;
+  position: relative;
+}
+/* stacked (default): brand + actions, the three page tabs as an equal grid below */
 .site-bar {
-  display: contents;
+  /* clear of the 76px folded source corner (its stepped edge reaches 66px in at
+     the buttons' top) */
+  --head-start: var(--gutter-start);
+  --head-end: max(var(--gutter-end), 68px);
+  display: grid;
+  /* brand, then one column per action: Install fills its own column when it
+     arrives, so the switches right of it and the bar's height never move */
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    "brand install lang theme"
+    "nav nav nav nav";
+  align-items: center;
+  column-gap: 6px;
+  padding-block-start: env(safe-area-inset-top, 0px);
+  padding-inline: var(--head-start) var(--head-end);
+}
+.site-head .c40-corner {
+  inline-size: 76px;
+  block-size: 76px;
+}
+.site-brand {
+  grid-area: brand;
+  margin-inline-end: 6px;
+  /* the wordmark shows as much of itself as fits (see the brand queries) */
+  container: brand / inline-size;
+  min-inline-size: 0;
 }
 .wordmark {
-  grid-area: brand;
   display: flex;
+  inline-size: fit-content;
   align-items: center;
-  gap: 16px;
-  min-block-size: var(--tap);
-  padding-block: 20px;
+  gap: 10px;
+  box-sizing: border-box;
+  min-block-size: 76px;
+  padding-block: 14px;
   text-decoration: none;
   font-size: var(--step-label);
   letter-spacing: 0.04em;
 }
 .wordmark img {
-  inline-size: 64px;
+  flex: none;
+  inline-size: 46px;
   block-size: 40px;
 }
-/* theme toggle, install button and (next phase) the DE/EN switch */
+.wordmark > span {
+  display: grid;
+}
+@container brand (max-width: 13.5rem) {
+  .wordmark .muted {
+    display: none;
+  }
+}
+/* too narrow for even "MODEL / CITIZENS": the logo alone (the link keeps its name) */
+@container brand (max-width: 7.5rem) {
+  .wordmark > span {
+    display: none;
+  }
+}
 .site-actions {
-  grid-area: toggle;
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
+  display: contents;
+}
+/* (the language switch's tooltip anchor is `display: contents` too) */
+.site-actions .install-app {
+  grid-area: install;
+}
+.site-actions .lang-switch {
+  grid-area: lang;
+}
+.site-actions .theme-toggle {
+  grid-area: theme;
+}
+.site-actions .c40-button {
+  box-sizing: border-box;
+  min-block-size: var(--tap);
+  block-size: var(--tap);
+  padding-block: 0;
+}
+.site-actions .theme-toggle {
+  inline-size: var(--tap);
+  padding-inline: 0;
 }
 .install-app {
-  min-block-size: var(--tap);
   font-size: var(--step-label);
   white-space: nowrap;
 }
 .install-app svg {
   inline-size: 16px;
   block-size: 16px;
+}
+/* a narrow bar shows the install button as an icon; its label stays for readers */
+.install-app {
+  inline-size: var(--tap);
+  padding-inline: 0;
+}
+.install-app .install-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container site-head (min-width: 35rem) {
+  .site-bar {
+    column-gap: var(--space-xs);
+  }
+  .site-brand {
+    margin-inline-end: calc(12px - var(--space-xs));
+  }
+  .install-app {
+    inline-size: auto;
+    padding-inline: 18px;
+  }
+  .install-app .install-label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+  }
 }
 /* DE/EN: two joined boxes, the active one filled green (state also in aria-pressed) */
 .lang-switch {
@@ -101,13 +189,18 @@
   grid-area: nav;
   align-self: end;
   min-inline-size: 0;
+  margin-inline: calc(-1 * var(--head-start)) calc(-1 * var(--head-end));
+  border-block-start: 1px solid var(--c40-line);
 }
 .site-nav ul {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.site-nav li + li {
+  border-inline-start: 1px solid var(--c40-line);
 }
 .site-nav a {
   position: relative;
@@ -115,14 +208,101 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-block-size: 48px;
+  min-block-size: 52px;
   block-size: 100%;
-  padding: 10px 22px;
+  padding: 6px 8px;
   border: 1px solid transparent;
   border-block-end: 0;
   color: var(--c40-fg);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+}
+/* wide: one row, the tabs centred on the bar (equal side columns), so neither
+   the brand nor the actions can push them around */
+@container site-head (min-width: 77.5rem) {
+  .site-bar {
+    --head-start: var(--bleed-start);
+    --head-end: max(calc(var(--gutter-end) + 96px), var(--bleed-end));
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "brand nav actions";
+    column-gap: var(--space-l);
+  }
+  .site-brand {
+    margin-inline-end: 0;
+  }
+  /* the actions fill their whole column, right-aligned: Install arriving on
+     the left of the switches moves no box */
+  .site-actions {
+    grid-area: actions;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  .site-head .c40-corner {
+    inline-size: 112px;
+    block-size: 112px;
+  }
+  .wordmark {
+    gap: 16px;
+    min-block-size: 80px;
+    padding-block: 20px;
+  }
+  .wordmark img {
+    inline-size: 64px;
+  }
+  .wordmark > span {
+    display: block;
+    white-space: nowrap;
+  }
+  /* logo 64 + gap 16 + the one-line wordmark ≈ 334px */
+  @container brand (max-width: 21rem) {
+    .wordmark .muted {
+      display: none;
+    }
+  }
+  .site-nav {
+    margin-inline: 0;
+    border-block-start: 0;
+  }
+  .site-nav ul {
+    display: flex;
+  }
+  .site-nav li + li {
+    border-inline-start: 0;
+  }
+  .site-nav a {
+    min-block-size: 48px;
+    padding: 10px 22px;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: nowrap;
+  }
+  /* the tight band of the one-row bar keeps the install button an icon */
+  .install-app {
+    inline-size: var(--tap);
+    padding-inline: 0;
+  }
+  .install-app .install-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+}
+@container site-head (min-width: 96rem) {
+  .install-app {
+    inline-size: auto;
+    padding-inline: 18px;
+  }
+  .install-app .install-label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
+  }
 }
 /* the active tab: filled, bold and a rule that bleeds into the header border */
 .site-nav a[aria-current="page"] {
@@ -321,10 +501,11 @@
   overflow: hidden;
 }
 
-/* Heart of Gold: ↑↑↓↓←→←→BA. Scanlines, phosphor glow, Esc lands. */
+/* Heart of Gold: ↑↑↓↓←→←→BA. Scanlines, phosphor glow, Esc lands. The badge
+   docks bottom-centre, clear of the header's tabs and switches. */
 .hog-badge {
   position: fixed;
-  inset-block-start: max(8px, env(safe-area-inset-top, 0px));
+  inset-block-end: max(16px, env(safe-area-inset-bottom, 0px));
   inset-inline-start: 50%;
   transform: translateX(-50%);
   z-index: 41;
@@ -389,86 +570,6 @@
   }
 }
 
-/* Narrow: brand + actions on one row, the three page tabs as an equal grid below. */
-@media (max-width: 760px) {
-  .site-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "brand toggle"
-      "nav nav";
-    padding-inline: var(--gutter-start) var(--gutter-end);
-    column-gap: 12px;
-  }
-  .wordmark {
-    gap: 10px;
-    padding-block: 14px;
-  }
-  .wordmark img {
-    inline-size: 46px;
-  }
-  .wordmark > span {
-    display: grid;
-  }
-  .site-actions {
-    /* clear of the folded source corner */
-    margin-inline-end: 84px;
-  }
-  .site-nav {
-    margin-inline: calc(-1 * var(--gutter-start)) calc(-1 * var(--gutter-end));
-    border-block-start: 1px solid var(--c40-line);
-  }
-  .site-nav ul {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .site-nav li + li {
-    border-inline-start: 1px solid var(--c40-line);
-  }
-  .site-nav a {
-    min-block-size: 52px;
-    padding: 6px 8px;
-    font-size: 13px;
-    line-height: 1.25;
-    text-align: center;
-    white-space: normal;
-  }
-}
-@media (max-width: 560px) {
-  .wordmark .muted {
-    display: none;
-  }
-  /* the kit's 76px phone corner (its own rule loses to `.c40 .c40-corner`);
-     the brand row is as tall, so the corner never covers a page tab */
-  .site-header .c40-corner {
-    inline-size: 76px;
-    block-size: 76px;
-  }
-  .wordmark {
-    min-block-size: 76px;
-    box-sizing: border-box;
-  }
-  .site-actions {
-    margin-inline-end: 64px;
-  }
-  /* on a phone the install button is an icon with its label kept for readers */
-  .install-app {
-    padding-inline: 10px;
-  }
-  .install-app .install-label {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-@media (max-width: 360px) {
-  .wordmark > span {
-    font-size: var(--step-label);
-    letter-spacing: 0;
-  }
-}
 @media (pointer: coarse) {
   .footer-links a {
     min-block-size: var(--tap);

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Badge, Button, Icon } from "../../../src";
+import { Badge, Button, Icon, partLabel } from "../../../src";
 import {
   Blinkenlights,
   Chaospost,
@@ -12,7 +12,7 @@ import {
 } from "../../../src";
 import { CopyUsage } from "../../shared/copy-usage";
 import { openInGenerator } from "../../shell/hero-citizen";
-import { useSiteCopy } from "../../i18n";
+import { useLang, useSiteCopy } from "../../i18n";
 
 const patterns: readonly BlinkenPattern[] = [
   "text",
@@ -56,6 +56,7 @@ export function MotionSection() {
   const [seed, setSeed] = useState(40);
   const [pattern, setPattern] = useState<BlinkenPattern>("text");
   const [picked, setPicked] = useState("");
+  const lang = useLang();
   const t = useSiteCopy().kit.motion;
   return (
     <section aria-label={t.label}>
@@ -101,8 +102,8 @@ export function MotionSection() {
             onSelect={(spec) => {
               setPicked(
                 t.picked(
-                  spec.head.split("/").pop() ?? "",
-                  spec.body.split("/").pop() ?? "",
+                  partLabel(spec.head, lang),
+                  partLabel(spec.body, lang),
                 ),
               );
               openInGenerator(spec);

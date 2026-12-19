@@ -42,6 +42,10 @@ const en = {
     heartOfGoldOdds: "276,709",
     heartOfGoldTail: " : 1",
     land: "Esc to land",
+    landTouch: "Tap or Esc to land",
+    /** The badge's accessible name: the superscript reads as a power. */
+    heartOfGoldName:
+      "Heart of Gold, improbability two to the power of 276,709 to 1",
     source: "Source code on GitHub: Senci/40c3",
     sourceLink: "Source on GitHub",
     madeAt: [
@@ -311,7 +315,7 @@ const en = {
       usage: (title: string) => `${title} usage`,
       notes: {
         CitizenCrowd:
-          "Generated citizens march past in step; now and then one hops or sways. With onSelect each is a button: hover or focus pauses the band.",
+          "Generated citizens march past in step; now and then one hops or sways. With onSelect each is a button in one tab stop (arrow keys move between them): hover or focus pauses the band.",
         Blinkenlights:
           "An LED wall after Project Blinkenlights: scroll text, Game of Life, Blinkenheart, twinkle.",
         CircuitPulse:
@@ -353,7 +357,7 @@ const en = {
     },
     pictures: (n: number) => `${n} pictures`,
     zoom: (title: string) => `Zoom: ${title}`,
-    viewer: "Screenshot viewer",
+    viewer: "Image viewer",
     sections: {
       boot: {
         index: "01 / POWER ON",
@@ -567,6 +571,9 @@ const de: SiteMessages = {
     heartOfGoldOdds: "276.709",
     heartOfGoldTail: " : 1",
     land: "Esc zum Landen",
+    landTouch: "Tippen oder Esc zum Landen",
+    heartOfGoldName:
+      "Herz aus Gold, Unwahrscheinlichkeit zwei hoch 276.709 zu 1",
     source: "Source-Code auf GitHub: Senci/40c3",
     sourceLink: "Quellcode auf GitHub",
     madeAt: ["Gebaut in Hamburg, im Hackerspace", ", Untergrund seit 2018."],
@@ -841,7 +848,7 @@ const de: SiteMessages = {
       usage: (title: string) => `${title}-Beispiel`,
       notes: {
         CitizenCrowd:
-          "Generierte Citizens marschieren im Gleichschritt vorbei; ab und zu hüpft oder schwankt einer. Mit onSelect wird jeder zum Button: Hover oder Fokus hält das Band an.",
+          "Generierte Citizens marschieren im Gleichschritt vorbei; ab und zu hüpft oder schwankt einer. Mit onSelect wird jeder zum Button in einem Tab-Stopp (Pfeiltasten wechseln): Hover oder Fokus hält das Band an.",
         Blinkenlights:
           "Eine LED-Wand nach Project Blinkenlights: Lauftext, Game of Life, Blinkenheart, Funkeln.",
         CircuitPulse:
@@ -883,7 +890,7 @@ const de: SiteMessages = {
     },
     pictures: (n: number) => `${n} Bilder`,
     zoom: (title: string) => `Vergrößern: ${title}`,
-    viewer: "Screenshot-Betrachter",
+    viewer: "Bildbetrachter",
     sections: {
       boot: {
         index: "01 / STROM AN",

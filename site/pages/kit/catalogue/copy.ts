@@ -201,7 +201,7 @@ const en = {
     },
     CitizenCrowd: {
       purpose: "An endless band of generated citizens marching past.",
-      a11y: "Decorative unless labelled. With `onSelect` every citizen is a button, and hover or focus pauses the band.",
+      a11y: 'Decorative unless labelled. With `onSelect` every citizen is a button in one `role="toolbar"` with a single tab stop (roving `tabindex`): Left/Right/Home/End move and bring the citizen fully into view, Enter or Space picks it. Hover or focus pauses the band; the loop copies stay `inert`.',
     },
     Blinkenlights: {
       purpose:
@@ -540,7 +540,7 @@ const de: CatalogueCopy = {
     },
     CitizenCrowd: {
       purpose: "Ein endloses Band generierter Citizens, die vorbeimarschieren.",
-      a11y: "Dekorativ, außer beschriftet. Mit `onSelect` ist jeder Citizen ein Button, und Hover oder Fokus hält das Band an.",
+      a11y: 'Dekorativ, außer beschriftet. Mit `onSelect` ist jeder Citizen ein Button in einer `role="toolbar"` mit einem Tab-Stopp (wandernder `tabindex`): Links/Rechts/Pos1/Ende wechseln und holen den Citizen ganz ins Bild, Enter oder Leertaste wählt ihn. Hover oder Fokus hält das Band an; die Loop-Kopien bleiben `inert`.',
     },
     Blinkenlights: {
       purpose:

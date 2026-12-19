@@ -949,7 +949,7 @@ export const entries: Record<CatalogueName, Entry> = {
         "onSelect",
         "(spec: CitizenSpec) => void",
         "",
-        "Makes every citizen a button; hover or focus pauses the band.",
+        "Makes every citizen a button in one tab stop (arrow keys move); hover or focus pauses the band.",
       ],
       [
         "selectLabel",

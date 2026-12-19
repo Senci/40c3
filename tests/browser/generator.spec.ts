@@ -439,32 +439,42 @@ test.describe("with motion", () => {
   });
 });
 
-test("round crop gives the PNG transparent corners", async ({ page }) => {
+test("round crop gives the PNG and the GIF transparent corners", async ({
+  page,
+}) => {
   await page.goto(link(unicorn));
-  // the unicorn sits on an opaque lilac background
-  const corner = async () => {
+  // the unicorn sits on an opaque lilac background: [corner alpha, centre alpha]
+  const alphas = async (format: "PNG" | "GIF") => {
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download PNG" }).click();
+    await page.mouse.move(0, 0);
+    await page.getByRole("button", { name: `Download ${format}` }).click();
     const path = await (await download).path();
     const bytes = await readFile(path);
-    return page.evaluate(async (b64: string) => {
-      const img = new Image();
-      img.src = `data:image/png;base64,${b64}`;
-      await img.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext("2d")!;
-      ctx.drawImage(img, 0, 0);
-      return ctx.getImageData(5, 5, 1, 1).data[3];
-    }, bytes.toString("base64"));
+    return page.evaluate(
+      async ([b64, mime]) => {
+        const img = new Image();
+        img.src = `data:${mime};base64,${b64}`;
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const at = (x: number, y: number) =>
+          ctx.getImageData(x, y, 1, 1).data[3];
+        return [at(5, 5), at(img.width / 2, img.height / 2)];
+      },
+      [bytes.toString("base64"), `image/${format.toLowerCase()}`] as const,
+    );
   };
-  expect(await corner()).toBe(0);
+  expect(await alphas("PNG")).toEqual([0, 255]);
+  expect(await alphas("GIF")).toEqual([0, 255]);
   const round = page.getByRole("button", { name: "Round crop" });
   await expect(round).toHaveAttribute("aria-pressed", "true");
   await round.click();
   await expect(page.getByText("Round crop is off")).toBeVisible();
-  expect(await corner()).toBe(255);
+  expect(await alphas("PNG")).toEqual([255, 255]);
+  expect(await alphas("GIF")).toEqual([255, 255]);
 });
 
 test("tooltips open on keyboard focus with role=tooltip", async ({ page }) => {

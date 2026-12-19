@@ -300,6 +300,36 @@ test("toolkit tabs have their own links", async ({ page }) => {
   ).toHaveAttribute("aria-selected", "true");
 });
 
+test("a cold toolkit tab link lands on its tab, a tab click stays put", async ({
+  page,
+}) => {
+  await page.goto("/#/kit/graphics");
+  const graphics = page.getByRole("tab", { name: "Graphics", exact: true });
+  await expect(graphics).toHaveAttribute("aria-selected", "true");
+  // not left at the hero, screens above the panel: the tab is focused at the top
+  await expect(graphics).toBeFocused();
+  await expect(graphics).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  const top = async () => (await graphics.boundingBox())!.y;
+  expect(await top()).toBeLessThan(200);
+  // a plain visit to the kit stays at the top
+  await page.goto("/");
+  await expect(page.locator("h1")).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // clicking a tab keeps it where it was: no jump
+  await page.goto("/#/kit/graphics");
+  await expect(graphics).toBeFocused();
+  await page.waitForTimeout(300);
+  const citizens = page.getByRole("tab", { name: "Citizens", exact: true });
+  await citizens.click();
+  await expect(page).toHaveURL(/#\/kit\/citizens$/);
+  await page.waitForTimeout(300);
+  // (a shorter panel may clamp the scroll a little; the tab stays in view)
+  await expect(citizens).toBeFocused();
+  await expect(citizens).toBeInViewport();
+});
+
 test("theme choice survives reloads and tab switches", async ({ page }) => {
   await page.goto("/");
   const app = page.locator(".c40.app");
@@ -528,9 +558,33 @@ test("Konami code engages the Heart of Gold, Escape lands it", async ({
   ])
     await page.keyboard.press(key);
   await expect(app).toHaveClass(/heart-of-gold/);
-  await expect(
-    page.getByRole("button", { name: /Heart of Gold/ }),
-  ).toBeVisible();
+  const badge = page.getByRole("button", { name: /Heart of Gold/ });
+  await expect(badge).toBeVisible();
+  // the superscript reads as a power; touch screens are told a tap lands too
+  const coarse = await page.evaluate(
+    () => matchMedia("(pointer: coarse)").matches,
+  );
+  await expect(badge).toHaveAccessibleName(
+    new RegExp(
+      `^Heart of Gold, improbability two to the power of 276,709 to 1\\.\\s*${coarse ? "Tap or Esc" : "Esc"} to land$`,
+    ),
+  );
+  await expect(badge.locator(".hog-exit")).toHaveText(
+    coarse ? "Tap or Esc to land" : "Esc to land",
+  );
+  // docked clear of the header: tabs and switches stay usable
+  const box = (await badge.boundingBox())!;
+  for (const part of await page
+    .locator(".site-nav a, .lang-option, .theme-toggle, .wordmark")
+    .all()) {
+    const b = (await part.boundingBox())!;
+    const apart =
+      b.x + b.width <= box.x ||
+      box.x + box.width <= b.x ||
+      b.y + b.height <= box.y ||
+      box.y + box.height <= b.y;
+    expect(apart, await part.innerText()).toBe(true);
+  }
   expect(
     await page.evaluate(() => sessionStorage.getItem("c40-heart-of-gold")),
   ).toBe("on");

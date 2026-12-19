@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 // Metadata and the console API are viewport-independent: desktop project only.
 test.describe("metadata and console", () => {
@@ -169,4 +170,28 @@ test("404 page says Don't Panic and links home", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+});
+
+test("404 page follows the saved theme, else the system", async ({ page }) => {
+  const look = () =>
+    page.evaluate(() => ({
+      background: getComputedStyle(document.body).backgroundColor,
+      theme: document
+        .querySelector('meta[name="theme-color"]')!
+        .getAttribute("content"),
+    }));
+  const dark = { background: "rgb(3, 18, 2)", theme: "#031202" };
+  const light = { background: "rgb(223, 238, 213)", theme: "#dfeed5" };
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/404.html");
+  expect(await look()).toEqual(light);
+  // the choice from the site's theme toggle wins over the system
+  await page.evaluate(() => localStorage.setItem("c40-theme", "dark"));
+  await page.reload();
+  expect(await look()).toEqual(dark);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => localStorage.setItem("c40-theme", "light"));
+  await page.reload();
+  expect(await look()).toEqual(light);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

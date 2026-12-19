@@ -12,6 +12,23 @@
         document.querySelector("base").href = "/";
     </script>
     <meta name="theme-color" content="#031202" />
+    <script>
+      // The site's theme: the stored choice, else the system (as index.html).
+      try {
+        const theme = localStorage.getItem("c40-theme");
+        if (theme === "light" || theme === "dark")
+          document.documentElement.dataset.theme = theme;
+      } catch {
+        /* storage blocked: follow the system */
+      }
+      const light =
+        document.documentElement.dataset.theme === "light" ||
+        (!document.documentElement.dataset.theme &&
+          matchMedia("(prefers-color-scheme: light)").matches);
+      document
+        .querySelector('meta[name="theme-color"]')
+        .setAttribute("content", light ? "#dfeed5" : "#031202");
+    </script>
     <meta name="robots" content="noindex" />
     <title>404 – Don't Panic. Keine Panik. · 40C3 Model Citizens</title>
     <meta
@@ -44,6 +61,23 @@
         --a: #dfeed5;
         --b: #031202;
         --green: #75b54b;
+        /* text on green, and the cite colour (green fails on the light ground) */
+        --ink: #031202;
+        --cite: var(--green);
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) {
+          color-scheme: light;
+          --a: #031202;
+          --b: #dfeed5;
+          --cite: var(--a);
+        }
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+        --a: #031202;
+        --b: #dfeed5;
+        --cite: var(--a);
       }
       * {
         box-sizing: border-box;
@@ -94,7 +128,7 @@
       }
       h1 mark {
         background: var(--green);
-        color: var(--b);
+        color: var(--ink);
         padding: 0 0.15em;
         box-decoration-break: clone;
         -webkit-box-decoration-break: clone;
@@ -109,7 +143,7 @@
       }
       cite {
         font-style: normal;
-        color: var(--green);
+        color: var(--cite);
       }
       a {
         color: var(--a);
@@ -118,7 +152,7 @@
         display: inline-block;
         padding: 0.6rem 1.1rem;
         background: var(--green);
-        color: var(--b);
+        color: var(--ink);
         font-weight: 700;
         text-decoration: none;
       }

@@ -71,7 +71,7 @@ export const copy = {
     animateTip: "Bob, blink, twinkle. Preview only; the GIF always moves.",
     round: "Round crop",
     roundTip:
-      "Preview the avatar circle. SVG and PNG get transparent corners too.",
+      "Preview the avatar circle. Every download gets transparent corners too.",
     moving: (what: string) => `Moving: ${what}. Shift keeps one axis.`,
     moveHint: (what: string, where: string) =>
       `Drag to move ${what}. Keyboard: the position pad under ${where}.`,
@@ -203,12 +203,12 @@ export const copy = {
     title: "Take it home",
     note: "The link in your address bar (or Copy link) rebuilds this exact citizen, locks included.",
     roundOn:
-      "Round crop is on: SVG and PNG get transparent corners. The GIF stays square; Mastodon rounds it for you.",
+      "Round crop is on: every download gets transparent corners (the GIF's edge is hard: GIF has no soft transparency).",
     roundOff: "Round crop is off: every download is square.",
     button: (f: string) => `Download ${f}`,
     rendering: "Rendering…",
     tips: {
-      gif: "GIF, 400 px, 40 frames, loops forever",
+      gif: "GIF, 400 px, 40 frames, loops forever, round if cropped",
       png: "PNG, 1024 px, transparent corners if round",
       svg: "SVG, scales forever, transparent corners if round",
     } as Record<string, string>,
@@ -294,7 +294,7 @@ export const copyDe: GeneratorCopy = {
       "Wippen, blinzeln, funkeln. Nur in der Vorschau; das GIF bewegt sich immer.",
     round: "Runder Ausschnitt",
     roundTip:
-      "Zeigt den Avatar-Kreis. SVG und PNG bekommen dann auch transparente Ecken.",
+      "Zeigt den Avatar-Kreis. Jeder Download bekommt dann auch transparente Ecken.",
     moving: (what: string) =>
       `${what} wird verschoben. Shift hält eine Achse fest.`,
     moveHint: (what: string, where: string) =>
@@ -431,12 +431,12 @@ export const copyDe: GeneratorCopy = {
     title: "Mitnehmen",
     note: "Der Link in deiner Adresszeile (oder Link kopieren) baut genau diesen Citizen nach, Sperren inklusive.",
     roundOn:
-      "Runder Ausschnitt ist an: SVG und PNG bekommen transparente Ecken. Das GIF bleibt eckig; Mastodon rundet es für dich.",
+      "Runder Ausschnitt ist an: jeder Download bekommt transparente Ecken (beim GIF mit harter Kante: GIF kennt keine weiche Transparenz).",
     roundOff: "Runder Ausschnitt ist aus: jeder Download ist quadratisch.",
     button: (f: string) => `${f} laden`,
     rendering: "Rendert…",
     tips: {
-      gif: "GIF, 400 px, 40 Frames, Endlosschleife",
+      gif: "GIF, 400 px, 40 Frames, Endlosschleife, rund wenn zugeschnitten",
       png: "PNG, 1024 px, transparente Ecken, wenn rund",
       svg: "SVG, skaliert ewig, transparente Ecken, wenn rund",
     },

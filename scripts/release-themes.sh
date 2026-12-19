@@ -11,6 +11,8 @@
 # from icon themes installed on your machine (Papirus, Breeze, Adwaita), which can't be re-shipped here.
 #   scripts/release-themes.sh          build
 #   gh release upload desktop-theme-v1 dist-themes/* --clobber
+# The site links this tag, not releases/latest (desktopRelease in site/shell/credit.tsx):
+# a new tag needs that constant and the sizes on the desktop page updated too.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T="$ROOT/themes"

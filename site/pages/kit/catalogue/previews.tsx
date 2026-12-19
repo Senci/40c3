@@ -213,11 +213,14 @@ export function ChipGroupPreview() {
     />
   );
 }
-const heads = (citizenOptions("Head") as CitizenPartName[])
-  .slice(0, 6)
-  .map((value) => ({ value, label: partLabel(value) }));
+const headNames = (citizenOptions("Head") as CitizenPartName[]).slice(0, 6);
 export function StepperPreview() {
   const d = useDemo();
+  const locale = useLocale();
+  const heads = headNames.map((value) => ({
+    value,
+    label: partLabel(value, locale),
+  }));
   const [head, setHead] = useState<string>(heads[0]!.value);
   return (
     <Stepper label={d.head} options={heads} value={head} onChange={setHead} />

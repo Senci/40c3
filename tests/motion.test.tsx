@@ -7,7 +7,8 @@ Object.assign(globalThis, {
   navigator: window.navigator,
   HTMLElement: window.HTMLElement,
 });
-const { render, cleanup, fireEvent } = await import("@testing-library/react");
+const { render, cleanup, fireEvent, act } =
+  await import("@testing-library/react");
 const { renderToString } = await import("react-dom/server");
 const {
   Blinkenlights,
@@ -151,7 +152,7 @@ test("CitizenCrowd onSelect: one set of labelled buttons, inert hidden copy", ()
   const { container, getAllByRole, getByRole } = render(
     <CitizenCrowd count={3} onSelect={(spec) => picked.push(spec.head)} />,
   );
-  const group = getByRole("group");
+  const group = getByRole("toolbar");
   expect(group.getAttribute("aria-label")).toBe("Citizen crowd");
   expect(group.getAttribute("aria-hidden")).toBeNull();
   const buttons = getAllByRole("button");
@@ -167,6 +168,36 @@ test("CitizenCrowd onSelect: one set of labelled buttons, inert hidden copy", ()
   expect(copy!.getAttribute("aria-hidden")).toBe("true");
   expect(copy!.hasAttribute("inert")).toBe(true);
   expect(copy!.querySelectorAll("button").length).toBe(0);
+});
+
+test("CitizenCrowd onSelect: one tab stop, arrows rove, Enter-able buttons", () => {
+  const picked: string[] = [];
+  const { getAllByRole } = render(
+    <CitizenCrowd count={4} onSelect={(spec) => picked.push(spec.head)} />,
+  );
+  const buttons = getAllByRole("button");
+  const stops = () =>
+    buttons.map((b) => b.tabIndex).filter((index) => index === 0).length;
+  expect(buttons.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1]);
+  act(() => buttons[0]!.focus());
+  fireEvent.keyDown(buttons[0]!, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(buttons[1]!);
+  expect(buttons[1]!.tabIndex).toBe(0);
+  expect(stops()).toBe(1);
+  fireEvent.keyDown(buttons[1]!, { key: "End" });
+  expect(document.activeElement).toBe(buttons[3]!);
+  fireEvent.keyDown(buttons[3]!, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(buttons[0]!);
+  fireEvent.keyDown(buttons[0]!, { key: "ArrowLeft" });
+  expect(document.activeElement).toBe(buttons[3]!);
+  fireEvent.keyDown(buttons[3]!, { key: "Home" });
+  expect(document.activeElement).toBe(buttons[0]!);
+  expect(stops()).toBe(1);
+  // other keys are left alone (Enter/Space are the buttons' own)
+  fireEvent.keyDown(buttons[0]!, { key: "a" });
+  expect(document.activeElement).toBe(buttons[0]!);
+  fireEvent.click(buttons[0]!);
+  expect(picked).toHaveLength(1);
 });
 
 test("CitizenCrowd selectLabel names each citizen", () => {

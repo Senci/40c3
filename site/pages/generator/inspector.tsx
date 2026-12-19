@@ -24,7 +24,7 @@ import {
   type CitizenSpec,
   type LayerTransform,
 } from "../../../src";
-import { useMessages } from "../../i18n";
+import { useLang, useMessages } from "../../i18n";
 import { generatorCopy } from "./copy";
 import {
   NONE,
@@ -118,6 +118,7 @@ function LockLine({ edit, k }: { edit: Edit; k: LockKey }) {
 }
 
 function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
+  const lang = useLang();
   const t = useT();
   const { spec, push } = edit;
   const info = layerInfo(layer);
@@ -136,7 +137,7 @@ function PartPicker({ edit, layer }: { edit: Edit; layer: CitizenLayer }) {
   const bg = backdrop(spec);
   const options = names.map((value) => ({
     value,
-    label: partLabel(value),
+    label: partLabel(value, lang),
     thumb: <Thumb src={thumbs[value]} style={bg} />,
   }));
   if (layer === "laptop")
@@ -357,6 +358,7 @@ function DecoChooser({
   value: CitizenPartName | null;
   onChange: (name: CitizenPartName | null) => void;
 }) {
+  const lang = useLang();
   const t = useT();
   const { spec } = edit;
   const list = spec[layer] ?? [];
@@ -389,7 +391,7 @@ function DecoChooser({
         },
         ...list.map((n) => ({
           value: n,
-          label: partLabel(n),
+          label: partLabel(n, lang),
           thumb: <Thumb src={thumbs[n]} style={bg} />,
         })),
       ]}
@@ -634,6 +636,7 @@ export function Inspector({
   onPreset,
   headingId,
 }: InspectorProps) {
+  const lang = useLang();
   const t = useT();
   const copy = useMessages(generatorCopy);
   const { spec, locks } = edit;
@@ -703,7 +706,7 @@ export function Inspector({
               <div className="gen-stack">
                 {absent && <Note>{t.absent(label)}</Note>}
                 <Placement
-                  name={one ? partLabel(one) : label}
+                  name={one ? partLabel(one, lang) : label}
                   value={
                     one ? spec.decoTransforms?.[one] : spec.transforms?.[layer]
                   }

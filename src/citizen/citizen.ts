@@ -36,11 +36,62 @@ const names = Object.keys(citizenParts) as CitizenPartName[];
 /** Part names per folder, e.g. `citizenOptions("Head")` → `["Head/Head_Cat", …]`. */
 export const citizenOptions = (folder: string) =>
   names.filter((name) => name.startsWith(`${folder}/`));
-export const partLabel = (name: string) =>
-  (name.split("/").pop() ?? name)
+/** German words for the part names (and the slot words of numbered parts). */
+const partWordsDe: Readonly<Record<string, string>> = {
+  Eyes: "Augen",
+  Mouth: "Mund",
+  Nose: "Nase",
+  Cape: "Umhang",
+  Ghost: "Geist",
+  Halfcircle: "Halbkreis",
+  Jacket: "Jacke",
+  Rectangle: "Rechteck",
+  Triangle: "Dreieck",
+  Cat: "Katze",
+  Creature: "Kreatur",
+  Knight: "Ritter",
+  Round: "Rund",
+  Skull: "Schädel",
+  Squared: "Eckig",
+  Unicorn: "Einhorn",
+  Long: "Lang",
+  Pony: "Pferdeschwanz",
+  Pot: "Topfschnitt",
+  Beanie: "Mütze",
+  Cap: "Kappe",
+  Helmet: "Helm",
+  Large: "Groß",
+  Beard: "Bart",
+  Blush: "Wangenrot",
+  Catears: "Katzenohren",
+  Earrings: "Ohrringe",
+  Eyepatch: "Augenklappe",
+  Glasses: "Brille",
+  Lemon: "Zitrone",
+  Mask: "Maske",
+  Meow: "Miau",
+  Bell: "Glocke",
+  Collar: "Halsband",
+  Keyboard: "Tastatur",
+  MagicWand: "Zauberstab",
+  Music: "Musik",
+  Paw: "Pfote",
+  Telephone: "Telefon",
+};
+/**
+ * A part's display name: `"Eyes/Eyes7"` → "Eyes 7", `"Head/Head_Skull"` → "Skull";
+ * with `"de"` "Augen 7", "Schädel". Words without a translation (Hoodie, Punk,
+ * GNOME, Agent DECKT, Mate, Horn, Headset) are the same in German.
+ */
+export const partLabel = (name: string, locale: "en" | "de" = "en") => {
+  const label = (name.split("/").pop() ?? name)
     .replace(/^(Body|Head|Hair|Hat|DecoHead|DecoBody)_/, "")
     .replace(/_/g, " ")
     .replace(/([a-z])(\d)/g, "$1 $2");
+  return locale === "de"
+    ? label.replace(/[A-Za-z]+/g, (word) => partWordsDe[word] ?? word)
+    : label;
+};
 
 export type CitizenSpec = {
   body: CitizenPartName;

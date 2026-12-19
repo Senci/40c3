@@ -31,7 +31,7 @@ import {
 } from "../../../src";
 import { replaceUrl } from "../../router";
 import { PageTitle } from "../../shell/page-title";
-import { useMessages } from "../../i18n";
+import { useLang, useMessages } from "../../i18n";
 import { generatorCopy } from "./copy";
 import type { ExportFormat } from "./export";
 import { Inspector, type Edit } from "./inspector";
@@ -134,6 +134,7 @@ function Tool({
 
 export default function GeneratorPage() {
   const copy = useMessages(generatorCopy);
+  const lang = useLang();
   const s = copy.stage;
   const history = useHistory<CitizenSpec>(
     () => specFromUrl() ?? remembered?.spec ?? shuffleCitizen(),
@@ -362,7 +363,7 @@ export default function GeneratorPage() {
     selected === "scene"
       ? s.wholeCitizen
       : decoItem
-        ? partLabel(decoItem)
+        ? partLabel(decoItem, lang)
         : itemLabel(selected);
   const canMove = selected !== "colours";
   const allLocked = locks.size >= allLockKeys.length;

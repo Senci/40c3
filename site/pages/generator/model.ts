@@ -287,13 +287,13 @@ export const decodeLocks = (raw: string | null): Set<LockKey> =>
 export function summary(spec: CitizenSpec, id: ItemId): string {
   if (isPartSlot(id)) {
     const part = spec[id];
-    return part ? partLabel(part) : msg().summary.none;
+    return part ? partLabel(part, getLang()) : msg().summary.none;
   }
   if (isDeco(id)) {
     const list = spec[id] ?? [];
     if (list.length === 0) return msg().summary.none;
     return list.length === 1
-      ? partLabel(list[0]!)
+      ? partLabel(list[0]!, getLang())
       : msg().summary.picked(list.length);
   }
   const { on, off } = msg().summary;

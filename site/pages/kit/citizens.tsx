@@ -21,7 +21,7 @@ import {
   type CitizenSpec,
 } from "../../../src";
 import { onAppLink } from "../../shell/header";
-import { useSiteCopy } from "../../i18n";
+import { useLang, useSiteCopy } from "../../i18n";
 import { CopyUsage } from "../../shared/copy-usage";
 
 const officialCitizens = (Object.keys(artwork) as AssetName[])
@@ -42,9 +42,10 @@ export function Citizens() {
   const viewer = useLightbox(officialCitizens.length);
   const set = (patch: Partial<CitizenSpec>) =>
     setSpec((s) => ({ ...s, ...patch }));
+  const lang = useLang();
   const heads = citizenOptions("Head").map((value) => ({
     value,
-    label: partLabel(value),
+    label: partLabel(value, lang),
   }));
   return (
     <>
@@ -87,7 +88,7 @@ export function Citizens() {
             label={t.headDeco}
             options={citizenOptions("Deco_Head")
               .slice(0, 8)
-              .map((value) => ({ value, label: partLabel(value) }))}
+              .map((value) => ({ value, label: partLabel(value, lang) }))}
             value={spec.decoHead ?? []}
             onChange={(v) => set({ decoHead: v as CitizenPartName[] })}
           />

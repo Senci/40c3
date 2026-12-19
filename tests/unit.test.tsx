@@ -2057,3 +2057,86 @@ test("partLabel names parts in English and German", () => {
     if (de === en) expect(same.has(en.replace(/ \d+$/, "")), name).toBe(true);
   }
 });
+test("generator roster: encode, decode, sanitise, corrupt storage and quota", async () => {
+  // the store reads the global localStorage; happy-dom keeps one on its window
+  Object.assign(globalThis, { localStorage: window.localStorage });
+  window.localStorage.clear();
+  const store = await import("../site/pages/generator/roster-store");
+  const { encodeSpec } = await import("../site/pages/generator/spec-url");
+  const empty = Array(10).fill(null);
+  // missing, broken and foreign values are an empty roster, never a crash
+  for (const raw of [null, "", "{", '{"a":1}', "42", '"x"'])
+    expect(store.parseRoster(raw)).toEqual(empty);
+  const cat = { ...defaultCitizen, head: "Head/Head_Cat" } as const;
+  const parsed = store.parseRoster(
+    JSON.stringify([
+      encodeSpec(cat),
+      42,
+      "not base64 !!",
+      btoa(JSON.stringify({ ...cat, head: "Head/Nope", main: "red" })),
+      null,
+      ...Array(9).fill(encodeSpec(defaultCitizen)),
+    ]),
+  );
+  expect(parsed).toHaveLength(10);
+  expect(parsed[0]).toEqual({ code: encodeSpec(cat), spec: cat });
+  expect(parsed[1]).toBeNull();
+  expect(parsed[2]).toBeNull();
+  // a hand-edited slot is sanitised like a ?c= link
+  expect(parsed[3]!.spec.head).toBe(defaultCitizen.head);
+  expect(parsed[3]!.spec).not.toHaveProperty("main");
+  expect(parsed[3]!.code).toBe(encodeSpec(parsed[3]!.spec));
+  expect(parsed[4]).toBeNull();
+  expect(parsed[9]!.spec).toEqual(defaultCitizen);
+  // round trip, always ten entries
+  const back = store.parseRoster(store.serializeRoster(parsed));
+  expect(back).toEqual(parsed);
+  expect(JSON.parse(store.serializeRoster([parsed[0]!]))).toHaveLength(10);
+  expect(store.slotOf(parsed, encodeSpec(cat))).toBe(0);
+  expect(store.slotOf(parsed, "nope")).toBe(-1);
+  expect(store.firstEmpty(parsed)).toBe(1);
+  expect(store.filledCount(parsed)).toBe(7);
+
+  // the store: saves land in localStorage and read back as the same snapshot
+  expect(store.getRoster()).toEqual(empty);
+  expect(store.getRoster()).toBe(store.getRoster());
+  let heard = 0;
+  const stop = store.subscribeRoster(() => heard++);
+  expect(store.setSlot(2, cat)).toBe(true);
+  expect(heard).toBe(1);
+  expect(JSON.parse(window.localStorage.getItem(store.ROSTER_KEY)!)[2]).toBe(
+    encodeSpec(cat),
+  );
+  expect(store.getRoster()[2]!.spec).toEqual(cat);
+  // another tab wrote garbage: the roster reads empty instead of throwing
+  window.localStorage.setItem(store.ROSTER_KEY, "][");
+  expect(store.getRoster()).toEqual(empty);
+  // a full or blocked storage keeps the roster in memory and reports it
+  const quota = () => {
+    throw new Error("QuotaExceededError");
+  };
+  Object.assign(globalThis, {
+    localStorage: { getItem: () => null, setItem: quota },
+  });
+  try {
+    expect(store.setSlot(5, cat)).toBe(false);
+    expect(store.getRoster()[5]!.spec).toEqual(cat);
+    expect(store.setSlot(5, null)).toBe(false);
+    expect(store.getRoster()[5]).toBeNull();
+    expect(store.readRosterOpen()).toBe(false);
+    store.writeRosterOpen(true); // swallowed
+  } finally {
+    Object.assign(globalThis, { localStorage: window.localStorage });
+    stop();
+  }
+  store.writeRosterOpen(true);
+  expect(store.readRosterOpen()).toBe(true);
+  // a tap: empty slots save in every mode, filled ones follow the mode
+  const full = parsed[0]!;
+  expect(store.tapAction(null, null)).toBe("save");
+  expect(store.tapAction("replace", null)).toBe("save");
+  expect(store.tapAction("delete", null)).toBe("save");
+  expect(store.tapAction(null, full)).toBe("load");
+  expect(store.tapAction("replace", full)).toBe("replace");
+  expect(store.tapAction("delete", full)).toBe("delete");
+});

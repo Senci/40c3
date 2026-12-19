@@ -62,6 +62,8 @@ import {
   type LockKey,
   type OrderMove,
 } from "./model";
+import { Roster } from "./roster";
+import { rosterCode } from "./roster-store";
 import { locksFromUrl, specFromUrl, urlWithSpec } from "./spec-url";
 import { DragSurface } from "./stage";
 import "./generator.css";
@@ -299,6 +301,12 @@ export default function GeneratorPage() {
             ? l.movedAbove(nameOf(key), nameOf(after[i - 1]!))
             : l.movedBelow(nameOf(key), nameOf(after[i + 1]!)),
     );
+  };
+  // Roster: loading a slot is one undo step; the roster announces it itself.
+  const loadSaved = (next: CitizenSpec) => {
+    reel.cancel();
+    say("");
+    if (rosterCode(next) !== rosterCode(spec)) push(() => next);
   };
   const selectItem = (key: CitizenItemKey) => {
     const layer = itemOfKey(key);
@@ -730,6 +738,7 @@ export default function GeneratorPage() {
         </nav>
 
         <div className="gen-side">
+          <Roster spec={spec} onLoad={loadSaved} ctrl={s.ctrl} />
           <Panel className="gen-panel">
             <Inspector
               item={selected}

@@ -103,7 +103,7 @@ export const entries: Record<CatalogueName, Entry> = {
         "",
         "Accessible name (`aria-label`); required, the glyph has none.",
       ],
-      ["icon*", "IconName", "", "One of the 40 kit glyphs."],
+      ["icon*", "IconName", "", "One of the 41 kit glyphs."],
       ["variant", '"primary" | "outline"', '"primary"', "As on `Button`."],
     ),
     usage: `${imp("IconButton")}<IconButton icon="pause" label="Pause feed" variant="outline" onClick={pause} />`,
@@ -628,7 +628,7 @@ export const entries: Record<CatalogueName, Entry> = {
   },
   Icon: {
     props: rows(
-      ["name*", "IconName", "", "One of `iconNames` (40 Lucide glyphs)."],
+      ["name*", "IconName", "", "One of `iconNames` (41 Lucide glyphs)."],
       [
         "label",
         "string",

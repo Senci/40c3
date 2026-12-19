@@ -686,6 +686,282 @@
   gap: 8px;
 }
 
+/* --------------------------------------------------------------- roster */
+/* ten save slots, 2 x 5, behind a disclosure; collapsed it is one line */
+.gen-roster {
+  display: grid;
+  gap: 12px;
+  padding-block: 12px;
+}
+.gen-roster-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 0;
+}
+.gen-roster-title {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 36px);
+}
+.gen-roster-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.gen-roster-toggle:focus-visible {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 2px;
+}
+.gen-roster-toggle .c40-badge {
+  font:
+    700 12px/1.4 Hack,
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.04em;
+}
+.gen-roster-chevron {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.15s ease;
+}
+.gen-roster-toggle[aria-expanded="true"] .gen-roster-chevron {
+  transform: rotate(90deg);
+}
+.gen-roster-bar {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.gen-roster-status {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.gen-roster-undo {
+  min-height: 36px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 12px;
+}
+.gen-roster-undo .c40-icon,
+.gen-roster-action .c40-icon {
+  width: 16px;
+  height: 16px;
+}
+.gen-roster-body {
+  container: roster / inline-size;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.gen-roster-body[hidden] {
+  display: none;
+}
+.gen-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 504px;
+}
+.gen-roster-slot {
+  container: slot / inline-size;
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  aspect-ratio: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--c40-line);
+  background: var(--c40-bg);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.gen-roster-slot[data-empty] {
+  border: 2px dashed var(--c40-line);
+  background: none;
+  color: var(--c40-muted);
+}
+.gen-roster-slot .c40-citizen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gen-roster-num {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 0 4px;
+  background: var(--c40-bg);
+  color: var(--c40-fg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.gen-roster-plus {
+  width: 20px;
+  height: 20px;
+}
+.gen-roster-save {
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+/* small tiles: the "+" says it; the words stay in the accessible name */
+@container slot (max-width: 72px) {
+  .gen-roster-save {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.gen-roster-slot[data-picked] {
+  border: 2px solid var(--c40-fg);
+}
+.gen-roster-slot[aria-current="true"] {
+  box-shadow: inset 0 -5px 0 var(--color-primary);
+}
+.gen-roster-slot[aria-current="true"] .gen-roster-num {
+  background: var(--color-primary);
+  color: var(--color-dark);
+}
+.gen-roster-slot:focus-visible {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .gen-roster-slot:hover {
+    border-color: var(--c40-fg);
+    color: var(--c40-fg);
+  }
+}
+/* Save · Replace · Delete: three equal buttons in one row at every width */
+.gen-roster-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 504px;
+}
+.gen-roster-action {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.gen-roster-action[aria-pressed="true"] {
+  background: var(--c40-surface);
+  box-shadow: inset 0 -4px 0 var(--color-primary);
+  border-color: var(--c40-fg);
+}
+.gen-roster-actions > :last-child .gen-roster-action[aria-pressed="true"] {
+  box-shadow: inset 0 -4px 0 var(--gen-danger);
+}
+/* narrow roster: icon over label, so "Ersetzen" never wraps at 320 px */
+@container roster (max-width: 330px) {
+  .gen-roster-action {
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 2px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
+/* Replace / Delete mode: every filled tile shows what a tap will do */
+.gen-roster {
+  --gen-danger: var(--color-additional-05);
+}
+.gen-roster-mark {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-dark) 45%, transparent);
+}
+.gen-roster-mark .c40-icon {
+  box-sizing: border-box;
+  width: min(60%, 36px);
+  height: min(60%, 36px);
+  padding: 4px;
+  border: 2px solid var(--color-dark);
+  background: var(--color-primary);
+  color: var(--color-dark);
+}
+.gen-roster-mark[data-mark="delete"] .c40-icon {
+  background: var(--gen-danger);
+}
+.gen-roster-grid[data-mode="replace"] .gen-roster-slot:not([data-empty]) {
+  border-style: solid;
+  border-color: var(--color-primary);
+}
+.gen-roster-grid[data-mode="delete"] .gen-roster-slot:not([data-empty]) {
+  border-style: solid;
+  border-color: var(--gen-danger);
+}
+.gen-roster-body .gen-note[data-mode] {
+  font-weight: 700;
+}
+.gen-roster-body .gen-note[data-mode="delete"] {
+  border-left-color: var(--gen-danger);
+}
+.gen-roster-body .gen-note {
+  max-width: 60ch;
+}
+.gen-roster-keys {
+  margin: 0;
+  font-size: 12px;
+  color: var(--c40-muted);
+  line-height: 1.9;
+}
+.gen-roster-keys .c40-kbd {
+  min-width: 0;
+  padding: 0 5px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .gen-roster-keys {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .gen-roster-undo,
+  .gen-roster-action {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gen-roster-chevron {
+    transition: none;
+  }
+}
+
 /* ------------------------------------------------- narrow: phone layout */
 @container gen (max-width: 759px) {
   .gen-stage {
@@ -837,6 +1113,9 @@
   }
   .gen-export .button-row {
     display: grid;
+  }
+  .gen-roster {
+    padding-inline: 12px;
   }
 }
 @media (pointer: coarse) {

@@ -8,7 +8,7 @@ source = json.loads((root / 'node_modules/@iconify-json/lucide/icons.json').read
 names = ['arrow-up-right', 'check', 'copy', 'moon', 'sun', 'search', 'pause', 'play', 'terminal', 'x',
          'zoom-in', 'zoom-out', 'chevron-left', 'chevron-right', 'download', 'scan', 'rotate-cw', 'keyboard', 'link', 'external-link', 'expand', 'github', 'git-fork',
          'undo-2', 'redo-2', 'lock', 'lock-open', 'dices', 'rotate-ccw', 'flip-horizontal-2', 'pipette', 'move', 'plus', 'minus', 'ellipsis',
-         'arrow-up', 'arrow-down', 'arrow-up-to-line', 'arrow-down-to-line', 'grip-vertical']
+         'arrow-up', 'arrow-down', 'arrow-up-to-line', 'arrow-down-to-line', 'grip-vertical', 'save']
 # These inherited attributes are emitted once on the React SVG root.
 inherited = {'fill': 'none', 'stroke': 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}
 subset = {}

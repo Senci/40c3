@@ -47,16 +47,99 @@ html[data-theme="light"] {
 body {
   margin: 0;
 }
+/* The page is a grid of four named areas. The "Don't press" button swaps
+   `data-layout` to rearrange them; main always gets the stretchy track. */
 .app {
   position: relative;
   /* dvh follows the mobile URL bar; vh is the fallback */
   min-block-size: 100vh;
   min-block-size: 100dvh;
-  display: flex;
-  flex-direction: column;
+  /* room at the very end, whichever area ends the page, so the fixed
+     "Don't press" button never covers the last line */
+  padding-block-end: 92px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    "header"
+    "main"
+    "crowd"
+    "footer";
+}
+.app > .site-header {
+  grid-area: header;
 }
 .app > main {
-  flex: 1;
+  grid-area: main;
+  min-inline-size: 0;
+}
+.app > .slot-crowd {
+  grid-area: crowd;
+  min-inline-size: 0;
+}
+.app > .site-footer {
+  grid-area: footer;
+}
+.app[data-layout="upside-down"] {
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    "footer"
+    "crowd"
+    "main"
+    "header";
+}
+/* narrow screens have no room for a sidebar: shuffle the stack instead */
+.app[data-layout="sidebar"] {
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    "crowd"
+    "main"
+    "footer"
+    "header";
+}
+.app[data-layout="sidebar-end"] {
+  grid-template-rows: 1fr auto auto auto;
+  grid-template-areas:
+    "main"
+    "header"
+    "crowd"
+    "footer";
+}
+@media (min-width: 64rem) {
+  .app[data-layout="sidebar"] {
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "header main"
+      "crowd main"
+      "footer main";
+  }
+  .app[data-layout="sidebar-end"] {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "main header"
+      "main crowd"
+      "main footer";
+  }
+  .app:is([data-layout="sidebar"], [data-layout="sidebar-end"])
+    > :is(.site-header, .slot-crowd, .site-footer) {
+    align-self: start;
+  }
+}
+/* the areas morph to their new places (view transition, see dont-press.tsx) */
+.app.layout-morph > .site-header {
+  view-transition-name: area-header;
+}
+.app.layout-morph > main {
+  view-transition-name: area-main;
+}
+.app.layout-morph > .slot-crowd {
+  view-transition-name: area-crowd;
+}
+.app.layout-morph > .site-footer {
+  view-transition-name: area-footer;
 }
 .app > main:focus {
   outline: none;

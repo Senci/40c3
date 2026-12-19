@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { notePage, useRoute, type PageId } from "./router";
 import { applyLang, useLang, useSiteCopy } from "./i18n";
 import { useTheme } from "./theme";
+import { DontPress, type Layout } from "./shell/dont-press";
 import { Footer } from "./shell/footer";
 import { Header, type PageLoaders } from "./shell/header";
 import { useHeartOfGold } from "./shell/heart-of-gold";
@@ -39,6 +40,7 @@ export function App() {
   const heartOfGold = useHeartOfGold();
   const lang = useLang();
   const t = useSiteCopy().shell;
+  const [layout, setLayout] = useState<Layout>("normal");
   notePage(route.page);
   usePageMeta(route.page);
   return (
@@ -46,6 +48,7 @@ export function App() {
       <div
         className={heartOfGold ? "c40 app heart-of-gold" : "c40 app"}
         data-theme={theme}
+        data-layout={layout}
       >
         <Header
           page={route.page}
@@ -77,6 +80,7 @@ export function App() {
           )}
         </MotionSlot>
         <Footer page={route.page} />
+        <DontPress layout={layout} onLayout={setLayout} />
       </div>
     </LocaleProvider>
   );

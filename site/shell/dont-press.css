@@ -1,0 +1,95 @@
+/* "Don't press": a big tempting button in the bottom-left corner (the update
+   toast owns bottom-right, the Heart of Gold badge bottom-centre). It never
+   says what it does. */
+.dont-press {
+  position: fixed;
+  inset-block-end: max(16px, env(safe-area-inset-bottom, 0px));
+  inset-inline-start: max(16px, env(safe-area-inset-left, 0px));
+  z-index: 30;
+}
+.dont-press-button {
+  --dp-red: var(--color-additional-05);
+  --dp-ink: var(--color-dark);
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 76px;
+  block-size: 76px;
+  padding: 0;
+  /* a square base with a round red cap, like every button you shouldn't press */
+  border: 3px solid var(--dp-ink);
+  background: var(--color-additional-07);
+  box-shadow: 4px 4px 0 var(--dp-ink);
+  cursor: pointer;
+}
+.dont-press-button span {
+  display: grid;
+  place-items: center;
+  inline-size: 58px;
+  block-size: 58px;
+  border: 3px solid var(--dp-ink);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffb4c0 0 14%,
+    var(--dp-red) 42%,
+    #b5304f 100%
+  );
+  box-shadow: inset 0 -5px 0 rgb(3 18 2 / 0.35);
+  color: var(--dp-ink);
+  font-family: "Jersey 10", monospace;
+  font-size: 15px;
+  line-height: 0.85;
+  text-align: center;
+  text-transform: uppercase;
+}
+.dont-press-button:active span {
+  box-shadow: inset 0 3px 0 rgb(3 18 2 / 0.35);
+  translate: 0 2px;
+}
+.dont-press-button:focus-visible {
+  outline: 3px solid var(--c40-fg);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* a slow glow pulse: just tempting enough */
+  .dont-press-button::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 3px solid var(--dp-red);
+    pointer-events: none;
+    animation: dont-press-pulse 2.4s ease-out infinite;
+  }
+  @keyframes dont-press-pulse {
+    from {
+      opacity: 0.9;
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 1.45;
+    }
+  }
+  ::view-transition-group(*) {
+    animation-duration: 650ms;
+    animation-timing-function: cubic-bezier(0.3, 1.4, 0.4, 1);
+  }
+}
+@media print {
+  .dont-press {
+    display: none;
+  }
+}
+/* phones: smaller, so it hides less of the page under it */
+@media (max-width: 40rem) {
+  .dont-press-button {
+    inline-size: 60px;
+    block-size: 60px;
+  }
+  .dont-press-button span {
+    inline-size: 46px;
+    block-size: 46px;
+    font-size: 12px;
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import sealUrl from "../../extras/ai-slop-seal/seal-simple-256.webp?url";
 import { Icon } from "../../src";
 import { useSiteCopy } from "../i18n";
@@ -13,6 +13,56 @@ const isClosed = () => {
     return false;
   }
 };
+
+/** px per second the ticker runs, whatever its length */
+const SPEED = 60;
+
+/**
+ * An endless ticker without a gap: one lap = the measured width of one copy
+ * of the items; enough copies to cover the strip plus one lap, and the track
+ * shifts by exactly one lap (in px, not -50%), like the kit's CitizenCrowd.
+ */
+function Ticker({ items }: { items: readonly string[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [lap, setLap] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    const lane = el?.querySelector<HTMLElement>(".slop-lane");
+    if (!el || !lane || typeof ResizeObserver === "undefined") return;
+    // the lane resizes when the webfont lands or the language changes.
+    // Layout sizes, not getBoundingClientRect: the tape is tilted, and a
+    // rotated box measures wider, so each lap would overshoot by a sliver.
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const size = entry.borderBoxSize?.[0]?.inlineSize ?? 0;
+        if (entry.target === el) setWidth(size);
+        else setLap(size);
+      }
+    });
+    observer.observe(el);
+    observer.observe(lane);
+    return () => observer.disconnect();
+  }, [items]);
+  const copies = lap > 0 ? Math.max(2, Math.ceil(width / lap) + 1) : 2;
+  const style = {
+    "--slop-lap": `${lap.toFixed(2)}px`,
+    "--slop-duration": `${Math.max(1, lap / SPEED).toFixed(2)}s`,
+  } as CSSProperties;
+  return (
+    <div className="slop-ticker" aria-hidden="true" ref={ref}>
+      <div className="slop-track" style={style}>
+        {Array.from({ length: copies }, (_, copy) => (
+          <div className="slop-lane" key={copy}>
+            {items.map((item, i) => (
+              <span key={i}>{item}</span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
  * The AI Slop Ultras band: a strip of pink tape slapped crooked under every
@@ -35,8 +85,6 @@ export function SlopBand() {
     document.getElementById("main")?.focus(); // the button is gone: land focus
   };
   const [title, line] = t.seal;
-  // twice, so the ticker loops seamlessly at -50%
-  const ticker = [...t.sealTicker, ...t.sealTicker];
   return (
     <div className="slop-stage">
       <div className="slop-band">
@@ -72,13 +120,7 @@ export function SlopBand() {
             <Icon name="x" />
           </button>
         </div>
-        <div className="slop-ticker" aria-hidden="true">
-          <div className="slop-track">
-            {ticker.map((item, i) => (
-              <span key={i}>{item}</span>
-            ))}
-          </div>
-        </div>
+        <Ticker items={t.sealTicker} />
       </div>
     </div>
   );

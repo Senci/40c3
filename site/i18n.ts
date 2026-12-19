@@ -54,6 +54,12 @@ const en = {
     ],
     sealClose: "Close the AI slop band (we'll remember)",
     sealStamp: ["Ultras", "disclose"],
+    dontPress: "Don't press",
+    /** announced after each press; two lines so a repeat press is announced too */
+    dontPressAgain: [
+      "Please do not press this button again.",
+      "We did say please.",
+    ],
     sealTicker: [
       "Ultras disclose",
       "100% certified slop",
@@ -604,6 +610,11 @@ const de: SiteMessages = {
     ],
     sealClose: "AI-Slop-Banner schließen (merken wir uns)",
     sealStamp: ["Ultras", "legen offen"],
+    dontPress: "Nicht drücken",
+    dontPressAgain: [
+      "Bitte diesen Knopf nicht noch einmal drücken.",
+      "Wir hatten bitte gesagt.",
+    ],
     sealTicker: [
       "Ultras legen offen",
       "100 % zertifizierter Slop",

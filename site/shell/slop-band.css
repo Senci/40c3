@@ -6,6 +6,9 @@
   /* the tilted band overhangs the viewport: clip sideways only, and leave
      room above and below for its rotated corners (tan 1.5deg ≈ 0.026) */
   overflow-x: clip;
+  /* sized by its own width, not the viewport: the layout button can squeeze
+     the header into a sidebar */
+  container: slop / inline-size;
   padding-block: calc(1.4vw + 6px) calc(1.4vw + 10px);
   margin-block-end: calc(-1 * (1.4vw + 4px));
   position: relative;
@@ -19,7 +22,7 @@
   --slop-teal: var(--color-additional-01);
   pointer-events: auto;
   position: relative;
-  margin-inline: -3vw;
+  margin-inline: -3cqi;
   rotate: -1.5deg;
   background: var(--slop-pink);
   color: var(--slop-ink);
@@ -39,19 +42,22 @@
   );
   background-size: 28.28px 100%;
 }
+/* grid: claim | close, plus a stamp column when there is room for it */
 .slop-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-xs, 8px);
-  padding: 10px calc(var(--bleed-end) + 3vw) 8px calc(var(--bleed-start) + 3vw);
+  padding: 10px calc(var(--bleed-end) + 3cqi) 8px
+    calc(var(--bleed-start) + 3cqi);
 }
 /* two classes: beats the kit's `.c40 a { color: inherit }` */
 .slop-band .slop-claim {
-  display: flex;
-  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   min-inline-size: 0;
   align-items: center;
-  gap: clamp(12px, 2vw, 28px);
+  gap: clamp(12px, 2cqi, 28px);
   color: var(--slop-ink);
   text-decoration: none;
 }
@@ -121,7 +127,7 @@
   display: block;
   inline-size: fit-content;
   font-family: "Jersey 10", monospace;
-  font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem);
+  font-size: clamp(2.25rem, 1.2rem + 3.4cqi, 4.5rem);
   font-weight: 400;
   line-height: 0.9;
   letter-spacing: 0.025em;
@@ -184,21 +190,23 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.slop-track {
+.slop-track,
+.slop-lane {
   display: flex;
+  flex: none;
   inline-size: max-content;
 }
 /* still ticker: the first item starts where the page does, not under the
-   overhang (the running one needs no padding, or its -50% loop would jump) */
+   overhang (the running one needs no padding, or its one-lap loop would jump) */
 @media (prefers-reduced-motion: reduce) {
   .slop-track {
-    padding-inline-start: calc(var(--bleed-start) + 3vw);
+    padding-inline-start: calc(var(--bleed-start) + 3cqi);
   }
 }
-.slop-track span {
+.slop-lane span {
   padding: 6px 0;
 }
-.slop-track span::after {
+.slop-lane span::after {
   content: "✦";
   margin-inline: 18px;
   color: var(--slop-amber);
@@ -213,7 +221,7 @@
     box-shadow: 3px 3px 0 var(--slop-ink);
   }
 }
-@media (min-width: 48rem) {
+@container slop (min-width: 48rem) {
   .slop-seal {
     --seal: 108px;
   }
@@ -222,7 +230,7 @@
   }
 }
 /* wide: the line gets room to breathe, and the empty right end gets a stamp */
-@media (min-width: 48rem) {
+@container slop (min-width: 48rem) {
   .slop-line {
     font-size: 15px;
   }
@@ -230,7 +238,10 @@
 .slop-stamp {
   display: none;
 }
-@media (min-width: 64rem) {
+@container slop (min-width: 64rem) {
+  .slop-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
   .slop-stamp {
     flex: none;
     display: block;
@@ -248,7 +259,14 @@
   }
 }
 /* narrow: seal, headline, ticker; the fine print stays for screen readers */
-@media (max-width: 30rem) {
+@container slop (max-width: 30rem) {
+  /* the page gutters are viewport-sized: too wide for a squeezed band */
+  .slop-row {
+    padding-inline: calc(12px + 3cqi);
+  }
+  .slop-seal {
+    --seal: 72px;
+  }
   .slop-line {
     position: absolute;
     inline-size: 1px;
@@ -299,7 +317,7 @@
     animation: slop-glitch-b 4.2s 1.6s steps(1, end) infinite;
   }
   .slop-track {
-    animation: slop-ticker 38s linear infinite;
+    animation: slop-ticker var(--slop-duration, 38s) linear infinite;
   }
   .slop-stamp {
     animation: slop-throb 1.6s ease-in-out infinite;
@@ -449,8 +467,9 @@
     rotate: 2deg;
   }
 }
+/* exactly one lane: the next copy lands where the first one started */
 @keyframes slop-ticker {
   to {
-    translate: -50% 0;
+    translate: calc(-1 * var(--slop-lap, 50%)) 0;
   }
 }

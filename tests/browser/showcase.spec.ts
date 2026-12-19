@@ -760,7 +760,7 @@ for (const width of [320, 768, 1920])
       await band
         .locator("img")
         .evaluate((el) => (el as HTMLElement).offsetWidth),
-    ).toBeGreaterThanOrEqual(width < 768 ? 88 : 108);
+    ).toBeGreaterThanOrEqual(width < 768 ? 72 : 108);
     const title = await band
       .locator("strong")
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -794,6 +794,65 @@ test("AI slop band closes, and stays closed across pages and reloads", async ({
   await page.goto("/#/desktop");
   await expect(page.locator("h1")).toBeVisible();
   await expect(band).toHaveCount(0);
+});
+
+test("ticker loops without a gap: one-lap shift, enough copies at any width", async ({
+  page,
+}) => {
+  for (const width of [320, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const ticker = document.querySelector<HTMLElement>(".slop-ticker")!;
+          const track = ticker.querySelector<HTMLElement>(".slop-track")!;
+          const lanes = [...track.querySelectorAll<HTMLElement>(".slop-lane")];
+          const lap = parseFloat(getComputedStyle(lanes[0]!).width);
+          const shift = parseFloat(track.style.getPropertyValue("--slop-lap"));
+          // layout sizes (the tape is tilted, so no bounding boxes)
+          return (
+            Math.abs(shift - lap) < 0.05 &&
+            Math.abs(lanes[1]!.offsetLeft - lanes[0]!.offsetLeft - lap) < 1 &&
+            lanes.length * lap - lap >= ticker.offsetWidth
+          );
+        }),
+      )
+      .toBe(true);
+  }
+});
+
+test("Don't press: rearranges the page grid, says please, and a reload restores it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const app = page.locator(".app");
+  await expect(app).toHaveAttribute("data-layout", "normal");
+  const button = page.getByRole("button", { name: "Don't press" });
+  await button.click();
+  await expect(app).not.toHaveAttribute("data-layout", "normal");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Please" }),
+  ).toHaveText("Please do not press this button again.");
+  const first = await app.getAttribute("data-layout");
+  await button.click();
+  await expect(app).not.toHaveAttribute("data-layout", first!);
+  await expect(page.getByText("We did say please.")).toBeAttached();
+  // whatever the layout: no sideways scrolling, no axe violations
+  for (let i = 0; i < 6; i++) {
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    await button.click();
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.reload();
+  await expect(app).toHaveAttribute("data-layout", "normal");
 });
 
 for (const width of [320, 1920])

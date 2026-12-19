@@ -228,6 +228,8 @@ test("keyboard: ] [ with Shift/Ctrl anywhere, arrows and Alt+arrows in the list"
 
 /** Drag `from`'s grip to just above `to` with a mouse or a finger. */
 async function dragRow(page: Page, from: Locator, to: Locator) {
+  // both rows clear of the sticky stage and layer strip: centre the target
+  await to.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await from.scrollIntoViewIfNeeded();
   const grip = from.locator(".gen-layers-grip");
   const a = (await grip.boundingBox())!;

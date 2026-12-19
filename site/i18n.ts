@@ -48,6 +48,21 @@ const en = {
       "Heart of Gold, improbability two to the power of 276,709 to 1",
     source: "Source code on GitHub: Senci/40c3",
     sourceLink: "Source on GitHub",
+    seal: [
+      "Premium AI slop*",
+      "Officially certified by the AI Slop Ultras. *Artisanal, small-batch, hallucinated with love. Ultras disclose: how this was made",
+    ],
+    sealClose: "Close the AI slop band (we'll remember)",
+    sealStamp: ["Ultras", "disclose"],
+    sealTicker: [
+      "Ultras disclose",
+      "100% certified slop",
+      "Hallucinated with love",
+      "Artisanal · small-batch",
+      "Human signs off every line",
+      "No AI on this site, just in its making",
+      "Don't Panic",
+    ],
     madeAt: [
       "Made in Hamburg at the",
       ", an underground hackerspace since 2018.",
@@ -60,6 +75,13 @@ const en = {
       independent:
         "Independent community work, not endorsed by CCC. Code: MIT.",
       example: "Standalone CSS example",
+      ai: {
+        summary: "AI disclosure: built with AI agents",
+        body: "Senci decides, AI coding agents type: Claude models run by Hermes Agent write most of the code, tests, docs and translations; every change passes about 250 automated checks and Senci's review before it ships. The artwork is the 40C3 design team's, not AI. The site itself uses no AI and no tracking.",
+        ultras:
+          "Proud member of the AI Slop Ultras (a joke among friends, not a club). Ultras disclose.",
+        more: "How we work",
+      },
       credits: {
         kit: "Official artwork CC0; fonts and Lucide glyphs retain their own licenses.",
         generator:
@@ -576,6 +598,21 @@ const de: SiteMessages = {
       "Herz aus Gold, Unwahrscheinlichkeit zwei hoch 276.709 zu 1",
     source: "Source-Code auf GitHub: Senci/40c3",
     sourceLink: "Quellcode auf GitHub",
+    seal: [
+      "Premium-KI-Slop*",
+      "Offiziell zertifiziert von den AI Slop Ultras. *Handverlesen, Kleinstauflage, mit Liebe halluziniert. Ultras legen offen: so wurde das gemacht",
+    ],
+    sealClose: "AI-Slop-Banner schließen (merken wir uns)",
+    sealStamp: ["Ultras", "legen offen"],
+    sealTicker: [
+      "Ultras legen offen",
+      "100 % zertifizierter Slop",
+      "Mit Liebe halluziniert",
+      "Handverlesen · Kleinstauflage",
+      "Ein Mensch zeichnet jede Zeile ab",
+      "Keine KI auf dieser Seite, nur beim Bauen",
+      "Keine Panik",
+    ],
     madeAt: ["Gebaut in Hamburg, im Hackerspace", ", Untergrund seit 2018."],
     footer: {
       harmless: "Weitgehend harmlos. Antwort:",
@@ -585,6 +622,13 @@ const de: SiteMessages = {
       independent:
         "Unabhängige Community-Arbeit, nicht vom CCC abgesegnet. Code: MIT.",
       example: "Standalone-CSS-Beispiel",
+      ai: {
+        summary: "KI-Offenlegung: mit KI-Agenten gebaut",
+        body: "Senci entscheidet, KI-Coding-Agenten tippen: Claude-Modelle, gesteuert von Hermes Agent, schreiben den Großteil von Code, Tests, Doku und Übersetzungen; jede Änderung besteht rund 250 automatische Prüfungen und Sencis Review, bevor sie live geht. Das Artwork stammt vom 40C3-Designteam, nicht von einer KI. Die Seite selbst nutzt keine KI und kein Tracking.",
+        ultras:
+          "Stolzes Mitglied der AI Slop Ultras (ein Insider-Witz unter Freunden, kein Verein). Ultras legen offen.",
+        more: "So arbeiten wir",
+      },
       credits: {
         kit: "Offizielles Artwork CC0; Fonts und Lucide-Glyphen behalten ihre eigenen Lizenzen.",
         generator:

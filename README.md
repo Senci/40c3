@@ -1,10 +1,29 @@
 # 40C3 · Model Citizens
 
+[![40C3 Model Citizens, community edition: React kit, citizen generator, Linux desktop theme, agent skills](themes/github/social-preview.png)](https://senci.github.io/40c3/)
+
 > A model citizen is supposed to fit the form. This repo is for the ones who don't.
 
 An unofficial, community-built toolkit for the 40th Chaos Communication Congress, made in Hamburg at the [Computerfreunde Barmbek](https://computerfreunde-barmbek.de/) — an underground hackerspace since 2018, and at every Congress since 35C3: a **React interface kit**, a **citizen generator**, a **whole-desktop Linux theme** and two agent skills — all drawn from the [official 40C3 style guide](https://events.ccc.de/congress/2026/infos/styleguide/). Not affiliated with or endorsed by CCC.
 
 Jersey 10 headlines, Hack for everything you actually read, square frames, boxed accents and citizens with an attitude. Light and dark are real surface systems, not filters. Official artwork stays byte-for-byte unmodified; the components, layouts and keyboard behaviour are community work.
+
+## How this was made (AI disclosure)
+
+**Short version: built with generative AI, a lot of it, and we say so up front.** Someone asked why this isn't disclosed anywhere. Fair point: transparency matters to us and to the CCC community.
+
+- **Who decides:** Senad Ličina ([Senci](https://chaos.social/@senci)) chooses the idea, the direction and what ships, and is responsible for all of it. He also tests on real devices and sends things back with "no, again".
+- **Who types:** AI coding agents. [Hermes Agent](https://hermes-agent.nousresearch.com/) runs Anthropic's Claude models as an orchestrator plus parallel subagents. They write the code, tests, docs, German translations and audits; the orchestrator reviews their work, runs the full test suite and ships. Most code and prose in this repo came from those agents.
+- **What isn't AI-generated:** the artwork. Citizen parts, icons, patterns and colours come from the official [40C3 design team](https://events.ccc.de/congress/2026/infos/styleguide/) under CC0; the fonts and the Bibata cursor keep their makers' licences. The generator only arranges and recolours those parts.
+- **How it's checked:** nothing goes live unless lint, strict types, unit tests and about 250 Playwright browser tests pass, on a phone and a desktop viewport with axe accessibility checks, both locally and in CI. Big changes go through rework → audit → fix → re-audit. Agents still get things wrong; if you find something, [open an issue](https://github.com/Senci/40c3/issues).
+- **When you use the site:** no AI. The site calls no AI service and has no tracking or cookies. It works offline, and your saved citizens never leave your device.
+- **What it costs:** energy, and money that goes to a handful of very large companies. We know, and this is a live debate in the community: see the 40C3 talk [_Denk mal drüber nach – KI & kritisches Denken an Universitäten_](https://fahrplan.events.ccc.de/congress/2026/fahrplan/event/denk-mal-druber-nach-ki-kritisches-denken-an-unive/) or CCC Aachen's [_On GenAI at CCCAC_](https://ccc.ac/post/2026-12-08-slop-abladen-verboten) ("We prefer our horrible slop code hand-built"). If you prefer it hand-built too: respect. This is a fan project, not an attempt to "disrupt" anything.
+
+**What we checked:** we found no official CCC or 40C3 rule on AI disclosure. The style guide puts the design assets under CC0 and asks nothing more, so this section is voluntary. It follows the [hacker ethics](https://www.ccc.de/en/hackerethik): mistrust authority, all information should be free, and that includes how something was made.
+
+### AI Slop Ultras
+
+Senci is a proud member of the **AI Slop Ultras**. It isn't a real organisation, just a running joke among friends. Ultras stand behind their club no matter the score, and we stand behind our slop: loud, honest about it, with banners in the wrong font. Ultras disclose. We never pretend the machine typed nothing, and we never pretend a human didn't sign off on every line. If the club rejects you anyway: _Don't Panic_ and bring a towel.
 
 ## One site, three tabs, one palette
 

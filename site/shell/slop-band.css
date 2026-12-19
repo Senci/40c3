@@ -1,0 +1,456 @@
+/* The AI Slop Ultras band: pink tape slapped crooked under the header, with
+   motion-graphics overkill. Every loop is decorative and stops under
+   `prefers-reduced-motion: reduce`; the close button never moves, so it is
+   always an easy target. */
+.slop-stage {
+  /* the tilted band overhangs the viewport: clip sideways only, and leave
+     room above and below for its rotated corners (tan 1.5deg ≈ 0.026) */
+  overflow-x: clip;
+  padding-block: calc(1.4vw + 6px) calc(1.4vw + 10px);
+  margin-block-end: calc(-1 * (1.4vw + 4px));
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.slop-band {
+  --slop-pink: var(--color-additional-04);
+  --slop-ink: var(--color-dark);
+  --slop-amber: var(--color-additional-07);
+  --slop-teal: var(--color-additional-01);
+  pointer-events: auto;
+  position: relative;
+  margin-inline: -3vw;
+  rotate: -1.5deg;
+  background: var(--slop-pink);
+  color: var(--slop-ink);
+  border-block: 3px solid var(--slop-ink);
+  box-shadow: 0 8px 0 rgb(3 18 2 / 0.35);
+}
+/* hazard stripes along the top edge */
+.slop-band::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0 auto;
+  block-size: 8px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--slop-ink) 0 10px,
+    var(--slop-amber) 10px 20px
+  );
+  background-size: 28.28px 100%;
+}
+.slop-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs, 8px);
+  padding: 10px calc(var(--bleed-end) + 3vw) 8px calc(var(--bleed-start) + 3vw);
+}
+/* two classes: beats the kit's `.c40 a { color: inherit }` */
+.slop-band .slop-claim {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+  color: var(--slop-ink);
+  text-decoration: none;
+}
+.slop-seal {
+  --seal: 92px;
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--seal);
+  block-size: var(--seal);
+}
+.slop-seal img {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  rotate: -10deg;
+  filter: drop-shadow(4px 4px 0 var(--slop-ink));
+}
+/* a sunburst behind the seal */
+.slop-rays {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    var(--slop-amber) 0 9deg,
+    transparent 9deg 22.5deg
+  );
+  mask: radial-gradient(circle, #000 35%, transparent 70%);
+  opacity: 0.9;
+}
+.slop-spark {
+  position: absolute;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--slop-ink);
+}
+.slop-spark.s1 {
+  inset: -10% auto auto -8%;
+  color: var(--slop-amber);
+  text-shadow: 0 0 0 var(--slop-ink);
+  -webkit-text-stroke: 1px var(--slop-ink);
+}
+.slop-spark.s2 {
+  inset: -4% -12% auto auto;
+  font-size: 16px;
+  color: var(--slop-teal);
+  -webkit-text-stroke: 1px var(--slop-ink);
+}
+.slop-spark.s3 {
+  inset: auto -14% 4% auto;
+  font-size: 26px;
+  color: var(--color-neutral);
+  -webkit-text-stroke: 1px var(--slop-ink);
+}
+.slop-spark.s4 {
+  inset: auto auto -6% -2%;
+  font-size: 14px;
+}
+.slop-copy {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.slop-copy strong {
+  position: relative;
+  display: block;
+  inline-size: fit-content;
+  font-family: "Jersey 10", monospace;
+  font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 var(--color-neutral);
+}
+/* RGB-split ghosts for the glitch; hidden until a glitch frame */
+.slop-copy strong::before,
+.slop-copy strong::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  text-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.slop-copy strong::before {
+  color: var(--slop-teal);
+}
+.slop-copy strong::after {
+  color: var(--slop-amber);
+}
+.slop-line {
+  max-inline-size: 62ch;
+  font-size: var(--step-label);
+  line-height: 1.35;
+}
+.slop-line svg {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-start: 6px;
+  vertical-align: -3px;
+}
+.slop-close {
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap);
+  block-size: var(--tap);
+  padding: 0;
+  border: 2px solid var(--slop-ink);
+  background: var(--color-neutral);
+  color: var(--slop-ink);
+  cursor: pointer;
+}
+.slop-band :focus-visible {
+  outline: 3px solid var(--slop-ink);
+  outline-offset: 3px;
+}
+/* the ticker: a dark strip running along the bottom of the tape */
+.slop-ticker {
+  overflow: hidden;
+  border-block-start: 2px solid var(--slop-ink);
+  background: var(--slop-ink);
+  color: var(--slop-pink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.slop-track {
+  display: flex;
+  inline-size: max-content;
+}
+/* still ticker: the first item starts where the page does, not under the
+   overhang (the running one needs no padding, or its -50% loop would jump) */
+@media (prefers-reduced-motion: reduce) {
+  .slop-track {
+    padding-inline-start: calc(var(--bleed-start) + 3vw);
+  }
+}
+.slop-track span {
+  padding: 6px 0;
+}
+.slop-track span::after {
+  content: "✦";
+  margin-inline: 18px;
+  color: var(--slop-amber);
+}
+@media (hover: hover) {
+  .slop-claim:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 4px;
+    text-underline-offset: 6px;
+  }
+  .slop-close:hover {
+    box-shadow: 3px 3px 0 var(--slop-ink);
+  }
+}
+@media (min-width: 48rem) {
+  .slop-seal {
+    --seal: 108px;
+  }
+  .slop-spark.s3 {
+    font-size: 34px;
+  }
+}
+/* wide: the line gets room to breathe, and the empty right end gets a stamp */
+@media (min-width: 48rem) {
+  .slop-line {
+    font-size: 15px;
+  }
+}
+.slop-stamp {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .slop-stamp {
+    flex: none;
+    display: block;
+    margin-inline: auto var(--space-m, 24px);
+    padding: 6px 14px 4px;
+    border: 3px solid var(--slop-ink);
+    background: var(--slop-amber);
+    box-shadow: 4px 4px 0 var(--slop-ink);
+    font-family: "Jersey 10", monospace;
+    font-size: 2.25rem;
+    line-height: 0.9;
+    text-align: center;
+    text-transform: uppercase;
+    rotate: 6deg;
+  }
+}
+/* narrow: seal, headline, ticker; the fine print stays for screen readers */
+@media (max-width: 30rem) {
+  .slop-line {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .slop-row {
+    padding-block: 12px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slop-band {
+    animation: slop-slap 700ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .slop-band::before {
+    animation: slop-hazard 1.2s linear infinite;
+  }
+  .slop-seal img {
+    animation:
+      slop-stamp 900ms 250ms cubic-bezier(0.2, 1.8, 0.35, 1) both,
+      slop-wobble 3.2s 1.2s ease-in-out infinite;
+  }
+  .slop-rays {
+    animation: slop-spin 14s linear infinite;
+  }
+  .slop-spark {
+    animation: slop-twinkle 1.8s ease-in-out infinite;
+  }
+  .slop-spark.s2 {
+    animation-delay: 0.45s;
+  }
+  .slop-spark.s3 {
+    animation-delay: 0.9s;
+  }
+  .slop-spark.s4 {
+    animation-delay: 1.35s;
+  }
+  .slop-copy strong {
+    animation: slop-pop 600ms 450ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .slop-copy strong::before {
+    animation: slop-glitch-a 4.2s 1.6s steps(1, end) infinite;
+  }
+  .slop-copy strong::after {
+    animation: slop-glitch-b 4.2s 1.6s steps(1, end) infinite;
+  }
+  .slop-track {
+    animation: slop-ticker 38s linear infinite;
+  }
+  .slop-stamp {
+    animation: slop-throb 1.6s ease-in-out infinite;
+  }
+  .slop-ticker:hover .slop-track {
+    animation-play-state: paused;
+  }
+}
+@keyframes slop-slap {
+  from {
+    opacity: 0;
+    rotate: -9deg;
+    scale: 1.15;
+    translate: 0 -40px;
+  }
+  to {
+    opacity: 1;
+    rotate: -1.5deg;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes slop-hazard {
+  to {
+    background-position: 28.28px 0;
+  }
+}
+@keyframes slop-stamp {
+  from {
+    opacity: 0;
+    scale: 2.6;
+    rotate: 40deg;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    scale: 1;
+    rotate: -10deg;
+  }
+}
+@keyframes slop-wobble {
+  0%,
+  100% {
+    rotate: -10deg;
+    scale: 1;
+  }
+  25% {
+    rotate: -2deg;
+    scale: 1.06;
+  }
+  50% {
+    rotate: -12deg;
+    scale: 1;
+  }
+  75% {
+    rotate: -6deg;
+    scale: 1.03;
+  }
+}
+@keyframes slop-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes slop-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 0.4;
+    rotate: 0deg;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.2;
+    rotate: 90deg;
+  }
+}
+@keyframes slop-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    translate: -20px 0;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes slop-glitch-a {
+  0%,
+  6%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+    clip-path: inset(0);
+  }
+  1% {
+    opacity: 1;
+    translate: -4px 1px;
+    clip-path: inset(0 0 55% 0);
+  }
+  3% {
+    opacity: 1;
+    translate: 3px -1px;
+    clip-path: inset(40% 0 10% 0);
+  }
+  5% {
+    opacity: 1;
+    translate: -2px 0;
+    clip-path: inset(70% 0 0 0);
+  }
+}
+@keyframes slop-glitch-b {
+  0%,
+  6%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+    clip-path: inset(0);
+  }
+  1% {
+    opacity: 1;
+    translate: 4px -1px;
+    clip-path: inset(50% 0 0 0);
+  }
+  3% {
+    opacity: 1;
+    translate: -3px 1px;
+    clip-path: inset(0 0 60% 0);
+  }
+  5% {
+    opacity: 1;
+    translate: 2px 0;
+    clip-path: inset(10% 0 70% 0);
+  }
+}
+@keyframes slop-throb {
+  0%,
+  100% {
+    scale: 1;
+    rotate: 6deg;
+  }
+  50% {
+    scale: 1.08;
+    rotate: 2deg;
+  }
+}
+@keyframes slop-ticker {
+  to {
+    translate: -50% 0;
+  }
+}

@@ -1,7 +1,7 @@
 import { Icon } from "../../src";
 import { useSiteCopy } from "../i18n";
 import type { PageId } from "../router";
-import { MadeAt, MastodonLink, SourceLink } from "./credit";
+import { AiDisclosureLink, MadeAt, MastodonLink, SourceLink } from "./credit";
 import { UpdateNotice } from "./update";
 
 export function Footer({ page }: { page: PageId }) {
@@ -26,6 +26,14 @@ export function Footer({ page }: { page: PageId }) {
         <SourceLink />
         <MastodonLink />
       </div>
+      <details className="footer-ai">
+        <summary>{copy.ai.summary}</summary>
+        <p>{copy.ai.body}</p>
+        <p>
+          <strong>{copy.ai.ultras}</strong>
+        </p>
+        <AiDisclosureLink label={copy.ai.more} />
+      </details>
       <UpdateNotice />
     </footer>
   );

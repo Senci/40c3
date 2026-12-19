@@ -177,6 +177,7 @@ export const c40: C40Console = {
       `%cModel Citizens — an independent community kit for 40C3 (not an official CCC release).
 Made by Senad Ličina — GitHub Senci, Mastodon @senci@chaos.social (${mastodon})
 at Computerfreunde Barmbek, a Hamburg hackerspace.
+Built with AI coding agents (Claude via Hermes Agent), reviewed and shipped by a human. AI Slop Ultras: we disclose.
 Artwork: official 40C3 styleguide (CC0). Fonts: Jersey 10 (OFL), Hack (MIT/Bitstream Vera).
 Live: ${site}
 So long, and thanks for all the fish.`,

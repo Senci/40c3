@@ -717,6 +717,17 @@ test("shell gimmicks keep out of the way: footer and motion slots", async ({
       '.site-footer a[rel="me"][href="https://chaos.social/@senci"]',
     ),
   ).toHaveText("@senci@chaos.social");
+  // AI disclosure: in every footer, collapsed, one click to read
+  const ai = page.locator(".site-footer details.footer-ai");
+  await expect(ai.locator("summary")).toHaveText(
+    "AI disclosure: built with AI agents",
+  );
+  await ai.locator("summary").click();
+  await expect(ai).toContainText("AI Slop Ultras");
+  await expect(ai.getByRole("link", { name: "How we work" })).toHaveAttribute(
+    "href",
+    "https://github.com/Senci/40c3#how-this-was-made-ai-disclosure",
+  );
   // the crowd's citizens are buttons, so its slot is a labelled landmark;
   // purely decorative loop slots stay hidden from assistive tech
   const crowd = page.getByRole("complementary", { name: "Citizen crowd" });
@@ -730,6 +741,59 @@ test("shell gimmicks keep out of the way: footer and motion slots", async ({
     "title",
     /Infinite Improbability Drive/,
   );
+});
+
+for (const width of [320, 768, 1920])
+  test(`AI slop band under the header at ${width}px: big, readable, linked`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const band = page.getByRole("link", { name: /^Premium AI slop\*/ });
+    await expect(band).toBeVisible();
+    await expect(band).toHaveAttribute(
+      "href",
+      "https://github.com/Senci/40c3#how-this-was-made-ai-disclosure",
+    );
+    expect(
+      await band
+        .locator("img")
+        .evaluate((el) => (el as HTMLElement).offsetWidth),
+    ).toBeGreaterThanOrEqual(width < 768 ? 88 : 108);
+    const title = await band
+      .locator("strong")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(title, "headline-sized claim").toBeGreaterThanOrEqual(36);
+    // its own row: below the header bar, never on top of it
+    const head = (await page.locator(".site-head").boundingBox())!;
+    expect(
+      (await page.locator(".slop-stage").boundingBox())!.y,
+    ).toBeGreaterThanOrEqual(head.y + head.height - 1);
+    // the close button sits inside the viewport, even on the tilted tape
+    const close = (await page
+      .getByRole("button", { name: /Close the AI slop band/ })
+      .boundingBox())!;
+    expect(close.x + close.width).toBeLessThanOrEqual(width);
+  });
+
+test("AI slop band closes, and stays closed across pages and reloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const band = page.locator(".slop-band");
+  await expect(band).toBeVisible();
+  await page
+    .getByRole("button", { name: "Close the AI slop band (we'll remember)" })
+    .click();
+  await expect(band).toHaveCount(0);
+  await expect(page.locator("main")).toBeFocused();
+  await page.reload();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(band).toHaveCount(0);
+  await page.goto("/#/desktop");
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(band).toHaveCount(0);
 });
 
 for (const width of [320, 1920])

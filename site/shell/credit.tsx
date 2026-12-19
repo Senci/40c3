@@ -37,6 +37,17 @@ export function SourceLink() {
   );
 }
 
+/** The README's AI disclosure: how this was made. */
+export const aiDisclosure = `${repo}#how-this-was-made-ai-disclosure`;
+export function AiDisclosureLink({ label }: { label: string }) {
+  return (
+    <a href={aiDisclosure}>
+      {label}
+      <Icon name="arrow-up-right" />
+    </a>
+  );
+}
+
 /** Senci on Mastodon; rel="me" verifies the site on the profile. */
 export function MastodonLink() {
   return (

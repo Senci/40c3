@@ -383,6 +383,29 @@
   color: var(--c40-fg);
 }
 
+/* AI disclosure: always in the footer, one click to open. */
+.footer-ai {
+  flex: 1 1 100%;
+  max-inline-size: 70ch;
+  color: var(--c40-muted);
+}
+.footer-ai summary {
+  cursor: pointer;
+  color: var(--c40-fg);
+  font-weight: 700;
+}
+.footer-ai p {
+  margin-block: 8px;
+}
+.footer-ai strong {
+  color: var(--c40-fg);
+}
+.footer-ai a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Loading: Don't Panic, in large friendly letters. */
 .page-loading {
   min-block-size: 60vh;

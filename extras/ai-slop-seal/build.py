@@ -70,7 +70,8 @@ def star(d, cx, cy, r, fill, outline=None, width=0, points=4, inner=0.38):
     d.polygon(pts, fill=fill, outline=outline, width=width)
 
 
-def build():
+def build(simple=False):
+    """simple: no ring text or fine print, one big banner word: readable at header size."""
     img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
@@ -106,9 +107,10 @@ def build():
         if i % 2 == 0:
             d.rectangle([x - S(2), y - S(2), x + S(2), y + S(2)], fill="#3b5831")
 
-    jersey_ring = ImageFont.truetype(JERSEY, S(62))
-    arc_text(img, "OFFICIALLY CERTIFIED AI SLOP", S(326), jersey_ring, A, -90, spacing=1.08)
-    arc_text(img, "ULTRAS DISCLOSE", S(326), jersey_ring, AMBER, 90, bottom=True, spacing=1.12)
+    if not simple:
+        jersey_ring = ImageFont.truetype(JERSEY, S(62))
+        arc_text(img, "OFFICIALLY CERTIFIED AI SLOP", S(326), jersey_ring, A, -90, spacing=1.08)
+        arc_text(img, "ULTRAS DISCLOSE", S(326), jersey_ring, AMBER, 90, bottom=True, spacing=1.12)
     # side markers on the band
     for ang in (180, 0):
         x, y = C + S(340) * math.cos(math.radians(ang)), C + S(340) * math.sin(math.radians(ang))
@@ -157,6 +159,10 @@ def build():
 
     # banner across the bottom of the disc
     by = C + S(150)
+    if simple:  # one fat banner right across the seal, edge to edge
+        d.rectangle([C - S(450), by - S(80), C + S(450), by + S(100)], fill=PINK, outline=B, width=S(14))
+        d.text((C, by + S(14)), "AI SLOP", font=ImageFont.truetype(JERSEY, S(190)), fill=B, anchor="mm")
+        return img.resize((1024, 1024), Image.LANCZOS)
     d.polygon([(C - S(330), by - S(10)), (C - S(270), by - S(10)), (C - S(270), by + S(70)), (C - S(330), by + S(70)),
                (C - S(300), by + S(30))], fill="#b5307a", outline=B, width=S(8))
     d.polygon([(C + S(330), by - S(10)), (C + S(270), by - S(10)), (C + S(270), by + S(70)), (C + S(330), by + S(70)),
@@ -178,6 +184,8 @@ def main():
     bg = Image.new("RGBA", (1200, 1200), B)
     bg.alpha_composite(seal, (88, 60))
     bg.convert("RGB").save(HERE / "seal-dark.png")
+    # the site's header band (webp: small, and the kit page loads no PNGs)
+    build(simple=True).resize((256, 256), Image.LANCZOS).save(HERE / "seal-simple-256.webp", quality=90, method=6)
     print(HERE / "seal.png")
 
 

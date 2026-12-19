@@ -1174,6 +1174,7 @@ test.describe("locks and randomness", { tag: "@slow" }, () => {
     await expect(move).toHaveAttribute("aria-pressed", "true");
     const drag = async (dx: number, dy: number) => {
       // selecting a rail row may scroll the page: measure the stage each time
+      await stage(page).scrollIntoViewIfNeeded();
       const box = (await stage(page).boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();

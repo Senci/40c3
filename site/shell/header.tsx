@@ -4,6 +4,7 @@ import { langs, setLang, useLang, useSiteCopy } from "../i18n";
 import { navigate, pageIds, routeHref, type PageId } from "../router";
 import type { Theme } from "../theme";
 import { SourceCorner } from "./credit";
+import { SlopBand } from "./slop-band";
 import { setHeartOfGold } from "./heart-of-gold";
 import { InstallButton } from "./install";
 
@@ -126,6 +127,7 @@ export function Header({
         </div>
         <SourceCorner />
       </div>
+      <SlopBand />
       {heartOfGold && <HeartOfGoldBadge />}
     </header>
   );
